@@ -35,7 +35,8 @@ Legend: ✅ delivered · ⬜ open
 |     | Issue                                                                      | Labels                                                            |
 | --- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | ✅  | Database schema and migrations (identity, tenancy, projects, audit, usage) | `type:engineering` `priority:critical` `area:backend`             |
-| ✅  | Design system with BeyondStack brand tokens, dark and light modes          | `type:feature` `priority:high` `area:frontend`                    |
+| ✅  | Design system foundation (superseded by the monochrome design system)      | `type:feature` `priority:high` `area:frontend`                    |
+| ✅  | Monochrome design system, Atlas logo and redesign of all screens           | `type:feature` `priority:high` `area:frontend`                    |
 | ✅  | Registration, login, logout with server-side sessions                      | `type:feature` `priority:critical` `area:backend` `area:security` |
 | ✅  | Email verification                                                         | `type:feature` `priority:high` `area:backend`                     |
 | ✅  | Password reset and change password                                         | `type:feature` `priority:high` `area:security`                    |

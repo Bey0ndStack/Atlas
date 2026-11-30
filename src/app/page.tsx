@@ -1,38 +1,37 @@
 import {
-  ArrowRight,
-  CheckCircle2,
-  CircleDashed,
-  GitBranch,
-  Scale,
-  ShieldCheck,
-  Workflow,
-} from "lucide-react";
+  IconArrowRight,
+  IconCircleDashed,
+  IconGitBranch,
+  IconScale,
+  IconShieldCheck,
+} from "@tabler/icons-react";
 import Link from "next/link";
-import { AtlasLogo } from "@/components/brand";
+import { AtlasLogo } from "@/components/brand/atlas-logo";
 import { ThemeToggle } from "@/components/theme";
+import { StatusDot } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge } from "@/components/ui/primitives";
+import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { LIFECYCLE } from "@/lib/lifecycle";
 import { getCurrentUser } from "@/server/auth/current";
 
 const PRINCIPLES = [
   {
-    icon: Scale,
+    icon: IconScale,
     title: "The AI proposes. You approve.",
-    text: "Atlas compares alternatives such as ECS Fargate, EKS and EC2 against your priorities and explains the trade-offs. High-impact decisions always wait for you.",
+    text: "Alternatives like ECS Fargate, EKS and EC2 are compared against your priorities, with the trade-offs spelled out. High-impact decisions wait for you.",
   },
   {
-    icon: CircleDashed,
+    icon: IconCircleDashed,
     title: "Unknown stays unknown.",
-    text: "Every value carries provenance: specified by you, inferred, or still unknown. Atlas never fills a gap with a silent default.",
+    text: "Every value records where it came from: you, an inference, or nowhere yet. Gaps are never filled with silent defaults.",
   },
   {
-    icon: Workflow,
+    icon: IconGitBranch,
     title: "One source of truth.",
-    text: "A versioned Architecture IR drives the diagram, the validator and the Terraform generator, so they can't drift apart.",
+    text: "A versioned Architecture IR drives the diagram, the validator and the Terraform generator, so they can't drift.",
   },
   {
-    icon: ShieldCheck,
+    icon: IconShieldCheck,
     title: "Deterministic where it matters.",
     text: "Terraform comes from typed templates, not free-form model output, and is checked with fmt, validate, TFLint and Checkov.",
   },
@@ -42,104 +41,128 @@ const NOW = [
   "Accounts with email verification and password reset",
   "Personal workspace with role-based access",
   "Projects with history, archive and restore",
-  "Architecture & Requirements IR v0 schemas and structural validator",
+  "Requirements & Architecture IR v0 with a deterministic validator",
 ];
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <AtlasLogo />
-        <nav className="flex items-center gap-2">
-          <ThemeToggle />
-          {user ? (
-            <ButtonLink href="/app" size="sm">
-              Open workspace
-            </ButtonLink>
-          ) : (
-            <>
-              <ButtonLink href="/login" variant="ghost" size="sm">
-                Sign in
+      <header className="border-line border-b">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-8">
+          <Link href="/" aria-label="Atlas home" className="inline-flex">
+            <AtlasLogo size={28} />
+          </Link>
+          <nav className="flex items-center gap-1.5">
+            <ThemeToggle />
+            {user ? (
+              <ButtonLink href="/app" variant="primary">
+                Open workspace
               </ButtonLink>
-              <ButtonLink href="/register" size="sm">
-                Get started
-              </ButtonLink>
-            </>
-          )}
-        </nav>
+            ) : (
+              <>
+                <ButtonLink href="/login" variant="ghost">
+                  Sign in
+                </ButtonLink>
+                <ButtonLink href="/register" variant="primary">
+                  Get started
+                </ButtonLink>
+              </>
+            )}
+          </nav>
+        </div>
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:pt-24">
-          <Badge tone="signal">Early access · v0.1</Badge>
-          <h1 className="mt-5 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
+        <section className="mx-auto max-w-[1200px] px-4 pt-20 pb-16 sm:px-8 sm:pt-28">
+          <p className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
+            <span className="atlas-dot bg-brand" aria-hidden />
+            early access · v0.1 · aws + terraform
+          </p>
+          <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
             Design smarter.
             <br />
-            <span className="text-signal">Build confidently.</span>
+            <span className="text-fg-2">Build confidently.</span>
           </h1>
-          <p className="text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed">
+          <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
             Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the questions
             that matter, proposes AWS architectures with honest trade-offs, and turns the design you approve
             into validated Terraform.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href={user ? "/app" : "/register"} size="lg">
-              {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
+          <div className="mt-8 flex flex-wrap gap-2">
+            <ButtonLink href={user ? "/app" : "/register"} variant="primary">
+              {user ? "Open workspace" : "Create free account"} <IconArrowRight aria-hidden />
             </ButtonLink>
-            <ButtonLink href="#status" variant="secondary" size="lg">
-              What works today
-            </ButtonLink>
+            <ButtonLink href="#status">What works today</ButtonLink>
           </div>
-
-          <ol className="mt-16 grid gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="The Atlas lifecycle">
-            {LIFECYCLE.map((s, i) => (
-              <li key={s.stage} className="border-border bg-surface relative rounded-lg border p-4">
-                <span className="text-signal font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
-                <p className="mt-2 font-bold">{s.label}</p>
-                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{s.description}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
-        <section className="border-border bg-surface border-y">
-          <div className="mx-auto grid max-w-6xl gap-8 px-6 py-16 sm:grid-cols-2">
+        <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-8" aria-labelledby="lifecycle">
+          <h2 id="lifecycle" className="text-fg-muted mb-3 text-xs font-medium">
+            The Atlas lifecycle
+          </h2>
+          <Table>
+            <THead>
+              <tr>
+                <TH className="w-14">#</TH>
+                <TH>Stage</TH>
+                <TH className="hidden md:table-cell">What happens</TH>
+                <TH className="text-right">Status</TH>
+              </tr>
+            </THead>
+            <tbody>
+              {LIFECYCLE.map((s, i) => (
+                <TR key={s.stage}>
+                  <TD className="text-fg-muted font-mono text-xs">{String(i + 1).padStart(2, "0")}</TD>
+                  <TD className="font-medium whitespace-nowrap">{s.label}</TD>
+                  <TD className="text-fg-2 hidden text-[13px] md:table-cell">{s.description}</TD>
+                  <TD className="text-right whitespace-nowrap">
+                    <span className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
+                      <StatusDot status={s.available ? "success" : "idle"} />
+                      {s.available ? "available" : `planned · M${s.milestone}`}
+                    </span>
+                  </TD>
+                </TR>
+              ))}
+            </tbody>
+          </Table>
+        </section>
+
+        <section className="border-line border-y">
+          <div className="divide-line mx-auto grid max-w-[1200px] divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {PRINCIPLES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="flex gap-4">
-                <Icon className="text-signal mt-1 size-5 shrink-0" aria-hidden />
-                <div>
-                  <h2 className="font-bold">{title}</h2>
-                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{text}</p>
-                </div>
+              <div key={title} className="px-4 py-10 sm:px-8">
+                <Icon size={18} stroke={1.5} className="text-fg-2" aria-hidden />
+                <h3 className="mt-4 font-medium">{title}</h3>
+                <p className="text-fg-2 mt-1.5 text-[13px] leading-relaxed">{text}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section id="status" className="mx-auto max-w-6xl scroll-mt-8 px-6 py-16">
-          <h2 className="text-2xl font-bold tracking-tight">Built in the open, labeled honestly</h2>
-          <p className="text-muted-foreground mt-2 max-w-2xl">
+        <section id="status" className="mx-auto max-w-[1200px] scroll-mt-8 px-4 py-20 sm:px-8">
+          <h2 className="text-xl font-semibold tracking-[-0.02em]">Built in the open, labeled honestly</h2>
+          <p className="text-fg-2 mt-1.5">
             Atlas is under active development. Here’s exactly what this build does.
           </p>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="border-border rounded-lg border p-5">
-              <p className="font-bold">Working now</p>
-              <ul className="mt-3 space-y-2 text-sm">
+          <div className="mt-8 grid gap-10 md:grid-cols-2">
+            <div>
+              <h3 className="text-fg-muted text-xs font-medium">Working now</h3>
+              <ul className="divide-line border-line mt-3 divide-y border-y">
                 {NOW.map((t) => (
-                  <li key={t} className="flex gap-2">
-                    <CheckCircle2 className="text-success mt-0.5 size-4 shrink-0" aria-hidden /> {t}
+                  <li key={t} className="flex min-h-10 items-center gap-3 py-2 text-[13px]">
+                    <StatusDot status="success" /> {t}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="border-border rounded-lg border p-5">
-              <p className="font-bold">Next on the roadmap</p>
-              <ul className="text-muted-foreground mt-3 space-y-2 text-sm">
+            <div>
+              <h3 className="text-fg-muted text-xs font-medium">Next on the roadmap</h3>
+              <ul className="divide-line border-line mt-3 divide-y border-y">
                 {LIFECYCLE.map((s) => (
-                  <li key={s.stage} className="flex gap-2">
-                    <GitBranch className="mt-0.5 size-4 shrink-0" aria-hidden /> {s.label}{" "}
-                    <span className="ml-auto font-mono text-xs">M{s.milestone}</span>
+                  <li key={s.stage} className="text-fg-2 flex min-h-10 items-center gap-3 py-2 text-[13px]">
+                    <StatusDot status="idle" /> {s.label}
+                    <span className="text-fg-muted ml-auto font-mono text-xs">M{s.milestone}</span>
                   </li>
                 ))}
               </ul>
@@ -148,17 +171,29 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-border border-t">
-        <div className="text-muted-foreground mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-sm">
-          <span>
-            Atlas by Beyond<span className="font-bold">Stack</span>
-          </span>
+      <footer className="border-line border-t">
+        <div className="text-fg-muted mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs sm:px-8">
+          <a
+            href="https://github.com/Bey0ndStack"
+            className="inline-flex items-center gap-3"
+            aria-label="A BeyondStack product"
+          >
+            <span>A product of</span>
+            {/* Official BeyondStack corporate logo, unmodified (Bey0ndStack/.github assets/logos). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/beyondstack-logo-primary-dark.svg"
+              alt="BeyondStack"
+              className="hidden h-5 w-auto dark:block"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/beyondstack-logo-primary-light.svg"
+              alt="BeyondStack"
+              className="block h-5 w-auto dark:hidden"
+            />
+          </a>
           <span>AWS and Terraform are trademarks of their respective owners.</span>
-          {!user ? (
-            <Link href="/login" className="hover:text-foreground">
-              Sign in
-            </Link>
-          ) : null}
         </div>
       </footer>
     </div>

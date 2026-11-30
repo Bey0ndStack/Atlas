@@ -1,6 +1,7 @@
-import { History, MessagesSquare } from "lucide-react";
+import { IconMessageCircle } from "@tabler/icons-react";
 import Link from "next/link";
-import { Alert, Badge, Card, CardHeader } from "@/components/ui/primitives";
+import { DemoBadge, KeyValueBadge, StatusBadge } from "@/components/ui/badges";
+import { Section } from "@/components/ui/primitives";
 import { LifecycleStepper } from "@/components/workspace/lifecycle-stepper";
 import { PageHeader } from "@/components/workspace/page-header";
 import { describeActivity, timeAgo } from "@/lib/format";
@@ -30,122 +31,126 @@ export default async function ProjectWorkspacePage({
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link href={`/w/${ctx.organizationSlug}/projects`} className="hover:text-foreground">
+        back={
+          <Link href={`/w/${ctx.organizationSlug}/projects`} className="hover:text-fg">
             ← Projects
           </Link>
         }
-        title={
-          <span className="flex flex-wrap items-center gap-2">
-            {project.name}
-            <Badge tone="accent">{project.cloudProvider}</Badge>
-            {project.isDemo ? <Badge tone="warning">Demo data</Badge> : null}
-            {archived ? <Badge tone="danger">Archived</Badge> : null}
-          </span>
+        title={project.name}
+        badges={
+          <>
+            <KeyValueBadge k="cloud">AWS</KeyValueBadge>
+            {project.isDemo ? <DemoBadge /> : null}
+            {archived ? <StatusBadge status="idle">archived</StatusBadge> : null}
+          </>
         }
         description={project.description || undefined}
       />
 
-      {archived ? (
-        <Alert tone="warning" title="This project is archived">
-          It is read-only until restored. Its history is preserved.
-        </Alert>
-      ) : null}
+      <LifecycleStepper current={project.stage} progress={0} />
 
-      <LifecycleStepper current={project.stage} />
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="space-y-10">
+          {archived ? (
+            <p className="text-fg-2 border-line border-l-2 pl-3 text-[13px]">
+              This project is archived and read-only until restored. Its history is preserved.
+            </p>
+          ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title={`Current stage: ${stage.label}`} description={stage.description} />
-            <div className="flex gap-4 px-5 py-5">
-              <MessagesSquare className="text-signal mt-0.5 size-5 shrink-0" aria-hidden />
-              <div className="text-sm">
-                <p className="font-semibold">
-                  The AI Architecture Engineer is not available in this build yet.
-                </p>
-                <p className="text-muted-foreground mt-1">
-                  It ships in Milestone {stage.milestone}: you will describe this system in plain language,
-                  Atlas will extract a structured Requirements IR, mark what is unknown instead of guessing,
-                  and ask only the questions that matter. Nothing is generated without your approval.
+          <Section title={`Current stage · ${stage.label}`} description={stage.description}>
+            <div className="border-line flex gap-3 rounded-lg border border-dashed px-4 py-4">
+              <IconMessageCircle
+                size={18}
+                stroke={1.5}
+                className="text-fg-muted mt-0.5 shrink-0"
+                aria-hidden
+              />
+              <div className="text-[13px]">
+                <p className="font-medium">The AI Architecture Engineer isn’t available in this build yet.</p>
+                <p className="text-fg-2 mt-1 leading-relaxed">
+                  It ships in <span className="font-mono text-xs">M{stage.milestone}</span>: you’ll describe
+                  this system in plain language, Atlas will extract a structured Requirements IR, mark what is
+                  unknown instead of guessing, and ask only the questions that matter. Nothing is generated
+                  without your approval.
                 </p>
               </div>
             </div>
-          </Card>
+          </Section>
 
-          <Card>
-            <CardHeader title="Project details" />
-            <div className="px-5 py-5">
-              <EditProjectForm
-                orgSlug={ctx.organizationSlug}
-                projectId={project.id}
-                name={project.name}
-                description={project.description}
-                readOnly={archived || !can(ctx.role, "project:update")}
-              />
-            </div>
-          </Card>
+          <Section title="Details">
+            <EditProjectForm
+              orgSlug={ctx.organizationSlug}
+              projectId={project.id}
+              name={project.name}
+              description={project.description}
+              readOnly={archived || !can(ctx.role, "project:update")}
+            />
+          </Section>
 
           {can(ctx.role, "project:archive") ? (
-            <Card>
-              <CardHeader
-                title={archived ? "Restore project" : "Archive project"}
-                description={
-                  archived
-                    ? "Make this project active and editable again."
-                    : "Archived projects are read-only and don't count toward your plan's active project limit. Nothing is deleted."
-                }
-              />
-              <div className="px-5 py-5">
-                <ArchiveProjectForm
-                  orgSlug={ctx.organizationSlug}
-                  projectId={project.id}
-                  archived={archived}
-                />
-              </div>
-            </Card>
+            <Section
+              title={archived ? "Restore project" : "Archive project"}
+              description={
+                archived
+                  ? "Make this project active and editable again."
+                  : "Archived projects are read-only and don’t count toward your plan’s limit. Nothing is deleted."
+              }
+              className="border-line border-t pt-8"
+            >
+              <ArchiveProjectForm orgSlug={ctx.organizationSlug} projectId={project.id} archived={archived} />
+            </Section>
           ) : null}
         </div>
 
-        <Card className="h-fit">
-          <CardHeader
-            title={
-              <span className="flex items-center gap-2">
-                <History className="size-4" aria-hidden />
-                Project history
-              </span>
-            }
-          />
-          <ol className="divide-border divide-y">
-            {activity.map((a) => (
-              <li key={a.id} className="px-5 py-3 text-sm">
-                <p>
-                  <span className="font-semibold">{a.actorName ?? "Someone"}</span>{" "}
-                  {describeActivity(a.action)}
-                  {Array.isArray(a.metadata.fields) ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      ({(a.metadata.fields as string[]).join(", ")})
-                    </span>
-                  ) : null}
-                </p>
-                <p className="text-muted-foreground text-xs" title={a.createdAt.toISOString()}>
-                  {timeAgo(a.createdAt)}
-                </p>
-              </li>
-            ))}
-          </ol>
-          <dl className="border-border grid grid-cols-2 gap-y-2 border-t px-5 py-4 text-xs">
-            <dt className="text-muted-foreground">Created</dt>
-            <dd className="text-right">
-              {project.createdAt.toLocaleDateString("en", { dateStyle: "medium" })}
-            </dd>
-            <dt className="text-muted-foreground">Project ID</dt>
-            <dd className="truncate text-right font-mono" title={project.id}>
-              {project.id.slice(0, 8)}
-            </dd>
-          </dl>
-        </Card>
+        <aside className="space-y-8">
+          <Section title="Properties">
+            <dl className="divide-line border-line divide-y border-y text-[13px]">
+              {[
+                ["identifier", project.slug],
+                ["id", project.id.slice(0, 8)],
+                ["provider", project.cloudProvider.toLowerCase()],
+                ["iac", "terraform"],
+                ["created", project.createdAt.toISOString().slice(0, 10)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex h-9 items-center justify-between gap-3">
+                  <dt className="text-fg-muted">{k}</dt>
+                  <dd
+                    className="text-fg-2 truncate font-mono text-xs"
+                    title={k === "id" ? project.id : undefined}
+                  >
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
+
+          <Section title="History">
+            <ol className="border-line space-y-4 border-l pl-4">
+              {activity.map((a) => (
+                <li key={a.id} className="relative text-[13px]">
+                  <span
+                    className="bg-line-strong absolute top-[7px] -left-[19.5px] size-1.5 rounded-full"
+                    aria-hidden
+                  />
+                  <p className="text-fg-2">
+                    <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
+                    {describeActivity(a.action)}
+                    {Array.isArray(a.metadata.fields) ? (
+                      <span className="text-fg-muted font-mono text-xs">
+                        {" "}
+                        ({(a.metadata.fields as string[]).join(", ")})
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-fg-muted text-xs" title={a.createdAt.toISOString()}>
+                    {timeAgo(a.createdAt)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </Section>
+        </aside>
       </div>
     </>
   );

@@ -13,10 +13,14 @@ export function AuthCard({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      {subtitle ? <p className="text-muted-foreground mt-1.5 text-sm">{subtitle}</p> : null}
-      <div className="mt-6">{children}</div>
-      {footer ? <div className="text-muted-foreground mt-6 text-center text-sm">{footer}</div> : null}
+      <div className="text-center">
+        <h1 className="text-xl font-semibold tracking-[-0.02em]">{title}</h1>
+        {subtitle ? <p className="text-fg-2 mt-1.5">{subtitle}</p> : null}
+      </div>
+      <div className="mt-7">{children}</div>
+      {footer ? (
+        <div className="text-fg-muted border-line mt-7 border-t pt-5 text-center text-[13px]">{footer}</div>
+      ) : null}
     </div>
   );
 }

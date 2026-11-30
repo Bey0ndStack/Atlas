@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createProjectAction, setProjectArchivedAction, updateProjectAction } from "@/app/w/[org]/actions";
+import { KeyValueBadge } from "@/components/ui/badges";
 import { Alert, Field, Input, Textarea } from "@/components/ui/primitives";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/lib/form-state";
@@ -10,14 +11,14 @@ export function CreateProjectForm({ orgSlug, disabledReason }: { orgSlug: string
   const [state, action] = useActionState(createProjectAction.bind(null, orgSlug), initialFormState);
   const fe = state.fieldErrors;
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} className="space-y-6" noValidate>
       {state.message ? <Alert tone="danger">{state.message}</Alert> : null}
       {disabledReason ? <Alert tone="warning">{disabledReason}</Alert> : null}
       <Field
         name="name"
         label="Project name"
         errors={fe?.name}
-        hint="For example: “Storefront platform” or “Payments API”."
+        hint="For example “Storefront platform” or “Payments API”."
       >
         <Input
           id="name"
@@ -32,7 +33,7 @@ export function CreateProjectForm({ orgSlug, disabledReason }: { orgSlug: string
         name="description"
         label="Short description"
         errors={fe?.description}
-        hint="Optional. What is this system for? You'll give detailed requirements to the AI Architecture Engineer later."
+        hint="Optional. What is this system for? Detailed requirements come later, in conversation with Atlas."
       >
         <Textarea
           id="description"
@@ -42,11 +43,14 @@ export function CreateProjectForm({ orgSlug, disabledReason }: { orgSlug: string
           aria-invalid={!!fe?.description}
         />
       </Field>
-      <div className="border-border bg-muted rounded-md border px-4 py-3 text-sm">
-        <p className="font-semibold">Cloud provider: AWS · Output: Terraform HCL</p>
-        <p className="text-muted-foreground">Atlas v0.1 targets AWS and Terraform only.</p>
+      <div className="border-line flex flex-wrap items-center justify-between gap-3 border-y py-3">
+        <div className="flex gap-1.5">
+          <KeyValueBadge k="cloud">AWS</KeyValueBadge>
+          <KeyValueBadge k="iac">Terraform</KeyValueBadge>
+        </div>
+        <p className="text-fg-muted text-xs">Atlas v0.1 targets AWS and Terraform only.</p>
       </div>
-      <SubmitButton pendingLabel="Creating…" disabled={!!disabledReason}>
+      <SubmitButton variant="primary" pendingLabel="Creating…" disabled={!!disabledReason}>
         Create project
       </SubmitButton>
     </form>
@@ -93,11 +97,7 @@ export function EditProjectForm({
           disabled={readOnly}
         />
       </Field>
-      {readOnly ? null : (
-        <SubmitButton variant="secondary" pendingLabel="Saving…">
-          Save details
-        </SubmitButton>
-      )}
+      {readOnly ? null : <SubmitButton pendingLabel="Saving…">Save details</SubmitButton>}
     </form>
   );
 }

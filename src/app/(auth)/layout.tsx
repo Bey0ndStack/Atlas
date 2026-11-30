@@ -1,19 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AtlasLogo } from "@/components/brand";
+import { AtlasLogo } from "@/components/brand/atlas-logo";
 import { ThemeToggle } from "@/components/theme";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-6 py-5">
-        <Link href="/" aria-label="Atlas home">
-          <AtlasLogo />
-        </Link>
+      <header className="flex justify-end px-4 py-3">
         <ThemeToggle />
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-10 pb-20 sm:pt-16">
-        <div className="w-full max-w-sm">{children}</div>
+      <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-20 sm:pt-14">
+        <div className="w-full max-w-[360px]">
+          <Link href="/" aria-label="Atlas home" className="mb-10 flex justify-center">
+            <AtlasLogo size={48} />
+          </Link>
+          {children}
+        </div>
       </main>
     </div>
   );

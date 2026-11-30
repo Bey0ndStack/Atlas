@@ -217,10 +217,22 @@ export const issues = [
   ),
   i(
     1,
-    "Design system with BeyondStack brand tokens, dark and light modes",
+    "Design system foundation (superseded by the monochrome design system)",
     ["type:feature", "priority:high", "area:frontend"],
     "Semantic tokens over brand palette, Instrument Sans + JetBrains Mono, UI primitives.",
     ["Both themes meet WCAG AA contrast for text", "Theme choice persists without flash"],
+    DONE,
+  ),
+  i(
+    1,
+    "Monochrome design system, Atlas logo and redesign of all screens",
+    ["type:feature", "priority:high", "area:frontend"],
+    "--atlas-* tokens, outlined Atlas logo assets, badges, segmented stepper, tables; desktop + mobile; ADR-0010.",
+    [
+      "No hardcoded hex in components",
+      "Color only in status dots and the brand accent",
+      "Desktop (1440) and mobile (390) screenshots reviewed",
+    ],
     DONE,
   ),
   i(
@@ -473,7 +485,7 @@ export const issues = [
     4,
     "React Flow canvas with AWS resource nodes",
     ["type:feature", "priority:critical", "area:frontend"],
-    "@xyflow/react, node types per catalog kind, VPC/subnet/AZ grouping.",
+    "@xyflow/react, node types per catalog kind, VPC/subnet/AZ grouping. Monochrome canvas per docs/DESIGN_SYSTEM.md (dot grid, 1px edges, white/gray nodes).",
     ["Canvas renders any valid IR"],
   ),
   i(

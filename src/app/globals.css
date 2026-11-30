@@ -1,110 +1,133 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
 
-/* Dark mode is class-based so the user's choice persists (see components/theme-script.tsx). */
+/* Dark is the default; the user's choice persists via components/theme.tsx. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Design tokens. Raw palette from the BeyondStack brand kit (Bey0ndStack/.github assets/brand-tokens.css);
- * semantic tokens map them per theme. Components only use semantic tokens.
- */
-:root {
-  --bs-midnight-navy: #0b1020;
-  --bs-deep-slate: #151c2e;
-  --bs-electric-teal: #33d6c5;
-  --bs-signal-blue: #6c8cff;
-  --bs-white: #f8fafc;
-  --bs-muted-slate: #94a3b8;
-  --bs-teal-ink: #0b8f82;
-  --bs-blue-ink: #3f5fe0;
-  --bs-mist: #e2e8f0;
-  --bs-slate-ink: #475569;
-
-  --background: var(--bs-white);
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --foreground: var(--bs-midnight-navy);
-  --muted: #eef2f7;
-  --muted-foreground: var(--bs-slate-ink);
-  --border: var(--bs-mist);
-  --ring: var(--bs-blue-ink);
-  --primary: var(--bs-midnight-navy);
-  --primary-foreground: var(--bs-white);
-  --signal: var(--bs-teal-ink);
-  --accent: var(--bs-blue-ink);
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --warning: #93370d;
-  --warning-soft: #fffaeb;
-  --success: #067647;
-  --success-soft: #ecfdf3;
-}
-
-.dark {
-  --background: var(--bs-midnight-navy);
-  --surface: var(--bs-deep-slate);
-  --surface-raised: #1b2438;
-  --foreground: var(--bs-white);
-  --muted: #1b2438;
-  --muted-foreground: var(--bs-muted-slate);
-  --border: #26304a;
-  --ring: var(--bs-signal-blue);
-  --primary: var(--bs-electric-teal);
-  --primary-foreground: var(--bs-midnight-navy);
-  --signal: var(--bs-electric-teal);
-  --accent: var(--bs-signal-blue);
-  --danger: #fda29b;
-  --danger-soft: #3a1518;
-  --warning: #fec84b;
-  --warning-soft: #33260b;
-  --success: #75e0a7;
-  --success-soft: #0d2b1f;
-}
-
+/* Tailwind theme mapped onto --atlas-* tokens. Utilities: bg-surface, text-fg-2, border-line, … */
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-ring: var(--ring);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-signal: var(--signal);
-  --color-accent: var(--accent);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --font-sans:
-    var(--font-instrument), "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--atlas-bg);
+  --color-sidebar: var(--atlas-sidebar);
+  --color-surface: var(--atlas-surface);
+  --color-elevated: var(--atlas-elevated);
+  --color-hover: var(--atlas-hover);
+  --color-line: var(--atlas-border);
+  --color-line-strong: var(--atlas-border-strong);
+  --color-focus: var(--atlas-border-focus);
+  --color-fg: var(--atlas-text);
+  --color-fg-2: var(--atlas-text-2);
+  --color-fg-muted: var(--atlas-text-muted);
+  --color-fg-disabled: var(--atlas-text-disabled);
+  --color-btn: var(--atlas-btn-bg);
+  --color-btn-fg: var(--atlas-btn-text);
+  --color-btn-hover: var(--atlas-btn-bg-hover);
+  --color-success: var(--atlas-success);
+  --color-danger: var(--atlas-danger);
+  --color-warning: var(--atlas-warning);
+  --color-success-bg: var(--atlas-success-bg);
+  --color-danger-bg: var(--atlas-danger-bg);
+  --color-warning-bg: var(--atlas-warning-bg);
+  --color-brand: var(--atlas-brand);
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-sm: var(--atlas-radius-sm);
+  --radius: var(--atlas-radius);
+  --radius-md: var(--atlas-radius);
+  --radius-lg: var(--atlas-radius-lg);
+  --radius-full: 9999px; /* status dots only */
+
+  --shadow-*: initial;
+  --shadow-overlay: var(--atlas-shadow-overlay);
+
+  --ease-atlas: var(--atlas-ease);
+  --default-transition-duration: var(--atlas-dur);
+  --default-transition-timing-function: var(--atlas-ease);
 }
 
 @layer base {
   * {
-    border-color: var(--border);
-  }
-  html {
-    color-scheme: light;
-  }
-  html.dark {
-    color-scheme: dark;
+    border-color: var(--atlas-border);
   }
   body {
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--atlas-bg);
+    color: var(--atlas-text);
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--atlas-brand) 30%, transparent);
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow:
+      0 0 0 1px var(--atlas-border-focus),
+      0 0 0 3px var(--atlas-focus-halo);
+  }
+  input,
+  textarea {
+    caret-color: var(--atlas-brand);
+  }
+}
+
+@layer components {
+  .atlas-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .atlas-dot.live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: inherit;
+    animation: atlas-pulse 2s var(--atlas-ease) infinite;
+  }
+
+  /* Logo shimmer: plays once on load, loops on hover only (spec §0). */
+  .atlas-holo-band {
+    animation: atlas-holo 1.2s var(--atlas-ease) 1;
+  }
+  .atlas-logo:hover .atlas-holo-band {
+    animation: atlas-holo 1.6s linear infinite;
+  }
+}
+
+@keyframes atlas-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes atlas-holo {
+  to {
+    transform: translateX(calc(-1px * var(--atlas-holo-shift)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-dot.live::after,
+  .atlas-holo-band,
+  .atlas-logo:hover .atlas-holo-band {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
   }
 }

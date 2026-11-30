@@ -11,14 +11,13 @@ export default function ErrorBoundary({
 }) {
   return (
     <main className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-2xl font-bold">Something went wrong</h1>
-      <p className="text-muted-foreground max-w-md text-sm">
-        The error was logged. Try again, and if it keeps happening share this reference with support:{" "}
-        <span className="font-mono">{error.digest ?? "n/a"}</span>
+      <span className="atlas-dot bg-danger" aria-hidden />
+      <h1 className="text-xl font-semibold tracking-[-0.02em]">Something went wrong</h1>
+      <p className="text-fg-2 max-w-md">
+        The error was logged. Try again; if it keeps happening, share this reference with support:{" "}
+        <span className="text-fg font-mono text-xs">{error.digest ?? "n/a"}</span>
       </p>
-      <Button onClick={reset} variant="secondary">
-        Try again
-      </Button>
+      <Button onClick={reset}>Try again</Button>
     </main>
   );
 }

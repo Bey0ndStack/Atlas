@@ -19,7 +19,7 @@ export default async function VerifyEmailPage({
       ) : (
         <Alert tone="danger" title="Missing verification token">
           Open the link from your email. You can resend it from your{" "}
-          <Link href="/app" className="text-accent underline">
+          <Link href="/app" className="text-fg underline underline-offset-2">
             workspace
           </Link>
           .

@@ -21,7 +21,7 @@ export default async function LoginPage({
       footer={
         <>
           New to Atlas?{" "}
-          <Link href="/register" className="text-accent font-semibold hover:underline">
+          <Link href="/register" className="text-fg font-medium hover:underline">
             Create an account
           </Link>
         </>

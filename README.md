@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/favicon.svg">
-  <img alt="BeyondStack" src="public/favicon.svg" width="48">
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/atlas-logo-dark.svg">
+  <img alt="Atlas by BeyondStack" src="public/brand/atlas-logo-light.svg" height="48">
 </picture>
 
 # Atlas by BeyondStack
@@ -54,19 +54,19 @@ CHROME_PATH=/usr/bin/google-chrome npm run test:e2e   # with `npm run dev` runni
 
 ## Stack
 
-Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · PostgreSQL · Drizzle ORM ·
+Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 ([design system](docs/DESIGN_SYSTEM.md)) · PostgreSQL · Drizzle ORM ·
 Zod · Vitest · Playwright. A modular monolith — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the
 [ADRs](docs/adr).
 
 ## Documentation
 
 [Product vision](docs/PRODUCT_VISION.md) · [PRD](docs/PRD.md) · [Roadmap](docs/ROADMAP.md) ·
-[Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Requirements IR](docs/REQUIREMENTS_IR.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Data model](docs/DATA_MODEL.md) · [Requirements IR](docs/REQUIREMENTS_IR.md) ·
 [Architecture IR](docs/ARCHITECTURE_IR.md) · [AI design](docs/AI_DESIGN.md) · [Terraform generation](docs/TERRAFORM_GENERATION.md) ·
 [Security](docs/SECURITY.md) · [Development](docs/DEVELOPMENT.md) · [Deployment](docs/DEPLOYMENT.md) ·
 [Contributing](docs/CONTRIBUTING.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 ---
 
-© BeyondStack. Proprietary — all rights reserved. Fonts: Instrument Sans and JetBrains Mono (SIL OFL 1.1).
+© BeyondStack. Proprietary — all rights reserved. Fonts: Instrument Sans, JetBrains Mono and Kalam (logo outlines only), all SIL OFL 1.1.
 AWS and Terraform are trademarks of their respective owners.

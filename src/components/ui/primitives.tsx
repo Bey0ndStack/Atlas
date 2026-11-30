@@ -1,49 +1,62 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("border-border bg-surface rounded-lg border", className)} {...props} />;
+/** In-flow panel. Use sparingly — prefer whitespace and dividers (spec §6). */
+export function Panel({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("border-line bg-surface rounded-lg border", className)} {...props} />;
 }
 
-export function CardHeader({
+/** Section with a restrained heading and optional description/action, separated by whitespace. */
+export function Section({
   title,
   description,
   action,
+  children,
+  className,
 }: {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
+  children: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="border-border flex items-start justify-between gap-4 border-b px-5 py-4">
-      <div>
-        <h2 className="text-base font-bold">{title}</h2>
-        {description ? <p className="text-muted-foreground mt-0.5 text-sm">{description}</p> : null}
+    <section className={cn("space-y-3", className)}>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold">{title}</h2>
+          {description ? <p className="text-fg-2 mt-0.5">{description}</p> : null}
+        </div>
+        {action}
       </div>
-      {action}
-    </div>
+      {children}
+    </section>
   );
 }
 
+export function Divider({ className }: { className?: string }) {
+  return <hr className={cn("border-line border-t", className)} />;
+}
+
 export function Label({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("text-sm font-semibold", className)} {...props} />;
+  return <label className={cn("text-fg text-[13px] font-medium", className)} {...props} />;
 }
 
 const fieldBase =
-  "w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring aria-invalid:border-danger";
+  "w-full rounded border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-muted transition-colors hover:border-line-strong disabled:text-fg-disabled disabled:hover:border-line aria-invalid:border-danger";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(fieldBase, "h-10", className)} {...props} />;
+  return <input className={cn(fieldBase, "h-9", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn(fieldBase, "min-h-24 py-2", className)} {...props} />;
+  return <textarea className={cn(fieldBase, "min-h-24 py-2 leading-relaxed", className)} {...props} />;
 }
 
 export function FieldError({ id, errors }: { id: string; errors?: string[] }) {
   if (!errors?.length) return null;
   return (
-    <p id={id} className="text-danger text-sm">
+    <p id={id} className="text-danger text-[13px]">
       {errors[0]}
     </p>
   );
@@ -66,86 +79,86 @@ export function Field({
     <div className="space-y-1.5">
       <Label htmlFor={name}>{label}</Label>
       {children}
-      {hint && !errors?.length ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+      {hint && !errors?.length ? <p className="text-fg-muted text-xs">{hint}</p> : null}
       <FieldError id={`${name}-error`} errors={errors} />
     </div>
   );
 }
 
-const tones = {
-  neutral: "border-border bg-muted text-muted-foreground",
-  signal: "border-signal/30 bg-signal/10 text-signal",
-  accent: "border-accent/30 bg-accent/10 text-accent",
-  warning: "border-warning/30 bg-warning-soft text-warning",
-  danger: "border-danger/30 bg-danger-soft text-danger",
-  success: "border-success/30 bg-success-soft text-success",
+const ALERT_DOT = {
+  neutral: "bg-fg-muted",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-danger",
 };
 
-export function Badge({
-  tone = "neutral",
-  className,
-  ...props
-}: ComponentProps<"span"> & { tone?: keyof typeof tones }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
-        tones[tone],
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
+/** Monochrome notice; color appears only as the status dot. */
 export function Alert({
   tone = "neutral",
   title,
   children,
   action,
+  className,
 }: {
-  tone?: "neutral" | "warning" | "danger" | "success";
+  tone?: keyof typeof ALERT_DOT;
   title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
+  className?: string;
 }) {
-  const map = {
-    neutral: "border-border bg-muted",
-    warning: "border-warning/30 bg-warning-soft",
-    danger: "border-danger/30 bg-danger-soft",
-    success: "border-success/30 bg-success-soft",
-  };
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex items-start justify-between gap-4 rounded-md border px-4 py-3 text-sm", map[tone])}
+      className={cn(
+        "border-line bg-surface flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded border px-3.5 py-2.5",
+        className,
+      )}
     >
-      <div>
-        {title ? <p className="font-semibold">{title}</p> : null}
-        {children ? <div className="text-muted-foreground">{children}</div> : null}
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className={cn("atlas-dot mt-[7px]", ALERT_DOT[tone])} aria-hidden />
+        <div className="min-w-0">
+          {title ? <p className="text-fg font-medium">{title}</p> : null}
+          {children ? <div className="text-fg-2">{children}</div> : null}
+        </div>
       </div>
       {action}
     </div>
   );
 }
 
+/** Spec §6: centered 32px monochrome icon, 16/600 title, one line, one button. */
 export function EmptyState({
   icon,
   title,
   description,
   action,
+  className,
 }: {
   icon?: ReactNode;
   title: string;
   description: string;
   action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="border-border flex flex-col items-center rounded-lg border border-dashed px-6 py-14 text-center">
-      {icon ? <div className="text-signal mb-3 [&_svg]:size-8">{icon}</div> : null}
-      <h3 className="text-base font-bold">{title}</h3>
-      <p className="text-muted-foreground mt-1 max-w-md text-sm">{description}</p>
+    <div className={cn("flex flex-col items-center px-6 py-14 text-center", className)}>
+      {icon ? <div className="text-fg-muted mb-4 [&_svg]:size-8 [&_svg]:stroke-[1.25]">{icon}</div> : null}
+      <h3 className="text-base font-semibold">{title}</h3>
+      <p className="text-fg-2 mt-1 max-w-sm">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="border-line bg-surface text-fg-2 rounded-sm border px-1.5 py-0.5 font-mono text-[11px]">
+      {children}
+    </kbd>
+  );
+}
+
+/** Technical identifier: ids, slugs, regions, milestones. */
+export function Mono({ className, ...props }: ComponentProps<"span">) {
+  return <span className={cn("text-fg-2 font-mono text-xs", className)} {...props} />;
 }

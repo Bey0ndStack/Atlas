@@ -17,9 +17,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
       <Field name="email" label="Email" hint="Changing your email is not supported yet.">
         <Input id="email" value={email} disabled readOnly />
       </Field>
-      <SubmitButton variant="secondary" pendingLabel="Saving…">
-        Save profile
-      </SubmitButton>
+      <SubmitButton pendingLabel="Saving…">Save profile</SubmitButton>
     </form>
   );
 }
@@ -46,9 +44,7 @@ export function PasswordForm() {
       >
         <Input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required />
       </Field>
-      <SubmitButton variant="secondary" pendingLabel="Updating…">
-        Change password
-      </SubmitButton>
+      <SubmitButton pendingLabel="Updating…">Change password</SubmitButton>
     </form>
   );
 }

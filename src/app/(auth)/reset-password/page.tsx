@@ -21,7 +21,7 @@ export default async function ResetPasswordPage({
       ) : (
         <Alert tone="danger" title="Missing reset token">
           Open the link from your email, or{" "}
-          <Link href="/forgot-password" className="text-accent underline">
+          <Link href="/forgot-password" className="text-fg underline underline-offset-2">
             request a new one
           </Link>
           .

@@ -1,9 +1,10 @@
-import { Activity, FolderKanban, Plus } from "lucide-react";
+import { IconFolders, IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
+import { StatusDot } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
-import { Alert, Card, CardHeader, EmptyState } from "@/components/ui/primitives";
+import { Alert, EmptyState, Section } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/workspace/page-header";
-import { ProjectCard } from "@/components/workspace/project-card";
+import { ProjectsTable } from "@/components/workspace/projects-table";
 import { describeActivity, timeAgo } from "@/lib/format";
 import { LIFECYCLE } from "@/lib/lifecycle";
 import { actorFrom, requireUser } from "@/server/auth/current";
@@ -33,8 +34,8 @@ export default async function OverviewPage({
         title={`Welcome${welcome ? "" : " back"}, ${user.name.split(" ")[0]}`}
         description="Your infrastructure projects and what changed recently."
         actions={
-          <ButtonLink href={`${base}/projects/new`}>
-            <Plus aria-hidden /> New project
+          <ButtonLink href={`${base}/projects/new`} variant="primary">
+            <IconPlus aria-hidden /> New project
           </ButtonLink>
         }
       />
@@ -45,117 +46,103 @@ export default async function OverviewPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <dl className="border-line divide-line grid grid-cols-1 divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <Stat
           label="Active projects"
-          value={counts.active}
-          sub={limit === null ? "Unlimited on your plan" : `of ${limit} on ${plan.name}`}
+          value={String(counts.active)}
+          sub={limit === null ? "Unlimited" : `of ${limit} on ${plan.name}`}
         />
-        <Stat label="Archived projects" value={counts.archived} sub="Restore any time" />
-        <Stat label="Cloud provider" value="AWS" sub="Terraform HCL output" mono />
-      </div>
+        <Stat label="Archived" value={String(counts.archived)} sub="Restorable any time" />
+        <Stat label="Target" value="aws · terraform" sub="Provider · IaC output" mono />
+      </dl>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader
-            title="Recent projects"
-            action={
-              <Link href={`${base}/projects`} className="text-accent text-sm font-semibold hover:underline">
-                View all
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Section
+          title="Recent projects"
+          action={
+            recentProjects.length ? (
+              <Link href={`${base}/projects`} className="text-fg-2 hover:text-fg text-[13px]">
+                View all →
               </Link>
-            }
-          />
-          <div className="p-5">
-            {recentProjects.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {recentProjects.map((p) => (
-                  <ProjectCard key={p.id} orgSlug={ctx.organizationSlug} project={p} />
-                ))}
-              </div>
-            ) : (
+            ) : null
+          }
+        >
+          {recentProjects.length ? (
+            <ProjectsTable orgSlug={ctx.organizationSlug} projects={recentProjects} compact />
+          ) : (
+            <div className="border-line rounded-lg border border-dashed">
               <EmptyState
-                icon={<FolderKanban />}
+                icon={<IconFolders />}
                 title="No projects yet"
-                description="A project holds one system's requirements, architecture decisions, diagrams and generated Terraform."
-                action={<ButtonLink href={`${base}/projects/new`}>Create your first project</ButtonLink>}
+                description="A project holds one system's requirements, architecture decisions and generated Terraform."
+                action={
+                  <ButtonLink href={`${base}/projects/new`} variant="secondary">
+                    Create your first project
+                  </ButtonLink>
+                }
               />
-            )}
-          </div>
-        </Card>
+            </div>
+          )}
+        </Section>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Activity" />
+        <div className="space-y-10">
+          <Section title="Activity">
             {recentActivity.length ? (
-              <ol className="divide-border divide-y">
+              <ol className="border-line relative space-y-4 border-l pl-4">
                 {recentActivity.map((a) => (
-                  <li key={a.id} className="flex gap-3 px-5 py-3 text-sm">
-                    <Activity className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
-                    <div className="min-w-0">
-                      <p>
-                        <span className="font-semibold">{a.actorName ?? "Someone"}</span>{" "}
-                        {describeActivity(a.action)}{" "}
-                        {a.projectSlug ? (
-                          <Link
-                            href={`${base}/projects/${a.projectSlug}`}
-                            className="text-accent font-semibold hover:underline"
-                          >
-                            {a.projectName}
-                          </Link>
-                        ) : null}
-                      </p>
-                      <p className="text-muted-foreground text-xs">{timeAgo(a.createdAt)}</p>
-                    </div>
+                  <li key={a.id} className="relative text-[13px]">
+                    <span
+                      className="bg-line-strong absolute top-[7px] -left-[19.5px] size-1.5 rounded-full"
+                      aria-hidden
+                    />
+                    <p className="text-fg-2">
+                      <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
+                      {describeActivity(a.action)}{" "}
+                      {a.projectSlug ? (
+                        <Link href={`${base}/projects/${a.projectSlug}`} className="text-fg hover:underline">
+                          {a.projectName}
+                        </Link>
+                      ) : null}
+                    </p>
+                    <p className="text-fg-muted text-xs">{timeAgo(a.createdAt)}</p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-muted-foreground px-5 py-6 text-sm">Nothing yet.</p>
+              <p className="text-fg-muted text-[13px]">Nothing yet.</p>
             )}
-          </Card>
+          </Section>
 
-          <Card>
-            <CardHeader title="How Atlas works" description="The AI proposes. You approve." />
-            <ol className="space-y-3 px-5 py-4 text-sm">
+          <Section title="How Atlas works" description="The AI proposes. You approve.">
+            <ol className="divide-line border-line divide-y border-y">
               {LIFECYCLE.map((s, i) => (
-                <li key={s.stage} className="flex gap-3">
-                  <span className="border-border text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px]">
-                    {i + 1}
+                <li key={s.stage} className="flex h-10 items-center gap-3 text-[13px]">
+                  <span className="text-fg-muted w-5 font-mono text-xs">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                  <div>
-                    <p className="font-semibold">{s.label}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {s.available ? "Available" : `In development · Milestone ${s.milestone}`}
-                    </p>
-                  </div>
+                  <span className="text-fg-2 flex-1">{s.label}</span>
+                  <span className="text-fg-muted inline-flex items-center gap-1.5 font-mono text-xs">
+                    <StatusDot status={s.available ? "success" : "idle"} />
+                    {s.available ? "available" : `planned · M${s.milestone}`}
+                  </span>
                 </li>
               ))}
             </ol>
-          </Card>
+          </Section>
         </div>
       </div>
     </>
   );
 }
 
-function Stat({
-  label,
-  value,
-  sub,
-  mono,
-}: {
-  label: string;
-  value: string | number;
-  sub: string;
-  mono?: boolean;
-}) {
+function Stat({ label, value, sub, mono }: { label: string; value: string; sub: string; mono?: boolean }) {
   return (
-    <Card className="px-5 py-4">
-      <p className="text-muted-foreground text-sm">{label}</p>
-      <p className={mono ? "mt-1 font-mono text-2xl font-bold" : "mt-1 text-3xl font-bold tabular-nums"}>
+    <div className="px-0 py-5 sm:px-6 sm:first:pl-0">
+      <dt className="text-fg-muted text-xs font-medium">{label}</dt>
+      <dd className={mono ? "mt-1.5 font-mono text-lg" : "mt-1 text-2xl font-semibold tabular-nums"}>
         {value}
-      </p>
-      <p className="text-muted-foreground mt-1 text-xs">{sub}</p>
-    </Card>
+      </dd>
+      <dd className="text-fg-muted mt-0.5 text-xs">{sub}</dd>
+    </div>
   );
 }

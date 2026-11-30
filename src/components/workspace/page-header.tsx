@@ -1,24 +1,32 @@
 import type { ReactNode } from "react";
 
+/** Spec §6 page header: back link, title + badges on one row, description, hairline divider. */
 export function PageHeader({
   title,
+  badges,
   description,
   actions,
-  eyebrow,
+  back,
 }: {
   title: ReactNode;
+  badges?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-  eyebrow?: ReactNode;
+  back?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {eyebrow ? <div className="text-muted-foreground mb-1.5 text-sm">{eyebrow}</div> : null}
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {description ? <p className="text-muted-foreground mt-1 max-w-2xl text-sm">{description}</p> : null}
+    <header className="border-line border-b pb-5">
+      {back ? <div className="text-fg-muted mb-3 text-[13px]">{back}</div> : null}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
+            {badges ? <div className="flex flex-wrap items-center gap-1.5">{badges}</div> : null}
+          </div>
+          {description ? <p className="text-fg-2 mt-1.5 max-w-2xl">{description}</p> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex gap-2">{actions}</div> : null}
-    </div>
+    </header>
   );
 }

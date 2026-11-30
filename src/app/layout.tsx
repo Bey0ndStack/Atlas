@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { ThemeScript } from "@/components/theme";
@@ -6,16 +6,17 @@ import "./globals.css";
 
 const instrument = localFont({
   src: [
-    { path: "./fonts/InstrumentSans-Regular.ttf", weight: "400" },
-    { path: "./fonts/InstrumentSans-Bold.ttf", weight: "700" },
+    { path: "./fonts/InstrumentSans-400.woff2", weight: "400" },
+    { path: "./fonts/InstrumentSans-500.woff2", weight: "500" },
+    { path: "./fonts/InstrumentSans-600.woff2", weight: "600" },
   ],
   variable: "--font-instrument",
   display: "swap",
 });
 const jetbrains = localFont({
   src: [
-    { path: "./fonts/JetBrainsMono-Regular.ttf", weight: "400" },
-    { path: "./fonts/JetBrainsMono-Bold.ttf", weight: "700" },
+    { path: "./fonts/JetBrainsMono-400.woff2", weight: "400" },
+    { path: "./fonts/JetBrainsMono-500.woff2", weight: "500" },
   ],
   variable: "--font-jetbrains",
   display: "swap",
@@ -32,6 +33,13 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#050505" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

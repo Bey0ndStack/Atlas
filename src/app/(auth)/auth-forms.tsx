@@ -51,11 +51,11 @@ export function LoginForm({ next }: { next?: string }) {
         />
       </Field>
       <div className="flex justify-end text-sm">
-        <Link href="/forgot-password" className="text-accent hover:underline">
+        <Link href="/forgot-password" className="text-fg-2 hover:text-fg">
           Forgot password?
         </Link>
       </div>
-      <SubmitButton className="w-full" pendingLabel="Signing in…">
+      <SubmitButton variant="primary" className="w-full" pendingLabel="Signing in…">
         Sign in
       </SubmitButton>
     </form>
@@ -104,7 +104,7 @@ export function RegisterForm() {
           {...aria(fe, "password")}
         />
       </Field>
-      <SubmitButton className="w-full" pendingLabel="Creating account…">
+      <SubmitButton variant="primary" className="w-full" pendingLabel="Creating account…">
         Create account
       </SubmitButton>
     </form>
@@ -128,7 +128,7 @@ export function ForgotPasswordForm() {
           {...aria(fe, "email")}
         />
       </Field>
-      <SubmitButton className="w-full" pendingLabel="Sending…">
+      <SubmitButton variant="primary" className="w-full" pendingLabel="Sending…">
         Send reset link
       </SubmitButton>
     </form>
@@ -157,7 +157,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           {...aria(fe, "password")}
         />
       </Field>
-      <SubmitButton className="w-full" pendingLabel="Saving…">
+      <SubmitButton variant="primary" className="w-full" pendingLabel="Saving…">
         Set new password
       </SubmitButton>
     </form>
@@ -172,7 +172,7 @@ export function VerifyEmailForm({ token }: { token: string }) {
         <Alert tone="success" title="Email verified">
           You can now create projects.
         </Alert>
-        <Link href="/app" className="text-accent block text-center text-sm font-semibold hover:underline">
+        <Link href="/app" className="text-fg block text-center text-[13px] font-medium hover:underline">
           Continue to Atlas →
         </Link>
       </div>
@@ -182,7 +182,7 @@ export function VerifyEmailForm({ token }: { token: string }) {
     <form action={action} className="space-y-4">
       <FormMessage {...state} />
       <input type="hidden" name="token" value={token} />
-      <SubmitButton className="w-full" pendingLabel="Verifying…">
+      <SubmitButton variant="primary" className="w-full" pendingLabel="Verifying…">
         Confirm email address
       </SubmitButton>
     </form>

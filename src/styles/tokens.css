@@ -1,0 +1,101 @@
+/*
+ * Atlas design tokens — monochrome. Single source of truth for color, shape, motion and type.
+ * Components use these via the Tailwind theme mapping in globals.css; never hardcode hex in components
+ * (the only exception is the logo, see components/brand/atlas-logo.tsx).
+ *
+ * Dark is the default product theme (html.dark). Light is a supported alternative.
+ */
+:root,
+.dark {
+  /* surfaces: darkest → lightest */
+  --atlas-bg: #050505;
+  --atlas-sidebar: #090909;
+  --atlas-surface: #111111;
+  --atlas-elevated: #181818;
+  --atlas-hover: #1f1f1f;
+
+  /* borders */
+  --atlas-border: #262626;
+  --atlas-border-strong: #3f3f46;
+  --atlas-border-focus: #fafafa;
+  --atlas-focus-halo: rgba(250, 250, 250, 0.12);
+
+  /* text */
+  --atlas-text: #fafafa;
+  --atlas-text-2: #a1a1aa;
+  --atlas-text-muted: #71717a;
+  --atlas-text-disabled: #52525b;
+
+  /* buttons */
+  --atlas-btn-bg: #ffffff;
+  --atlas-btn-text: #090909;
+  --atlas-btn-bg-hover: #e4e4e7;
+
+  /* semantic status — ONLY for real status */
+  --atlas-success: #22c55e;
+  --atlas-danger: #ef4444;
+  --atlas-warning: #f59e0b;
+  --atlas-success-bg: rgba(34, 197, 94, 0.1);
+  --atlas-danger-bg: rgba(239, 68, 68, 0.1);
+  --atlas-warning-bg: rgba(245, 158, 11, 0.1);
+
+  /* brand accent: BeyondStack signal teal, from the corporate logo (Bey0ndStack/.github). Sparingly. */
+  --atlas-brand: #33d6c5;
+
+  /* overlays */
+  --atlas-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  /* logo (spec §0) */
+  --atlas-logo-box: #0a0a0a;
+  --atlas-logo-border: #262626;
+  --atlas-holo-1: #a5f3fc;
+  --atlas-holo-2: #c4b5fd;
+  --atlas-holo-3: #f9a8d4;
+  --atlas-holo-4: #fde68a;
+
+  /* shape & motion */
+  --atlas-radius-sm: 4px;
+  --atlas-radius: 6px;
+  --atlas-radius-lg: 8px;
+  --atlas-ease: cubic-bezier(0.2, 0, 0, 1);
+  --atlas-dur: 150ms;
+
+  /* canvas (architecture designer, M4) */
+  --atlas-grid-dot: #1a1a1a;
+  --atlas-edge: #3f3f46;
+
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  --atlas-bg: #ffffff;
+  --atlas-sidebar: #fafafa;
+  --atlas-surface: #f6f6f7;
+  --atlas-elevated: #f0f0f2;
+  --atlas-hover: #e9e9ec;
+  --atlas-border: #e4e4e7;
+  --atlas-border-strong: #d4d4d8;
+  --atlas-border-focus: #090909;
+  --atlas-focus-halo: rgba(9, 9, 11, 0.12);
+  --atlas-text: #090909;
+  --atlas-text-2: #52525b;
+  --atlas-text-muted: #71717a;
+  --atlas-text-disabled: #a1a1aa;
+  --atlas-btn-bg: #090909;
+  --atlas-btn-text: #fafafa;
+  --atlas-btn-bg-hover: #27272a;
+  --atlas-success: #16a34a;
+  --atlas-danger: #dc2626;
+  --atlas-warning: #d97706;
+  --atlas-brand: #0b8f82;
+  --atlas-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --atlas-logo-box: #fafafa;
+  --atlas-logo-border: #e4e4e7;
+  --atlas-holo-1: #0891b2;
+  --atlas-holo-2: #7c3aed;
+  --atlas-holo-3: #db2777;
+  --atlas-holo-4: #d97706;
+  --atlas-grid-dot: #e4e4e7;
+  --atlas-edge: #d4d4d8;
+  color-scheme: light;
+}

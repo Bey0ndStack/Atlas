@@ -14,7 +14,7 @@ export function VerifyEmailBanner({ email, devMailbox }: { email: string; devMai
       title="Verify your email to create projects"
       action={
         <form action={action}>
-          <SubmitButton size="sm" variant="secondary" pendingLabel="Sending…">
+          <SubmitButton size="sm" pendingLabel="Sending…">
             Resend email
           </SubmitButton>
         </form>
@@ -22,12 +22,12 @@ export function VerifyEmailBanner({ email, devMailbox }: { email: string; devMai
     >
       {state.message ?? (
         <>
-          We sent a link to <span className="text-foreground font-semibold">{email}</span>.
+          We sent a link to <span className="text-fg">{email}</span>.
           {devMailbox ? (
             <>
               {" "}
-              Local development: read it in the{" "}
-              <a href="/dev/mailbox" className="text-accent underline">
+              Local development: open the{" "}
+              <a href="/dev/mailbox" className="text-fg underline underline-offset-2">
                 dev mailbox
               </a>
               .

@@ -10,6 +10,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
   typedRoutes: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
