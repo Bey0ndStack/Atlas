@@ -13,6 +13,7 @@ import { isResolved } from "./provenance";
  *   ARCH-002 dangling relationship         ARCH-007 property not in catalog
  *   ARCH-003 relationship not allowed      ARCH-008 high-impact value awaiting approval
  *   ARCH-004 invalid placement (parent)    ARCH-009 property value has the wrong type
+ *   ARCH-010 imported item awaiting review
  *   SEC-001  database reachable from the internet
  */
 export type ValidationResult = {
@@ -264,6 +265,52 @@ export function validateArchitecture(input: unknown): ValidationResult {
         });
       }
     }
+  }
+
+  // Items mapped from an imported diagram stay unreviewed until the user approves or resolves them.
+  const reviewable = (state: string, kind: string) =>
+    kind === "document" && (state === "inferred" || state === "proposed");
+  for (const r of byId.values()) {
+    if (reviewable(r.provenance.state, r.provenance.source.kind))
+      push({
+        ruleId: "ARCH-010",
+        subject: r.id,
+        severity: "medium",
+        resourceIds: [r.id],
+        message: `${CATALOG[r.kind].label} "${r.name}" was mapped from an imported diagram`,
+        evidence: r.provenance.rationale ?? `Imported from ${r.provenance.source.ref ?? "a diagram"}.`,
+        remediation: "Check the mapping, then approve it (or change or remove the resource).",
+        blocking: true,
+        requiresApproval: true,
+      });
+  }
+  for (const rel of activeRels) {
+    if (reviewable(rel.provenance.state, rel.provenance.source.kind))
+      push({
+        ruleId: "ARCH-010",
+        subject: rel.id,
+        severity: "medium",
+        resourceIds: [rel.from, rel.to],
+        message: `Connection ${rel.from} → ${rel.to} (${rel.type.replace(/_/g, " ")}) was mapped from an imported diagram`,
+        evidence: rel.provenance.rationale ?? "Imported connector.",
+        remediation: "Approve the connection or remove it.",
+        blocking: true,
+        requiresApproval: true,
+      });
+  }
+  for (const a of ir.assumptions) {
+    if (reviewable(a.provenance.state, a.provenance.source.kind))
+      push({
+        ruleId: "ARCH-010",
+        subject: a.id,
+        severity: "medium",
+        resourceIds: a.affects,
+        message: `Import note needs review: ${a.statement}`,
+        evidence: a.provenance.rationale ?? "Unmapped item in the imported diagram.",
+        remediation: "Acknowledge the note (it stays in the architecture) or remove it.",
+        blocking: true,
+        requiresApproval: true,
+      });
   }
 
   // Initial security rule: databases must not be reachable from the internet.

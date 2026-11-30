@@ -11,5 +11,10 @@
 | [0007](0007-deterministic-terraform-generation.md)        | Deterministic, template-based Terraform generation                      | Accepted             |
 | [0008](0008-isolated-terraform-runner.md)                 | Isolated runner for Terraform tooling                                   | Accepted (not built) |
 | [0009](0009-plans-as-configuration.md)                    | Plans and entitlements as configuration                                 | Accepted             |
+| [0010](0010-monochrome-design-system.md)                  | Premium monochrome design system                                        | Accepted             |
+| [0011](0011-atlas-eye-logo-kit.md)                        | Official Atlas eye logo kit                                             | Accepted             |
+| [0012](0012-nextjs-nestjs-hybrid.md)                      | Next.js web + NestJS API hybrid                                         | Accepted             |
+| [0013](0013-multi-provider-multi-agent-ai.md)             | Multi-provider, multi-agent AI                                          | Accepted             |
+| [0014](0014-visual-designer-on-shared-edit-engine.md)     | Visual designer on the shared architecture edit engine                  | Accepted             |
 
 Format: Context · Decision · Consequences. New ADRs are append-only; superseded ones are marked, not deleted.

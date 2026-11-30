@@ -7,6 +7,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { inflateRawSync } from "node:zlib";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   activityEvents,
@@ -22,6 +23,13 @@ import {
 } from "@atlas/db";
 import {
   AlternativesBlockedError,
+  CombineError,
+  DrawioImportError,
+  combineArchitectures,
+  costProfile,
+  importDrawio,
+  type ArchitectureIR,
+  type Layer,
   ArchitectureEditError,
   applyArchitectureEdits,
   applyNarrative,
@@ -40,7 +48,7 @@ import {
   type Priorities,
   type RequirementsIR,
 } from "@atlas/domain";
-import { runAgent, type AgentResult } from "../ai/agents";
+import { runAgent, runPanel, type AgentResult } from "../ai/agents";
 import { ProviderRegistry } from "../ai/registry";
 import { LlmOutputError, LlmProviderError } from "../ai/types";
 import { AiUsageService } from "../ai/usage.service";
@@ -270,6 +278,7 @@ export class ArchitectureService {
         : null,
       alternatives,
       working: working ? { version: working.version, status: working.status, label: working.label } : null,
+      approval: this.approvalState(versions, latestReq?.revision ?? 0),
       versions: versions.map(({ summary: _s, score: _sc, findings, ...v }) => ({
         ...v,
         findingCount: (findings as unknown[]).length,
@@ -339,57 +348,96 @@ export class ArchitectureService {
         message: "Every available pattern has been rejected. Reconsider one to continue.",
       });
 
-    // Multi-agent narrative (optional): architect, then an independent reviewer on a different provider.
+    // Multi-agent narrative (AI-05): up to two architects on different providers write independently (neither
+    // sees the other), then a reviewer on a provider that wrote no proposal critiques all of them. Disagreements
+    // are stored and shown; nothing is merged or resolved silently. IR, scores and findings stay rule-based.
     const report: Record<string, unknown> = { excludedRejected: excluded, narrative: "rules" };
-    if (this.registry.forRole("architect").length) {
-      await this.usage.assertWithinLimit(tenant.organizationId, tenant.planKey, 1);
+    const architectProviders = this.registry.forRole("architect").slice(0, 2);
+    if (architectProviders.length) {
+      await this.usage.assertWithinLimit(
+        tenant.organizationId,
+        tenant.planKey,
+        architectProviders.length + 1,
+      );
       try {
-        const arch = await runAgent(this.registry, "architect", {
-          system: ARCHITECT_SYSTEM,
-          messages: architectMessages(req.ir, alts),
-          schema: architectNarrativeSchema,
-          schemaName: "architecture_narrative",
-          maxOutputTokens: 3000,
-        });
-        await this.recordRun(tenant, user, p.id, arch);
-        alts = applyNarrative(alts, arch.data);
+        const panel = await runPanel(
+          this.registry,
+          "architect",
+          {
+            system: ARCHITECT_SYSTEM,
+            messages: architectMessages(req.ir, alts),
+            schema: architectNarrativeSchema,
+            schemaName: "architecture_narrative",
+            maxOutputTokens: 3000,
+          },
+          { max: 2 },
+        );
+        for (const r of panel.results) await this.recordRun(tenant, user, p.id, r);
+        if (panel.failures.length) report.architectFailures = panel.failures;
+        const primary = panel.results[0];
+        if (!primary)
+          throw new Error(
+            panel.failures.map((f) => `${f.provider}: ${f.detail}`).join("; ") || "no architect answered",
+          );
+        alts = applyNarrative(alts, primary.data);
         report.narrative = "ai";
         report.architect = {
-          provider: arch.provider,
-          model: arch.model,
-          recommendation: arch.data.recommendation,
+          provider: primary.provider,
+          model: primary.model,
+          recommendation: primary.data.recommendation,
         };
-        const reviewerAvailable = this.registry.forRole("reviewer").some((x) => x.id !== arch.provider);
-        if (reviewerAvailable) {
-          await this.usage.assertWithinLimit(tenant.organizationId, tenant.planKey, 1);
+        report.architects = panel.results.map((r) => ({
+          provider: r.provider,
+          model: r.model,
+          recommendation: r.data.recommendation,
+          alternatives: r.data.alternatives.map((x) => ({
+            pattern: x.pattern,
+            overview: x.overview,
+            confidence: x.confidence,
+          })),
+        }));
+        const picks = [...new Set(panel.results.map((r) => r.data.recommendation.pattern))];
+        if (panel.results.length < 2)
+          report.panelNote =
+            "Only one architect provider answered; no independent second proposal is available.";
+        if (picks.length > 1) report.architectDisagreement = { patterns: picks };
+
+        const authors = panel.results.map((r) => r.provider);
+        const reviewers = this.registry.forRole("reviewer").filter((x) => !authors.includes(x.id));
+        if (reviewers.length) {
           try {
             const review = await runAgent(
               this.registry,
               "reviewer",
               {
                 system: REVIEWER_SYSTEM,
-                messages: reviewerMessages(req.ir, alts, arch.data.recommendation),
+                messages: reviewerMessages(
+                  req.ir,
+                  alts,
+                  panel.results.map((r) => ({ architect: r.provider, ...r.data.recommendation })),
+                ),
                 schema: reviewSchema,
                 schemaName: "architecture_review",
                 maxOutputTokens: 2000,
               },
-              { exclude: [arch.provider] },
+              { exclude: authors },
             );
             await this.recordRun(tenant, user, p.id, review);
-            const disagreements = review.data.reviews
-              .filter((r) => !r.agreesWithRecommendation)
-              .map((r) => r.pattern);
             report.review = {
               provider: review.provider,
               model: review.model,
               reviews: review.data.reviews,
-              disagreements,
+              disagreements: review.data.reviews
+                .filter((r) => !r.agreesWithRecommendation)
+                .map((r) => r.pattern),
             };
           } catch (err) {
             report.review = { error: this.agentError(err) };
           }
         } else {
-          report.review = { skipped: "No second provider is configured for an independent review." };
+          report.review = {
+            skipped: "No provider other than the architects is configured for an independent review.",
+          };
         }
       } catch (err) {
         if (err instanceof HttpException) throw err;
@@ -570,6 +618,235 @@ export class ArchitectureService {
       details: { pattern: row.pattern },
     });
     return this.overview(tenant, slug);
+  }
+
+  /**
+   * Which version is approved and whether that approval is stale (VIS: "stale approvals are clearly identified"):
+   * newer requirements than the version was built from, or a newer unapproved version of the design.
+   */
+  private approvalState(
+    versions: { version: number; status: string; requirementsRevision: number }[],
+    latestRequirementsRevision: number,
+  ) {
+    const approved = versions.find((v) => v.status === "approved");
+    if (!approved) return null;
+    const reasons: string[] = [];
+    if (approved.requirementsRevision > 0 && latestRequirementsRevision > approved.requirementsRevision)
+      reasons.push(
+        `Requirements changed after approval (revision ${approved.requirementsRevision} → ${latestRequirementsRevision}).`,
+      );
+    const newer = versions.filter((v) => v.version > approved.version && v.status === "draft");
+    if (newer.length)
+      reasons.push(
+        `v${newer[0]!.version} has changes that are not approved; the approval still applies to v${approved.version}.`,
+      );
+    return { version: approved.version, stale: reasons.length > 0, reasons };
+  }
+
+  private async insertVersion(
+    tenant: ApiTenant,
+    user: ApiUser,
+    projectId: string,
+    row: {
+      version: number;
+      parentVersion: number | null;
+      alternativeSetId: string | null;
+      pattern: string | null;
+      label: string;
+      source: string;
+      requirementsRevision: number;
+      ir: ArchitectureIR;
+      summary: Record<string, unknown>;
+      score: Record<string, unknown>;
+    },
+  ) {
+    const validation = validateArchitecture(row.ir);
+    try {
+      await this.db.insert(architectureVersions).values({
+        organizationId: tenant.organizationId,
+        projectId,
+        version: row.version,
+        parentVersion: row.parentVersion,
+        alternativeSetId: row.alternativeSetId,
+        pattern: row.pattern,
+        label: row.label,
+        status: "draft",
+        source: row.source,
+        requirementsRevision: row.requirementsRevision,
+        ir: row.ir as unknown as Record<string, unknown>,
+        summary: row.summary,
+        score: row.score,
+        findings: validation.findings,
+        createdById: user.id,
+      });
+    } catch (err) {
+      if (isUnique(err))
+        throw new ConflictException("The architecture changed in the meantime. Reload and try again.");
+      throw err;
+    }
+    return validation;
+  }
+
+  /** Restores an earlier version by copying it into a new draft version; history is never rewritten (VIS-04). */
+  async restore(tenant: ApiTenant, user: ApiUser, slug: string, v: number, rationale: string) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const from = await this.version(tenant, p.id, v);
+    if (from.status === "rejected")
+      throw new BadRequestException("Reconsider this alternative before restoring it.");
+    const next = await this.nextVersion(p.id);
+    const ir = { ...architectureIrSchema.parse(from.ir), version: next };
+    const validation = await this.insertVersion(tenant, user, p.id, {
+      version: next,
+      parentVersion: v,
+      alternativeSetId: from.alternativeSetId,
+      pattern: from.pattern,
+      label: from.label,
+      source: "restore",
+      requirementsRevision: from.requirementsRevision,
+      ir,
+      summary: from.summary,
+      score: from.score,
+    });
+    await this.decide(tenant, p.id, user, "restore", {
+      version: next,
+      rationale,
+      details: { parentVersion: v, restoredFrom: v },
+    });
+    return { version: next, findings: validation.findings, generatable: validation.generatable };
+  }
+
+  /** Combines whole layers of two versions (ALT-04); incompatible combinations are refused with reasons. */
+  async combine(
+    tenant: ApiTenant,
+    user: ApiUser,
+    slug: string,
+    body: { base: number; donor: number; take: Layer[]; rationale: string },
+  ) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    if (body.base === body.donor)
+      throw new BadRequestException({
+        code: "invalid_combination",
+        message: "Choose two different versions.",
+        reasons: [],
+      });
+    const [base, donor] = await Promise.all([
+      this.version(tenant, p.id, body.base),
+      this.version(tenant, p.id, body.donor),
+    ]);
+    const rejected = [base, donor].filter((x) => x.status === "rejected");
+    if (rejected.length)
+      throw new BadRequestException({
+        code: "invalid_combination",
+        message: `Reconsider v${rejected[0]!.version} before combining it.`,
+        reasons: [],
+      });
+    const next = await this.nextVersion(p.id);
+    let ir: ArchitectureIR;
+    try {
+      ir = combineArchitectures({
+        base: architectureIrSchema.parse(base.ir),
+        baseLabel: `v${base.version} (${base.label})`,
+        donor: architectureIrSchema.parse(donor.ir),
+        donorLabel: `v${donor.version} (${donor.label})`,
+        take: body.take,
+        version: next,
+        userId: user.id,
+        at: new Date(),
+      });
+    } catch (err) {
+      if (err instanceof CombineError)
+        throw new BadRequestException({
+          code: "invalid_combination",
+          message: err.message,
+          reasons: err.reasons,
+        });
+      throw err;
+    }
+    const label = `${base.label} + ${body.take.join(", ")} from v${donor.version}`.slice(0, 200);
+    const validation = await this.insertVersion(tenant, user, p.id, {
+      version: next,
+      parentVersion: base.version,
+      alternativeSetId: base.alternativeSetId,
+      pattern: null,
+      label,
+      source: "combined",
+      requirementsRevision: base.requirementsRevision,
+      ir,
+      summary: {
+        ...(base.summary as Record<string, unknown>),
+        name: label,
+        cost: costProfile(ir),
+        costAssumptions: costProfile(ir).drivers,
+      },
+      score: {},
+    });
+    await this.decide(tenant, p.id, user, "combine", {
+      version: next,
+      rationale: body.rationale,
+      details: { parentVersion: base.version, donorVersion: donor.version, layers: body.take },
+    });
+    if (p.stage === "ARCHITECTURE") await this.setStage(tenant, p.id, "DESIGN");
+    return { version: next, findings: validation.findings, generatable: validation.generatable };
+  }
+
+  /** draw.io import (VIS-05): a new draft version whose every mapped item needs review before approval. */
+  async importDrawio(
+    tenant: ApiTenant,
+    user: ApiUser,
+    slug: string,
+    body: { fileName: string; xml: string },
+  ) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const next = await this.nextVersion(p.id);
+    let result: ReturnType<typeof importDrawio>;
+    try {
+      result = importDrawio({
+        xml: body.xml,
+        fileName: body.fileName,
+        projectId: p.id,
+        version: next,
+        requirementsRevision: p.approvedRequirementsRevision ?? 0,
+        userId: user.id,
+        inflateRaw: (b) => inflateRawSync(b, { maxOutputLength: 5_000_000 }).toString("utf8"),
+      });
+    } catch (err) {
+      if (err instanceof DrawioImportError)
+        throw new BadRequestException({ code: "import_failed", message: err.message });
+      throw err;
+    }
+    const label = `Imported: ${result.summary.diagramName ?? body.fileName}`.slice(0, 200);
+    const validation = await this.insertVersion(tenant, user, p.id, {
+      version: next,
+      parentVersion: null,
+      alternativeSetId: null,
+      pattern: null,
+      label,
+      source: "import",
+      requirementsRevision: p.approvedRequirementsRevision ?? 0,
+      ir: result.ir,
+      summary: { name: label, import: result.summary, cost: costProfile(result.ir) },
+      score: {},
+    });
+    await this.decide(tenant, p.id, user, "import", {
+      version: next,
+      details: {
+        fileName: body.fileName,
+        recognized: result.summary.recognized.length,
+        relationships: result.summary.relationships.length,
+        unmapped: result.summary.unmapped.length,
+        warnings: result.summary.warnings.length,
+      },
+    });
+    if (p.stage === "REQUIREMENTS" || p.stage === "ARCHITECTURE") await this.setStage(tenant, p.id, "DESIGN");
+    return {
+      version: next,
+      summary: result.summary,
+      findings: validation.findings,
+      generatable: validation.generatable,
+    };
   }
 
   /** Applies typed edits to a version and stores the result as a new draft version (IR-02, VIS-03). */

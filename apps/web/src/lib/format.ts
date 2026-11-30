@@ -30,6 +30,9 @@ const ACTION_TEXT: Record<string, string> = {
   "architecture.edit": "edited the architecture",
   "architecture.approve_values": "approved proposed values",
   "architecture.approve": "approved the architecture",
+  "architecture.combine": "combined architecture alternatives",
+  "architecture.restore": "restored an earlier architecture version",
+  "architecture.import": "imported a draw.io diagram",
 };
 
 export function describeActivity(action: string, withProject = false): string {

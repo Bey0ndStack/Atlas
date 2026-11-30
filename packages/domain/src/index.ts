@@ -13,3 +13,6 @@ export * from "./architecture/patterns";
 export * from "./architecture/scoring";
 export * from "./architecture/alternatives";
 export * from "./architecture/edits";
+export * from "./architecture/cost";
+export * from "./architecture/combine";
+export * from "./import/drawio";

@@ -41,6 +41,7 @@ export default async function ProjectLayout({
         tabs={[
           { href: base, label: "Overview" },
           { href: `${base}/architecture`, label: "Architecture" },
+          { href: `${base}/design`, label: "Designer" },
           { href: `${base}/decisions`, label: "Decisions" },
         ]}
       />

@@ -57,19 +57,20 @@ of multi-subnet resources is expressed with `uses` relationships.
 
 ## 6. Validator rules (deterministic)
 
-| Rule     | Detects                                                                | Blocking                       |
-| -------- | ---------------------------------------------------------------------- | ------------------------------ |
-| ARCH-000 | document violates schema (incl. unsupported kinds, unknown-with-value) | yes                            |
-| ARCH-001 | duplicate resource id                                                  | yes                            |
-| ARCH-002 | relationship endpoint missing                                          | yes                            |
-| ARCH-003 | relationship type not allowed for the kinds, or self-relationship      | yes                            |
-| ARCH-004 | missing or invalid parent                                              | yes                            |
-| ARCH-005 | circular placement or `depends_on` cycle                               | yes                            |
-| ARCH-006 | required property missing/unknown/rejected                             | yes                            |
-| ARCH-007 | property not in catalog                                                | yes                            |
-| ARCH-008 | high-impact value is `proposed`/`inferred` — needs user approval       | yes (approval resolves)        |
-| ARCH-009 | property value has wrong type / enum                                   | yes                            |
-| SEC-001  | database `publicly_accessible` or in a public subnet                   | yes unless explicitly approved |
+| Rule     | Detects                                                                      | Blocking                       |
+| -------- | ---------------------------------------------------------------------------- | ------------------------------ |
+| ARCH-000 | document violates schema (incl. unsupported kinds, unknown-with-value)       | yes                            |
+| ARCH-001 | duplicate resource id                                                        | yes                            |
+| ARCH-002 | relationship endpoint missing                                                | yes                            |
+| ARCH-003 | relationship type not allowed for the kinds, or self-relationship            | yes                            |
+| ARCH-004 | missing or invalid parent                                                    | yes                            |
+| ARCH-005 | circular placement or `depends_on` cycle                                     | yes                            |
+| ARCH-006 | required property missing/unknown/rejected                                   | yes                            |
+| ARCH-007 | property not in catalog                                                      | yes                            |
+| ARCH-008 | high-impact value is `proposed`/`inferred` — needs user approval             | yes (approval resolves)        |
+| ARCH-009 | property value has wrong type / enum                                         | yes                            |
+| ARCH-010 | resource, connection or note mapped from an imported diagram awaiting review | yes (approve or resolve)       |
+| SEC-001  | database `publicly_accessible` or in a public subnet                         | yes unless explicitly approved |
 
 Findings carry a deterministic id (`RULE:subject`), severity, affected resources, message, evidence,
 remediation, `blocking`, and `requiresApproval`. Same input → same findings in the same order.

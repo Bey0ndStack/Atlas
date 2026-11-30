@@ -39,6 +39,16 @@ export const architectureEditSchema = z.discriminatedUnion("op", [
   }),
   z.object({ op: z.literal("remove_relationship"), relationshipId: z.string().min(1).max(100) }),
   z.object({
+    op: z.literal("approve_item"),
+    target: z.enum(["resource", "relationship"]),
+    id: z.string().min(1).max(130),
+  }),
+  z.object({
+    op: z.literal("resolve_annotation"),
+    annotationId: z.string().min(1).max(80),
+    resolution: z.enum(["acknowledge", "remove"]),
+  }),
+  z.object({
     op: z.literal("add_annotation"),
     statement: z.string().min(1).max(1000),
     affects: z.array(z.string().max(120)).max(50).default([]),
@@ -47,6 +57,12 @@ export const architectureEditSchema = z.discriminatedUnion("op", [
 export type ArchitectureEdit = z.infer<typeof architectureEditSchema>;
 
 export class ArchitectureEditError extends Error {}
+
+function uniqueNoteId(ir: ArchitectureIR, version: number) {
+  let n = ir.assumptions.length + 1;
+  while (ir.assumptions.some((a) => a.id === `note_${version}_${n}`)) n++;
+  return `note_${version}_${n}`;
+}
 
 export type EditContext = { userId: string; at: Date; version: number };
 
@@ -221,9 +237,30 @@ export function applyArchitectureEdits(
           throw new ArchitectureEditError("That connection does not exist.");
         ir.relationships = ir.relationships.filter((r) => r.id !== e.relationshipId);
         break;
+      case "approve_item": {
+        if (e.target === "resource") {
+          const r = resource(ir, e.id);
+          if (r.provenance.state === "proposed" || r.provenance.state === "inferred")
+            r.provenance = approvedFrom(r.provenance, c);
+        } else {
+          const rel = ir.relationships.find((x) => x.id === e.id);
+          if (!rel) throw new ArchitectureEditError("That connection does not exist.");
+          if (rel.provenance.state === "proposed" || rel.provenance.state === "inferred")
+            rel.provenance = approvedFrom(rel.provenance, c);
+        }
+        approved.push(`${e.target}:${e.id}`);
+        break;
+      }
+      case "resolve_annotation": {
+        const a = ir.assumptions.find((x) => x.id === e.annotationId);
+        if (!a) throw new ArchitectureEditError("That note does not exist.");
+        if (e.resolution === "remove") ir.assumptions = ir.assumptions.filter((x) => x.id !== e.annotationId);
+        else a.provenance = approvedFrom(a.provenance, c);
+        break;
+      }
       case "add_annotation":
         ir.assumptions.push({
-          id: `note_${c.version}_${ir.assumptions.length + 1}`,
+          id: uniqueNoteId(ir, c.version),
           statement: e.statement,
           affects: e.affects,
           provenance: userSpecified(c),

@@ -11,7 +11,16 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   CATALOG,
   DIMENSIONS,
@@ -20,6 +29,9 @@ import {
   type Dimension,
   type Finding,
   type Priorities,
+  LAYER_LABELS,
+  LAYERS,
+  type Layer,
 } from "@atlas/domain";
 import { StatusBadge, StatusDot, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
@@ -61,6 +73,8 @@ const SEVERITY: Record<Finding["severity"], Status> = {
 };
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+
+const ArchitectureContext = createContext<{ org: string; project: string }>({ org: "", project: "" });
 
 export function ArchitectureWorkspace({
   org,
@@ -136,124 +150,127 @@ export function ArchitectureWorkspace({
   const overviewHref = `/w/${org}/projects/${project}`;
 
   return (
-    <div className="space-y-10">
-      {error ? (
-        <Alert tone="danger" title="That didn’t work">
-          {error}
-        </Alert>
-      ) : null}
-      {!editable ? (
-        <p className="text-fg-2 border-line border-l-2 pl-3 text-[13px]">
-          {state.project.archived
-            ? "This project is archived; its architecture is read-only."
-            : "You have read-only access. Ask an owner, admin or member to make architecture decisions."}
-        </p>
-      ) : null}
+    <ArchitectureContext.Provider value={{ org, project }}>
+      <div className="space-y-10">
+        {error ? (
+          <Alert tone="danger" title="That didn’t work">
+            {error}
+          </Alert>
+        ) : null}
+        {!editable ? (
+          <p className="text-fg-2 border-line border-l-2 pl-3 text-[13px]">
+            {state.project.archived
+              ? "This project is archived; its architecture is read-only."
+              : "You have read-only access. Ask an owner, admin or member to make architecture decisions."}
+          </p>
+        ) : null}
 
-      {/* Requirements gate */}
-      {req.approvedRevision === null ? (
-        req.missing.length ? (
-          <EmptyState
-            icon={<IconArrowsSplit />}
-            title="Requirements come first"
-            description={`Atlas needs ${req.missing.length} more critical requirement${req.missing.length === 1 ? "" : "s"} before it can propose architectures.`}
-            action={
-              <Link className="text-fg underline underline-offset-4" href={overviewHref}>
-                Continue requirements
-              </Link>
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={<IconCheck />}
-            title="Approve the requirements"
-            description={`Revision ${req.latestRevision} is complete. Approving it freezes the input that alternatives are generated from.`}
-            action={
-              editable ? (
-                <Button
-                  variant="primary"
-                  disabled={busy !== null}
-                  onClick={() => void run("approve-req", api.approveRequirements)}
-                >
-                  {busy === "approve-req" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
-                  Approve revision {req.latestRevision}
-                </Button>
-              ) : undefined
-            }
-          />
-        )
-      ) : (
-        <>
-          {req.stale ? (
-            <Alert
-              tone="warning"
-              title="Requirements changed since approval"
-              action={
-                editable && !req.missing.length ? (
-                  <Button
-                    size="sm"
-                    disabled={busy !== null}
-                    onClick={() => void run("approve-req", api.approveRequirements)}
-                  >
-                    Approve revision {req.latestRevision}
-                  </Button>
-                ) : undefined
-              }
-            >
-              Alternatives use approved revision {req.approvedRevision}; the latest is {req.latestRevision}.
-              Approve the new revision, then generate again. Earlier decisions stay in the log.
-            </Alert>
-          ) : null}
-
-          {!state.set ? (
+        {/* Requirements gate */}
+        {req.approvedRevision === null ? (
+          req.missing.length ? (
             <EmptyState
               icon={<IconArrowsSplit />}
-              title="Generate architecture alternatives"
-              description={`Atlas builds 2–3 AWS architectures from requirements revision ${req.approvedRevision} and scores them with explainable rules.${state.ai.architectAvailable ? " An AI architect writes the narrative; a second provider reviews it when available." : " No AI provider is configured, so explanations come from rules."}`}
+              title="Requirements come first"
+              description={`Atlas needs ${req.missing.length} more critical requirement${req.missing.length === 1 ? "" : "s"} before it can propose architectures.`}
+              action={
+                <Link className="text-fg underline underline-offset-4" href={overviewHref}>
+                  Continue requirements
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={<IconCheck />}
+              title="Approve the requirements"
+              description={`Revision ${req.latestRevision} is complete. Approving it freezes the input that alternatives are generated from.`}
               action={
                 editable ? (
                   <Button
                     variant="primary"
                     disabled={busy !== null}
-                    onClick={() => void run("generate", () => api.generate())}
+                    onClick={() => void run("approve-req", api.approveRequirements)}
                   >
-                    {busy === "generate" ? (
-                      <IconLoader2 className="animate-spin" aria-hidden />
-                    ) : (
-                      <IconSparkles aria-hidden />
-                    )}
-                    Generate alternatives
+                    {busy === "approve-req" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+                    Approve revision {req.latestRevision}
                   </Button>
                 ) : undefined
               }
             />
-          ) : (
-            <Alternatives
-              state={state}
-              editable={editable}
-              busy={busy}
-              onRescore={(p) => void run("rescore", () => api.rescore(p))}
-              onRegenerate={(p) => void run("generate", () => api.generate(p))}
-              onDecide={(v, action, rationale) =>
-                void run(`decide-${v}`, () => api.decide(v, action, rationale))
-              }
-            />
-          )}
-        </>
-      )}
+          )
+        ) : (
+          <>
+            {req.stale ? (
+              <Alert
+                tone="warning"
+                title="Requirements changed since approval"
+                action={
+                  editable && !req.missing.length ? (
+                    <Button
+                      size="sm"
+                      disabled={busy !== null}
+                      onClick={() => void run("approve-req", api.approveRequirements)}
+                    >
+                      Approve revision {req.latestRevision}
+                    </Button>
+                  ) : undefined
+                }
+              >
+                Alternatives use approved revision {req.approvedRevision}; the latest is {req.latestRevision}.
+                Approve the new revision, then generate again. Earlier decisions stay in the log.
+              </Alert>
+            ) : null}
 
-      {state.working ? (
-        <WorkingVersion
-          key={`${state.working.version}-${state.working.status}`}
-          version={state.working.version}
-          api={api}
-          editable={editable}
-          onChanged={load}
-        />
-      ) : null}
+            {!state.set ? (
+              <EmptyState
+                icon={<IconArrowsSplit />}
+                title="Generate architecture alternatives"
+                description={`Atlas builds 2–3 AWS architectures from requirements revision ${req.approvedRevision} and scores them with explainable rules.${state.ai.architectAvailable ? " An AI architect writes the narrative; a second provider reviews it when available." : " No AI provider is configured, so explanations come from rules."}`}
+                action={
+                  editable ? (
+                    <Button
+                      variant="primary"
+                      disabled={busy !== null}
+                      onClick={() => void run("generate", () => api.generate())}
+                    >
+                      {busy === "generate" ? (
+                        <IconLoader2 className="animate-spin" aria-hidden />
+                      ) : (
+                        <IconSparkles aria-hidden />
+                      )}
+                      Generate alternatives
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <Alternatives
+                state={state}
+                editable={editable}
+                busy={busy}
+                onRescore={(p) => void run("rescore", () => api.rescore(p))}
+                onRegenerate={(p) => void run("generate", () => api.generate(p))}
+                onDecide={(v, action, rationale) =>
+                  void run(`decide-${v}`, () => api.decide(v, action, rationale))
+                }
+                onChanged={() => void load()}
+              />
+            )}
+          </>
+        )}
 
-      {state.versions.length ? <VersionHistory versions={state.versions} /> : null}
-    </div>
+        {state.working ? (
+          <WorkingVersion
+            key={`${state.working.version}-${state.working.status}`}
+            version={state.working.version}
+            api={api}
+            editable={editable}
+            onChanged={load}
+          />
+        ) : null}
+
+        {state.versions.length ? <VersionHistory versions={state.versions} /> : null}
+      </div>
+    </ArchitectureContext.Provider>
   );
 }
 
@@ -266,6 +283,7 @@ function Alternatives({
   onRescore,
   onRegenerate,
   onDecide,
+  onChanged,
 }: {
   state: ArchitectureOverview;
   editable: boolean;
@@ -273,6 +291,7 @@ function Alternatives({
   onRescore: (p: Priorities) => void;
   onRegenerate: (p: Priorities) => void;
   onDecide: (v: number, action: "select" | "reject" | "reconsider", rationale: string) => void;
+  onChanged: () => void;
 }) {
   const set = state.set!;
   const alts = state.alternatives;
@@ -331,6 +350,38 @@ function Alternatives({
         <Alert tone="warning" title="The AI architect was unavailable">
           Explanations below come from Atlas’s rules. Scores and designs are unaffected.
         </Alert>
+      ) : null}
+      {report.architects && report.architects.length > 1 ? (
+        <div className="border-line rounded-lg border p-3 text-[13px]" aria-label="Architect panel">
+          <p className="flex items-center gap-2 font-medium">
+            {report.architectDisagreement ? (
+              <>
+                <StatusDot status="warning" /> The architects disagree
+              </>
+            ) : (
+              <>
+                <StatusDot status="success" /> The architects agree
+              </>
+            )}
+            <span className="text-fg-muted text-xs font-normal">
+              independent proposals; Atlas does not pick between them
+            </span>
+          </p>
+          <ul className="mt-2 space-y-1">
+            {report.architects.map((a) => (
+              <li key={a.provider} className="text-fg-2">
+                <Mono>{a.provider}</Mono> recommends{" "}
+                <span className="text-fg">
+                  {alts.find((x) => x.pattern === a.recommendation.pattern)?.summary.name ??
+                    a.recommendation.pattern}
+                </span>
+                : {a.recommendation.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : report.panelNote ? (
+        <p className="text-fg-muted text-[13px]">{report.panelNote}</p>
       ) : null}
       {report.excludedRejected?.length ? (
         <p className="text-fg-muted text-[13px]">
@@ -392,6 +443,7 @@ function Alternatives({
       </div>
 
       <ScoreTable alts={alts} />
+      {editable ? <CombinePanel state={state} onDone={onChanged} /> : null}
     </section>
   );
 }
@@ -465,7 +517,19 @@ function AlternativeCard({
         <List title="Pros" items={s.pros} />
         <List title="Cons" items={s.cons} />
         <List title="Security" items={s.security} />
-        <List title="Cost assumptions" items={s.costAssumptions} />
+        <div>
+          <p className="text-fg-muted mb-1 text-xs font-medium">Rough cost assumptions · not a price</p>
+          <ul className="text-fg-2 list-disc space-y-0.5 pl-4 marker:text-[var(--atlas-text-disabled)]">
+            {s.costAssumptions.map((i) => (
+              <li key={i}>{i}</li>
+            ))}
+          </ul>
+          <p className="text-fg-muted mt-1 text-[11px] leading-snug">
+            {s.cost?.disclaimer ??
+              "Rough assumptions from the architecture, not a price. Region-specific monthly estimates from the AWS Price List API come with cost estimation."}
+            {s.cost?.excluded.length ? ` Excludes: ${s.cost.excluded.join("; ")}.` : ""}
+          </p>
+        </div>
         <List title="Open questions" items={s.openQuestions} />
         {review?.concerns.length ? (
           <List
@@ -663,6 +727,158 @@ function ScoreRow({
   );
 }
 
+function DesignerLink({ version }: { version: number }) {
+  const { org, project } = useContext(ArchitectureContext);
+  return (
+    <Link
+      className="text-fg underline underline-offset-4"
+      href={`/w/${org}/projects/${project}/design?v=${version}`}
+    >
+      Open in the designer
+    </Link>
+  );
+}
+
+// ── Combining alternatives ─────────────────────────────────────────────────
+
+function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: () => void }) {
+  const candidates = state.versions.filter((v) => v.status !== "rejected" && v.status !== "superseded");
+  const [open, setOpen] = useState(false);
+  const [base, setBase] = useState<number | "">(candidates[0]?.version ?? "");
+  const [donor, setDonor] = useState<number | "">(candidates[1]?.version ?? "");
+  const [take, setTake] = useState<Layer[]>(["compute"]);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{
+    ok: boolean;
+    text: string;
+    reasons?: string[];
+    version?: number;
+  } | null>(null);
+  const { org: orgSlug, project } = useContext(ArchitectureContext);
+  if (candidates.length < 2) return null;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (base === "" || donor === "" || !take.length) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await architectureApi(orgSlug, project).combine({ base, donor, take });
+      setResult({ ok: true, text: `Created v${r.version}.`, version: r.version });
+      onDone();
+    } catch (err) {
+      const reasons = err instanceof ApiError ? err.reasons : undefined;
+      setResult({ ok: false, text: message(err, "Could not combine."), reasons });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="border-line rounded-lg border">
+      <button
+        type="button"
+        className="hover:bg-elevated flex w-full items-center gap-2 px-4 py-3 text-left text-[13px] font-medium"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <IconChevronDown
+          size={14}
+          className={cn("text-fg-muted transition-transform", !open && "-rotate-90")}
+          aria-hidden
+        />
+        Combine alternatives
+        <span className="text-fg-muted text-xs font-normal">
+          take whole layers from one version into another
+        </span>
+      </button>
+      {open ? (
+        <form onSubmit={submit} className="border-line space-y-3 border-t p-4 text-[13px]">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="text-fg-muted text-xs">Start from</span>
+              <select
+                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                value={base}
+                onChange={(e) => setBase(Number(e.target.value))}
+              >
+                {candidates.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version} · {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="text-fg-muted text-xs">Take layers from</span>
+              <select
+                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                value={donor}
+                onChange={(e) => setDonor(Number(e.target.value))}
+              >
+                {candidates.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version} · {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset className="space-y-1.5">
+            <legend className="text-fg-muted mb-1 text-xs">Layers to take</legend>
+            {LAYERS.map((l) => (
+              <label key={l} className="text-fg-2 flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-fg"
+                  checked={take.includes(l)}
+                  onChange={(e) => setTake((t) => (e.target.checked ? [...t, l] : t.filter((x) => x !== l)))}
+                />
+                {LAYER_LABELS[l]}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="sm" disabled={busy || !take.length || base === donor}>
+              {busy ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+              Combine into a new version
+            </Button>
+            <span className="text-fg-muted text-xs">
+              Invalid combinations are refused with the reason; nothing is merged blindly.
+            </span>
+          </div>
+          {result ? (
+            <Alert
+              tone={result.ok ? "success" : "danger"}
+              title={result.ok ? "Combined" : "These cannot be combined"}
+            >
+              {result.ok ? (
+                <>
+                  {result.text}{" "}
+                  <Link
+                    className="text-fg underline underline-offset-4"
+                    href={`/w/${orgSlug}/projects/${project}/design?v=${result.version}`}
+                  >
+                    Open in the designer
+                  </Link>
+                </>
+              ) : result.reasons?.length ? (
+                <ul className="list-disc pl-4">
+                  {result.reasons.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              ) : (
+                result.text
+              )}
+            </Alert>
+          ) : null}
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
 // ── Working version: resolve, approve values, approve ─────────────────────
 
 function WorkingVersion({
@@ -766,7 +982,8 @@ function WorkingVersion({
                 · edited from <Mono>v{detail.parentVersion}</Mono>
               </>
             ) : null}
-            . Every change creates a new version; nothing is overwritten.
+            . Every change creates a new version; nothing is overwritten.{" "}
+            <DesignerLink version={detail.version} />
           </p>
         </div>
         {editable && detail.status !== "approved" ? (

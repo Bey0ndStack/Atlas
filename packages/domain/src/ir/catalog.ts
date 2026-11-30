@@ -275,3 +275,9 @@ export const RELATIONSHIP_RULES: Record<RelationshipType, readonly Pair[]> = {
 export function relationshipAllowed(type: RelationshipType, from: ResourceKind, to: ResourceKind): boolean {
   return RELATIONSHIP_RULES[type].some(([f, t]) => (f === "*" || f === from) && (t === "*" || t === to));
 }
+
+/** Relationship types the catalog allows from one kind to another, most specific first (`depends_on` last). */
+export function allowedRelationshipTypes(from: ResourceKind, to: ResourceKind): RelationshipType[] {
+  const types = RELATIONSHIP_TYPES.filter((t) => relationshipAllowed(t, from, to));
+  return [...types.filter((t) => t !== "depends_on"), ...types.filter((t) => t === "depends_on")];
+}

@@ -27,6 +27,7 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly code?: string,
+    public readonly reasons?: string[],
   ) {
     super(message);
   }

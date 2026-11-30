@@ -1,0 +1,42 @@
+import {
+  IconArrowsExchange,
+  IconArrowsSplit2,
+  IconBorderOuter,
+  IconBox,
+  IconBucket,
+  IconDatabase,
+  IconFileCode,
+  IconHexagons,
+  IconKey,
+  IconNetwork,
+  IconPackages,
+  IconRoute,
+  IconServer,
+  IconServer2,
+  IconShieldLock,
+  IconStack2,
+  IconWorld,
+  type Icon,
+} from "@tabler/icons-react";
+import type { ResourceKind } from "@atlas/domain";
+
+/** Monochrome icon per catalog kind (design system §7: monochrome service icons). */
+export const KIND_ICON: Record<ResourceKind, Icon> = {
+  "aws.vpc": IconNetwork,
+  "aws.subnet": IconBorderOuter,
+  "aws.route_table": IconRoute,
+  "aws.internet_gateway": IconWorld,
+  "aws.nat_gateway": IconArrowsExchange,
+  "aws.security_group": IconShieldLock,
+  "aws.alb": IconArrowsSplit2,
+  "aws.ecs_cluster": IconStack2,
+  "aws.ecs_service": IconBox,
+  "aws.ecs_task_definition": IconFileCode,
+  "aws.rds_postgres": IconDatabase,
+  "aws.s3_bucket": IconBucket,
+  "aws.iam_role": IconKey,
+  "aws.ecr_repository": IconPackages,
+  "aws.autoscaling_group": IconServer2,
+  "aws.eks_cluster": IconHexagons,
+  "aws.eks_node_group": IconServer,
+};

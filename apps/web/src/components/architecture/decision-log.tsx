@@ -16,6 +16,9 @@ const KIND: Record<string, string> = {
   edit: "edited the architecture",
   approve_values: "approved proposed values",
   approve: "approved the architecture for Terraform",
+  combine: "combined alternatives",
+  restore: "restored an earlier version",
+  import: "imported a draw.io diagram",
 };
 
 function detailLine(d: Decision): string | null {
@@ -36,6 +39,12 @@ function detailLine(d: Decision): string | null {
       return `v${x.parentVersion} → v${d.version} · ${(x.operations as string[]).join(", ")}`;
     case "approve":
       return `v${d.version}`;
+    case "combine":
+      return `v${x.parentVersion} + ${(x.layers as string[]).join(", ")} from v${x.donorVersion} → v${d.version}`;
+    case "restore":
+      return `v${x.restoredFrom} → v${d.version}`;
+    case "import":
+      return `${String(x.fileName)} → v${d.version} · ${x.recognized} resources, ${x.unmapped} unmapped, ${x.warnings} warnings`;
     default:
       return null;
   }

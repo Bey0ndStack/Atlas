@@ -31,7 +31,7 @@ export const LIFECYCLE: {
     label: "Visual design",
     description: "Edit the selected architecture on a canvas synchronized with the Architecture IR.",
     milestone: 4,
-    available: false,
+    available: true,
   },
   {
     stage: "VALIDATION",

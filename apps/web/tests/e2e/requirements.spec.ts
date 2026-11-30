@@ -104,8 +104,22 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.getByRole("button", { name: "Approve for Terraform" }).click();
   await expect(page.getByText("Approved for Terraform generation")).toBeVisible();
 
+  // Edit on the canvas: a new version; the earlier approval is flagged stale until the new one is approved.
+  await page.getByRole("link", { name: "Open in the designer" }).click();
+  await expect(page.getByTestId("node-web_alb")).toBeVisible();
+  await page.getByTestId("node-web_alb").click();
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await inspector.getByLabel("Name").fill("Edge ALB");
+  await inspector.getByLabel("Name").press("Enter");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved as v5. v4 is unchanged.")).toBeVisible();
+  await expect(page.getByText("Approval of v4 is out of date")).toBeVisible();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText("v5 approved for Terraform generation.")).toBeVisible();
+  await expect(page.getByText("Approval of v4 is out of date")).toHaveCount(0);
+
   // Decision log keeps the rationale.
   await page.getByRole("link", { name: "Decisions" }).click();
   await expect(page.getByText("We do not want to patch AMIs.")).toBeVisible();
-  await expect(page.getByText("approved the architecture for Terraform")).toBeVisible();
+  await expect(page.getByText("approved the architecture for Terraform")).toHaveCount(2);
 });

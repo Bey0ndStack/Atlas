@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Post } from "@nestjs/common";
 import { z } from "zod";
-import { architectureEditSchema, prioritiesSchema } from "@atlas/domain";
+import { architectureEditSchema, LAYERS, prioritiesSchema } from "@atlas/domain";
 import { CurrentTenant, CurrentUser, RequirePermission } from "../auth/decorators";
 import type { ApiTenant, ApiUser } from "../common/request";
 import { ZodBody } from "../common/zod.pipe";
@@ -16,6 +16,17 @@ const editBody = z.object({
   rationale: z.string().trim().max(2000).default(""),
 });
 const approveBody = z.object({ rationale: z.string().trim().max(2000).default("") });
+const restoreBody = z.object({ rationale: z.string().trim().max(2000).default("") });
+const combineBody = z.object({
+  base: z.number().int().positive(),
+  donor: z.number().int().positive(),
+  take: z.array(z.enum(LAYERS)).min(1).max(3),
+  rationale: z.string().trim().max(2000).default(""),
+});
+const importBody = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  xml: z.string().min(1, "The file is empty").max(1_500_000, "The diagram is larger than 1.5 MB"),
+});
 const commentBody = z.object({ body: z.string().trim().min(1, "Write a comment").max(4000) });
 
 @Controller("orgs/:org/projects/:project")
@@ -121,6 +132,43 @@ export class ArchitectureController {
     @Body(new ZodBody(approveBody)) body: z.infer<typeof approveBody>,
   ) {
     return this.service.approve(t, u, project, v, body.rationale);
+  }
+
+  @Post("architecture/versions/:version/restore")
+  @HttpCode(201)
+  @RequirePermission("project:update")
+  restore(
+    @CurrentTenant() t: ApiTenant,
+    @CurrentUser() u: ApiUser,
+    @Param("project") project: string,
+    @Param("version", ParseIntPipe) v: number,
+    @Body(new ZodBody(restoreBody)) body: z.infer<typeof restoreBody>,
+  ) {
+    return this.service.restore(t, u, project, v, body.rationale);
+  }
+
+  @Post("architecture/combine")
+  @HttpCode(201)
+  @RequirePermission("project:update")
+  combine(
+    @CurrentTenant() t: ApiTenant,
+    @CurrentUser() u: ApiUser,
+    @Param("project") project: string,
+    @Body(new ZodBody(combineBody)) body: z.infer<typeof combineBody>,
+  ) {
+    return this.service.combine(t, u, project, body);
+  }
+
+  @Post("architecture/import")
+  @HttpCode(201)
+  @RequirePermission("project:update")
+  import(
+    @CurrentTenant() t: ApiTenant,
+    @CurrentUser() u: ApiUser,
+    @Param("project") project: string,
+    @Body(new ZodBody(importBody)) body: z.infer<typeof importBody>,
+  ) {
+    return this.service.importDrawio(t, u, project, body);
   }
 
   @Get("architecture/decisions")

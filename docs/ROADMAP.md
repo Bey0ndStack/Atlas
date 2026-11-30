@@ -85,13 +85,14 @@ Legend: ✅ delivered · ⬜ open
 |     | Issue                                                                    | Labels                                                            |
 | --- | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | ✅  | Architecture IR v0 schema, MVP resource catalog and structural validator | `type:engineering` `priority:critical` `area:architecture`        |
-| ⬜  | Persist architecture versions                                            | `type:engineering` `priority:high` `area:backend`                 |
-| ⬜  | Architecture pattern library                                             | `type:feature` `priority:high` `area:architecture`                |
-| ⬜  | Requirements → Architecture transformation                               | `type:feature` `priority:critical` `area:ai` `area:architecture`  |
-| ⬜  | Alternative generation and comparison                                    | `type:feature` `priority:high` `area:ai`                          |
-| ⬜  | Explainable scoring                                                      | `type:feature` `priority:high` `area:architecture`                |
-| ⬜  | Approval workflow and decision provenance                                | `type:feature` `priority:critical` `area:frontend` `area:backend` |
-| ⬜  | Architect panel and reviewer agents for alternatives                     | `type:feature` `priority:critical` `area:ai` `area:architecture`  |
+| ✅  | Persist architecture versions                                            | `type:engineering` `priority:high` `area:backend`                 |
+| ✅  | Architecture pattern library                                             | `type:feature` `priority:high` `area:architecture`                |
+| ✅  | Requirements → Architecture transformation                               | `type:feature` `priority:critical` `area:ai` `area:architecture`  |
+| ✅  | Alternative generation and comparison                                    | `type:feature` `priority:high` `area:ai`                          |
+| ✅  | Explainable scoring                                                      | `type:feature` `priority:high` `area:architecture`                |
+| ✅  | Approval workflow and decision provenance                                | `type:feature` `priority:critical` `area:frontend` `area:backend` |
+| ✅  | Independent architect panel and combined alternatives                    | `type:feature` `priority:medium` `area:ai` `area:architecture`    |
+| ✅  | Architect panel and reviewer agents for alternatives                     | `type:feature` `priority:critical` `area:ai` `area:architecture`  |
 
 ## M4 — Visual Architecture Designer
 
@@ -102,13 +103,13 @@ Legend: ✅ delivered · ⬜ open
 
 |     | Issue                                      | Labels                                                                 |
 | --- | ------------------------------------------ | ---------------------------------------------------------------------- |
-| ⬜  | React Flow canvas with AWS resource nodes  | `type:feature` `priority:critical` `area:frontend`                     |
-| ⬜  | Typed connections                          | `type:feature` `priority:critical` `area:frontend` `area:architecture` |
-| ⬜  | Properties inspector                       | `type:feature` `priority:high` `area:frontend`                         |
-| ⬜  | Canvas ↔ IR synchronization and versioning | `type:engineering` `priority:critical` `area:frontend` `area:backend`  |
-| ⬜  | Undo/redo, save/restore, version history   | `type:feature` `priority:high` `area:frontend`                         |
-| ⬜  | Export PNG and SVG                         | `type:feature` `priority:medium` `area:frontend`                       |
-| ⬜  | draw.io import foundation                  | `type:feature` `priority:low` `area:frontend`                          |
+| ✅  | React Flow canvas with AWS resource nodes  | `type:feature` `priority:critical` `area:frontend`                     |
+| ✅  | Typed connections                          | `type:feature` `priority:critical` `area:frontend` `area:architecture` |
+| ✅  | Properties inspector                       | `type:feature` `priority:high` `area:frontend`                         |
+| ✅  | Canvas ↔ IR synchronization and versioning | `type:engineering` `priority:critical` `area:frontend` `area:backend`  |
+| ✅  | Undo/redo, save/restore, version history   | `type:feature` `priority:high` `area:frontend`                         |
+| ✅  | Export PNG and SVG                         | `type:feature` `priority:medium` `area:frontend`                       |
+| ✅  | draw.io import foundation                  | `type:feature` `priority:low` `area:frontend`                          |
 
 ## M5 — Architecture Validation & Knowledge Engine
 

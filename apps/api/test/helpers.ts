@@ -7,6 +7,8 @@ import { loadAiConfig } from "../src/ai/config";
 import { ProviderRegistry } from "../src/ai/registry";
 import { AppModule } from "../src/app.module";
 import { loadApiEnv } from "../src/config/env";
+import { configureApp } from "../src/configure";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
 export const ORIGIN = "http://atlas.test";
 
@@ -20,8 +22,8 @@ export async function createApp(
     .overrideProvider(ProviderRegistry)
     .useValue(opts.registry ?? new ProviderRegistry(loadAiConfig({}), []));
   const moduleRef = await builder.compile();
-  const app = moduleRef.createNestApplication({ logger: false });
-  app.setGlobalPrefix("api/v1");
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  configureApp(app);
   await app.init();
   return { app, close: () => app.close() };
 }

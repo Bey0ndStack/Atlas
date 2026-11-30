@@ -1,3 +1,4 @@
+import { costProfile, type CostProfile } from "./cost";
 import { z } from "zod";
 import type { ArchitectureIR } from "../ir/architecture-ir";
 import { CATALOG } from "../ir/catalog";
@@ -49,7 +50,9 @@ export type AlternativeSummary = {
   cons: string[];
   security: string[];
   operations: string[];
+  /** Rough, IR-derived cost drivers. Not a price estimate (see costProfile). */
   costAssumptions: string[];
+  cost?: CostProfile;
   openQuestions: string[];
   confidence: number;
   narrativeSource: "rules" | "ai";
@@ -76,6 +79,7 @@ function summarize(
   findings: Finding[],
   notes: string[],
 ): AlternativeSummary {
+  const cost = costProfile(ir);
   const info = PATTERNS[pattern];
   const counts = new Map<string, number>();
   for (const r of ir.resources) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
@@ -102,11 +106,8 @@ function summarize(
     cons: info.cons,
     security: info.security,
     operations: info.operations,
-    costAssumptions: [
-      "On-demand pricing in the selected region",
-      "Sizing tier from expected users",
-      "Excludes data transfer, support plans and taxes",
-    ],
+    costAssumptions: cost.drivers,
+    cost,
     openQuestions,
     confidence: Math.max(0.3, Math.round((0.85 - 0.05 * missing.length) * 100) / 100),
     narrativeSource: "rules",

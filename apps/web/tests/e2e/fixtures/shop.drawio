@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="shop" name="Shop on AWS">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="region" value="Region eu-west-1" style="points=[];shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;dashed=1;container=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="900" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc" value="Shop VPC 10.0.0.0/16" style="shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc2;container=1;" vertex="1" parent="region">
+          <mxGeometry x="20" y="40" width="640" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="az" value="eu-west-1a" style="dashed=1;fillColor=none;strokeColor=#147EBA;container=1;" vertex="1" parent="vpc">
+          <mxGeometry x="20" y="40" width="600" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="pub" value="Public subnet 10.0.0.0/24" style="shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_public_subnet;container=1;" vertex="1" parent="az">
+          <mxGeometry x="20" y="30" width="560" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="priv" value="Private subnet 10.0.10.0/24" style="shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_private_subnet;container=1;" vertex="1" parent="az">
+          <mxGeometry x="20" y="210" width="560" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" value="&lt;b&gt;Web ALB&lt;/b&gt;" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.application_load_balancer;" vertex="1" parent="pub">
+          <mxGeometry x="40" y="40" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="svc" value="Storefront service" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.fargate;" vertex="1" parent="priv">
+          <mxGeometry x="40" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="Orders DB" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;" vertex="1" parent="priv">
+          <mxGeometry x="300" y="60" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="assets" value="Assets" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="region">
+          <mxGeometry x="760" y="200" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="cdn" value="CDN" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudfront;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="100" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="txt" value="PCI scope: payments handled by provider" style="text;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="640" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="alb" target="svc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="svc" target="db"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="svc" target="assets"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cdn" target="alb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="routes to" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="db" target="alb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" style="endArrow=classic;" edge="1" parent="1" source="svc"><mxGeometry relative="1" as="geometry"><mxPoint x="900" y="700" as="targetPoint" /></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

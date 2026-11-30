@@ -499,6 +499,7 @@ export const issues = [
     ["type:feature", "priority:medium", "area:ai", "area:architecture"],
     "Run ≥2 architect agents on different providers independently (runPanel) and surface disagreements; let users combine valid parts of two alternatives (ALT-04, AI-05).",
     ["Disagreements are shown, never silently resolved", "Combined versions validate like any other edit"],
+    DONE,
   ),
 
   // ── M4 ──────────────────────────────────────────────────────────────────
@@ -508,6 +509,7 @@ export const issues = [
     ["type:feature", "priority:critical", "area:frontend"],
     "@xyflow/react, node types per catalog kind, VPC/subnet/AZ grouping. Monochrome canvas per docs/DESIGN_SYSTEM.md (dot grid, 1px edges, white/gray nodes).",
     ["Canvas renders any valid IR"],
+    DONE,
   ),
   i(
     4,
@@ -515,6 +517,7 @@ export const issues = [
     ["type:feature", "priority:critical", "area:frontend", "area:architecture"],
     "Connecting nodes asks for a relationship type allowed by the catalog.",
     ["Invalid connections cannot be created"],
+    DONE,
   ),
   i(
     4,
@@ -522,6 +525,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:frontend"],
     "Edit catalog properties with provenance badges.",
     ["Edits mark values `specified` by the user"],
+    DONE,
   ),
   i(
     4,
@@ -529,19 +533,31 @@ export const issues = [
     ["type:engineering", "priority:critical", "area:frontend", "area:backend"],
     "Edits produce IR patches → new version; validator runs on every change.",
     ["Test scenario 6: a diagram change updates the IR"],
+    DONE,
   ),
-  i(4, "Undo/redo, save/restore, version history", ["type:feature", "priority:high", "area:frontend"], "", [
-    "Restoring a version creates a new version, never rewrites history",
-  ]),
-  i(4, "Export PNG and SVG", ["type:feature", "priority:medium", "area:frontend"], "", [
-    "Exports match the canvas",
-  ]),
+  i(
+    4,
+    "Undo/redo, save/restore, version history",
+    ["type:feature", "priority:high", "area:frontend"],
+    "",
+    ["Restoring a version creates a new version, never rewrites history"],
+    DONE,
+  ),
+  i(
+    4,
+    "Export PNG and SVG",
+    ["type:feature", "priority:medium", "area:frontend"],
+    "",
+    ["Exports match the canvas"],
+    DONE,
+  ),
   i(
     4,
     "draw.io import foundation",
     ["type:feature", "priority:low", "area:frontend"],
     "Parse draw.io XML; map recognized AWS shapes; unmapped items become annotations requiring review.",
     ["Import never silently creates resources"],
+    DONE,
   ),
 
   // ── M5 ──────────────────────────────────────────────────────────────────
@@ -730,6 +746,7 @@ export const issues = [
     ["type:feature", "priority:critical", "area:ai", "area:architecture"],
     "runPanel across configured providers, reviewer from a different provider, disagreements kept as separate proposals (AI-05, ALT-01).",
     ["≥2 providers propose independently", "Disagreements are shown, never merged silently"],
+    DONE,
   ),
   i(
     5,
