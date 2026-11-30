@@ -13,6 +13,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -446,3 +447,141 @@ export type Project = typeof projects.$inferSelect;
 export type ActivityEvent = typeof activityEvents.$inferSelect;
 export type MembershipRoleValue = (typeof membershipRole.enumValues)[number];
 export type ProjectStageValue = (typeof projectStage.enumValues)[number];
+
+// ── M5: rule registry settings and knowledge base (ADR-0015, ADR-0016) ────────
+
+/** Per-organization rule enablement (VAL-04). Only rules the registry marks `canDisable` may be disabled. */
+export const ruleSettings = pgTable(
+  "rule_settings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    ruleId: text("rule_id").notNull(),
+    enabled: boolean("enabled").notNull(),
+    reason: text("reason").notNull().default(""),
+    updatedById: uuid("updated_by_id").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("rule_settings_org_rule_uq").on(t.organizationId, t.ruleId)],
+);
+
+export const knowledgeSourceStatus = pgEnum("knowledge_source_status", [
+  "pending",
+  "ingesting",
+  "ready",
+  "failed",
+]);
+
+/**
+ * A knowledge source is one document (URL or uploaded text). organization_id NULL = platform library shared by
+ * every workspace (curated by operators, read-only to users); otherwise private to that organization.
+ */
+export const knowledgeSources = pgTable(
+  "knowledge_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    publisher: text("publisher").notNull(),
+    /** aws_docs | well_architected | aws_architecture | terraform_docs | provider_docs | provider_schema | org_private */
+    kind: text("kind").notNull(),
+    docType: text("doc_type").notNull().default("guide"),
+    /** Stable identifier of the document within its publisher (e.g. "aws_db_instance"). */
+    documentId: text("document_id").notNull(),
+    url: text("url"),
+    license: text("license").notNull().default(""),
+    version: text("version"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** For uploaded documents: the text itself (bounded). URL sources are fetched by the worker. */
+    inlineContent: text("inline_content"),
+    status: knowledgeSourceStatus("status").notNull().default("pending"),
+    contentHash: text("content_hash"),
+    chunkCount: integer("chunk_count").notNull().default(0),
+    embeddingModel: text("embedding_model"),
+    lastError: text("last_error"),
+    lastIngestedAt: timestamp("last_ingested_at", { withTimezone: true }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("knowledge_sources_org_idx").on(t.organizationId),
+    uniqueIndex("knowledge_sources_scope_doc_uq").on(
+      sql`coalesce(${t.organizationId}::text, 'platform')`,
+      t.documentId,
+    ),
+  ],
+);
+
+export const KNOWLEDGE_EMBEDDING_DIMENSIONS = 512;
+
+/** Retrievable passages with embeddings (pgvector). organization_id is copied from the source for filtering. */
+export const knowledgeChunks = pgTable(
+  "knowledge_chunks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => knowledgeSources.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id").references(() => organizations.id, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    /** Heading path, e.g. "aws_db_instance › Argument Reference". */
+    heading: text("heading").notNull().default(""),
+    anchor: text("anchor").notNull().default(""),
+    content: text("content").notNull(),
+    contentHash: text("content_hash").notNull(),
+    embedding: vector("embedding", { dimensions: KNOWLEDGE_EMBEDDING_DIMENSIONS }).notNull(),
+    embeddingModel: text("embedding_model").notNull(),
+    /** e.g. ["possible_prompt_injection"]: shown to users; the text is still treated as data. */
+    flags: jsonb("flags")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("knowledge_chunks_source_idx").on(t.sourceId, t.ordinal),
+    index("knowledge_chunks_org_idx").on(t.organizationId),
+    index("knowledge_chunks_embedding_hnsw").using("hnsw", t.embedding.op("vector_cosine_ops")),
+  ],
+);
+
+export const ingestionJobStatus = pgEnum("ingestion_job_status", [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+]);
+
+/** Durable, retryable ingestion jobs (claimed with FOR UPDATE SKIP LOCKED; ADR-0016). */
+export const ingestionJobs = pgTable(
+  "ingestion_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => knowledgeSources.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id").references(() => organizations.id, { onDelete: "cascade" }),
+    status: ingestionJobStatus("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Last stage reached: fetch | extract | chunk | embed | store. */
+    stage: text("stage"),
+    error: text("error"),
+    stats: jsonb("stats")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("ingestion_jobs_claim_idx").on(t.status, t.runAfter),
+    index("ingestion_jobs_source_idx").on(t.sourceId, t.createdAt),
+  ],
+);

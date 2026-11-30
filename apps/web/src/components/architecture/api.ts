@@ -89,7 +89,18 @@ export type ArchitectureOverview = {
   versions: VersionListItem[];
 };
 
+export type ValidationContext = {
+  requirements?: {
+    availability?: "best_effort" | "high" | "mission_critical";
+    exposure?: "internet_facing" | "internal_only" | "mixed";
+    classification?: "public" | "internal" | "confidential" | "regulated";
+  };
+  disabledRules?: string[];
+};
+
 export type VersionDetail = VersionListItem & {
+  validationContext: ValidationContext;
+  storedFindingsStale: boolean;
   ir: ArchitectureIR;
   findings: Finding[];
   generatable: boolean;
@@ -110,7 +121,7 @@ export type Decision = {
   comments: { id: string; body: string; createdAt: string; authorName: string | null }[];
 };
 
-async function call<T>(url: string, init?: RequestInit): Promise<T> {
+export async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
     headers: { "content-type": "application/json", ...init?.headers },
@@ -130,7 +141,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+export const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 export const architectureApi = (org: string, project: string) => {
   const root = `/api/v1/orgs/${encodeURIComponent(org)}/projects/${encodeURIComponent(project)}`;

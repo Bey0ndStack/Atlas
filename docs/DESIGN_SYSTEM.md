@@ -71,17 +71,31 @@ Page title 24/600 −0.02em; section 16/600; body 14/400; labels 12/500 muted. S
 | `PageHeader`                                                                             | back link, title + badges, description, divider                                             |
 | `SidebarNav` / `MobileNav`                                                               | 240px sidebar on ≥768px; top bar + tab row on mobile                                        |
 
-Icons: Tabler outline (`@tabler/icons-react`), monochrome, `aria-hidden` when decorative.
+Icons ([ADR-0017](adr/0017-official-aws-icons-and-lucide.md)):
+
+- **Interface:** Lucide (`lucide-react`) only, monochrome (`currentColor`), `strokeWidth` 1.75–2, `aria-hidden`
+  when decorative. Tabler was removed in session 7.
+- **AWS services:** official AWS Architecture Icons (`public/icons/aws/`, `AwsIcon` in `components/designer/icons.tsx`)
+  on the canvas, palette and resource lists — never a generic symbol or emoji. Always paired with a text label.
+- **Technology marks:** `TechLogo` (`components/brand/tech-logo.tsx`) for AWS, Terraform, GitHub, Docker,
+  Kubernetes, with dark/light variants (`.dark-only` / `.light-only`).
+- **Findings severity** uses the status dot colors (critical/high danger, medium warning, low/info muted) and an
+  outlined "Blocking" tag; severity is always written out, never color alone.
 
 ## Layout rules
 
 Prefer whitespace and dividers to containers — don't put everything in a card. Main content max 1200px,
 32px padding (16px mobile). Settings use two-column rows. Lists of projects are tables, not card grids.
 
+## Architecture canvas (built, M4–M5)
+
+`--atlas-bg` with a `--atlas-grid-dot` 20px dot grid, surface nodes with 1px borders and the official AWS icon,
+1px `--atlas-edge` connections (arrowheads follow the edge token), selected node = 1px `--atlas-text` border,
+finding-count badge colored by the worst severity, minimap and edge labels from tokens, so the canvas follows the
+light theme (`html:not(.dark)`). Inspector in `--atlas-sidebar`.
+
 ## Future surfaces (spec, not built)
 
-Architecture canvas: `--atlas-bg` with `--atlas-grid-dot` 20px dot grid, surface nodes with 1px borders,
-1px `--atlas-edge` connections, selected node = 1px `--atlas-text` border, inspector in `--atlas-sidebar`.
 Terraform editor: `#0A0A0A`, JetBrains Mono 13px, monochrome-leaning syntax theme (keywords `#FAFAFA`,
 strings `#D4D4D8`, comments `#52525B`, attributes `#A1A1AA`, numbers `#F59E0B`).
 

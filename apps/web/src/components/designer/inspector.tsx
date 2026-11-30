@@ -1,6 +1,6 @@
 "use client";
 
-import { IconCheck, IconLink, IconTrash, IconX } from "@tabler/icons-react";
+import { Check, Link2, Trash2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   allowedRelationshipTypes,
@@ -56,11 +56,21 @@ export function FindingList({
             onClick={() => f.resourceIds[0] && onSelect?.(f.resourceIds[0])}
           >
             <span className="flex items-center gap-1.5">
-              <StatusDot status={f.blocking ? SEV[f.severity] : "idle"} />
-              <Mono className="text-[11px]">{f.ruleId}</Mono>
-              {f.blocking ? <span className="text-fg-muted text-[11px]">blocking</span> : null}
+              <StatusDot status={SEV[f.severity]} />
+              <span className="text-fg-2 text-[11px]">
+                {f.severity === "info" ? "informational" : f.severity}
+              </span>
+              <Mono className="text-[11px]">
+                {f.ruleId} v{f.ruleVersion}
+              </Mono>
+              {f.blocking ? <span className="text-fg text-[11px] font-medium">blocking</span> : null}
+              {f.override?.state === "active" ? (
+                <span className="text-fg-muted text-[11px]">overridden</span>
+              ) : null}
             </span>
-            <span className="text-fg-2 mt-0.5 block">{f.message}</span>
+            <span className="text-fg mt-0.5 block">{f.message}</span>
+            <span className="text-fg-muted mt-0.5 block font-mono text-[11px]">{f.evidence}</span>
+            <span className="text-fg-2 mt-0.5 block">→ {f.remediation}</span>
           </button>
         </li>
       ))}
@@ -162,7 +172,7 @@ function PropertyRow({
               onEdit(`Approve ${r.name} ${k}`, [{ op: "approve_property", resourceId: r.id, key: k }])
             }
           >
-            <IconCheck aria-hidden />
+            <Check aria-hidden />
           </Button>
         ) : null}
         {editable && t?.value !== undefined ? (
@@ -176,7 +186,7 @@ function PropertyRow({
               onEdit(`Clear ${r.name} ${k}`, [{ op: "clear_property", resourceId: r.id, key: k }])
             }
           >
-            <IconX aria-hidden />
+            <X aria-hidden />
           </Button>
         ) : null}
       </div>
@@ -232,7 +242,7 @@ function Connections({
                     onEdit("Approve connection", [{ op: "approve_item", target: "relationship", id: x.id }])
                   }
                 >
-                  <IconCheck aria-hidden />
+                  <Check aria-hidden />
                 </Button>
               ) : null}
               {editable ? (
@@ -244,7 +254,7 @@ function Connections({
                     onEdit("Remove connection", [{ op: "remove_relationship", relationshipId: x.id }])
                   }
                 >
-                  <IconTrash aria-hidden />
+                  <Trash2 aria-hidden />
                 </Button>
               ) : null}
             </li>
@@ -298,7 +308,7 @@ function Connections({
                   ))}
                 </select>
                 <Button type="submit" size="sm">
-                  <IconLink aria-hidden /> Add
+                  <Link2 aria-hidden /> Add
                 </Button>
               </div>
             ) : (
@@ -374,7 +384,7 @@ export function ResourceInspector({
               onEdit(`Approve ${r.name}`, [{ op: "approve_item", target: "resource", id: r.id }])
             }
           >
-            <IconCheck aria-hidden />{" "}
+            <Check aria-hidden />{" "}
             {r.provenance.source.kind === "document" ? "Approve imported mapping" : "Approve resource"}
           </Button>
         ) : null}
@@ -431,7 +441,7 @@ export function ResourceInspector({
           className="w-full"
           onClick={() => onEdit(`Delete ${r.name}`, [{ op: "remove_resource", resourceId: r.id }])}
         >
-          <IconTrash aria-hidden /> Delete {spec.label.toLowerCase()}
+          <Trash2 aria-hidden /> Delete {spec.label.toLowerCase()}
         </Button>
       ) : null}
     </div>
@@ -473,7 +483,7 @@ export function EdgeInspector({
                 onEdit("Approve connection", [{ op: "approve_item", target: "relationship", id: rel.id }])
               }
             >
-              <IconCheck aria-hidden /> Approve
+              <Check aria-hidden /> Approve
             </Button>
           ) : null}
           <Button
@@ -483,7 +493,7 @@ export function EdgeInspector({
               onEdit("Remove connection", [{ op: "remove_relationship", relationshipId: rel.id }])
             }
           >
-            <IconTrash aria-hidden /> Remove
+            <Trash2 aria-hidden /> Remove
           </Button>
         </div>
       ) : null}

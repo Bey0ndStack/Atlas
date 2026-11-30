@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  IconAdjustmentsHorizontal,
-  IconArrowsSplit,
-  IconCheck,
-  IconChevronDown,
-  IconLoader2,
-  IconRotate,
-  IconSparkles,
-  IconX,
-} from "@tabler/icons-react";
+  Check,
+  ChevronDown,
+  LoaderCircle,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Split,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import {
   createContext,
@@ -140,7 +140,7 @@ export function ArchitectureWorkspace({
         className="border-line text-fg-muted flex h-40 items-center justify-center gap-2 rounded-lg border text-[13px]"
         aria-busy="true"
       >
-        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading architecture…
+        <LoaderCircle size={16} className="animate-spin" aria-hidden /> Loading architecture…
       </div>
     );
   }
@@ -169,7 +169,7 @@ export function ArchitectureWorkspace({
         {req.approvedRevision === null ? (
           req.missing.length ? (
             <EmptyState
-              icon={<IconArrowsSplit />}
+              icon={<Split />}
               title="Requirements come first"
               description={`Atlas needs ${req.missing.length} more critical requirement${req.missing.length === 1 ? "" : "s"} before it can propose architectures.`}
               action={
@@ -180,7 +180,7 @@ export function ArchitectureWorkspace({
             />
           ) : (
             <EmptyState
-              icon={<IconCheck />}
+              icon={<Check />}
               title="Approve the requirements"
               description={`Revision ${req.latestRevision} is complete. Approving it freezes the input that alternatives are generated from.`}
               action={
@@ -190,7 +190,7 @@ export function ArchitectureWorkspace({
                     disabled={busy !== null}
                     onClick={() => void run("approve-req", api.approveRequirements)}
                   >
-                    {busy === "approve-req" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+                    {busy === "approve-req" ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
                     Approve revision {req.latestRevision}
                   </Button>
                 ) : undefined
@@ -222,7 +222,7 @@ export function ArchitectureWorkspace({
 
             {!state.set ? (
               <EmptyState
-                icon={<IconArrowsSplit />}
+                icon={<Split />}
                 title="Generate architecture alternatives"
                 description={`Atlas builds 2–3 AWS architectures from requirements revision ${req.approvedRevision} and scores them with explainable rules.${state.ai.architectAvailable ? " An AI architect writes the narrative; a second provider reviews it when available." : " No AI provider is configured, so explanations come from rules."}`}
                 action={
@@ -233,9 +233,9 @@ export function ArchitectureWorkspace({
                       onClick={() => void run("generate", () => api.generate())}
                     >
                       {busy === "generate" ? (
-                        <IconLoader2 className="animate-spin" aria-hidden />
+                        <LoaderCircle className="animate-spin" aria-hidden />
                       ) : (
-                        <IconSparkles aria-hidden />
+                        <Sparkles aria-hidden />
                       )}
                       Generate alternatives
                     </Button>
@@ -332,13 +332,13 @@ function Alternatives({
               onClick={() => setShowWeights((s) => !s)}
               aria-expanded={showWeights}
             >
-              <IconAdjustmentsHorizontal aria-hidden /> Priorities
+              <SlidersHorizontal aria-hidden /> Priorities
             </Button>
             <Button size="sm" disabled={busy !== null} onClick={() => onRegenerate(set.priorities)}>
               {busy === "generate" ? (
-                <IconLoader2 className="animate-spin" aria-hidden />
+                <LoaderCircle className="animate-spin" aria-hidden />
               ) : (
-                <IconRotate aria-hidden />
+                <RotateCcw aria-hidden />
               )}
               Regenerate
             </Button>
@@ -420,7 +420,7 @@ function Alternatives({
               Weights 0–5. Re-ranking never changes the designs.
             </span>
             <Button type="submit" size="sm" variant="primary" disabled={busy !== null}>
-              {busy === "rescore" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+              {busy === "rescore" ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
               Re-rank
             </Button>
           </div>
@@ -579,7 +579,7 @@ function AlternativeCard({
               disabled={disabled}
               onClick={() => onDecide(alt.version, "reconsider", "")}
             >
-              {busy ? <IconLoader2 className="animate-spin" aria-hidden /> : <IconRotate aria-hidden />}
+              {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />}
               Reconsider
             </Button>
           ) : (
@@ -591,11 +591,11 @@ function AlternativeCard({
                 disabled={disabled || alt.status === "selected"}
                 onClick={() => onDecide(alt.version, "select", "")}
               >
-                {busy ? <IconLoader2 className="animate-spin" aria-hidden /> : <IconCheck aria-hidden />}
+                {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <Check aria-hidden />}
                 {alt.status === "selected" ? "Selected" : "Select"}
               </Button>
               <Button size="sm" variant="ghost" disabled={disabled} onClick={() => setRejecting(true)}>
-                <IconX aria-hidden /> Reject
+                <X aria-hidden /> Reject
               </Button>
             </div>
           )}
@@ -681,7 +681,7 @@ function ScoreRow({
               setOpen((o) => !o);
             }}
           >
-            <IconChevronDown
+            <ChevronDown
               size={14}
               className={cn("text-fg-muted transition-transform", !open && "-rotate-90")}
               aria-hidden
@@ -782,7 +782,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <IconChevronDown
+        <ChevronDown
           size={14}
           className={cn("text-fg-muted transition-transform", !open && "-rotate-90")}
           aria-hidden
@@ -840,7 +840,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
           </fieldset>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={busy || !take.length || base === donor}>
-              {busy ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+              {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
               Combine into a new version
             </Button>
             <span className="text-fg-muted text-xs">
@@ -913,7 +913,7 @@ function WorkingVersion({
   if (!detail) {
     return (
       <div className="text-fg-muted flex items-center gap-2 text-[13px]" aria-busy="true">
-        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading version {version}…
+        <LoaderCircle size={16} className="animate-spin" aria-hidden /> Loading version {version}…
       </div>
     );
   }
@@ -994,9 +994,9 @@ function WorkingVersion({
             onClick={() => void act("approve", () => api.approve(version))}
           >
             {busy === "approve" ? (
-              <IconLoader2 className="animate-spin" aria-hidden />
+              <LoaderCircle className="animate-spin" aria-hidden />
             ) : (
-              <IconCheck aria-hidden />
+              <Check aria-hidden />
             )}
             Approve for Terraform
           </Button>
@@ -1049,7 +1049,7 @@ function WorkingVersion({
           {editable ? (
             <div className="flex justify-end">
               <Button type="submit" size="sm" disabled={busy !== null}>
-                {busy === "values" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+                {busy === "values" ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
                 Save as new version
               </Button>
             </div>
@@ -1073,7 +1073,7 @@ function WorkingVersion({
                   )
                 }
               >
-                {busy === "approve-values" ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+                {busy === "approve-values" ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
                 Approve all
               </Button>
             ) : undefined
@@ -1111,7 +1111,7 @@ function ResourceList({ detail }: { detail: VersionDetail }) {
   return (
     <details className="group">
       <summary className="text-fg-2 hover:text-fg flex cursor-pointer list-none items-center gap-1.5 text-[13px]">
-        <IconChevronDown
+        <ChevronDown
           size={14}
           className="text-fg-muted transition-transform group-not-open:-rotate-90"
           aria-hidden

@@ -162,3 +162,24 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function Mono({ className, ...props }: ComponentProps<"span">) {
   return <span className={cn("text-fg-2 font-mono text-xs", className)} {...props} />;
 }
+
+/** Loading placeholder with the shape of the content it replaces (no shimmer under reduced motion). */
+export function Skeleton({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      aria-hidden
+      className={cn("bg-elevated animate-pulse rounded motion-reduce:animate-none", className)}
+      {...props}
+    />
+  );
+}
+
+export function SkeletonRows({ rows = 4, label = "Loading" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="space-y-2">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-11 w-full" style={{ opacity: 1 - i * 0.15 }} />
+      ))}
+    </div>
+  );
+}

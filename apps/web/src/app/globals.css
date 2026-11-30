@@ -116,3 +116,9 @@
     transition-duration: 0ms !important;
   }
 }
+
+/* Theme-specific official assets (e.g. the AWS logo has separate light and dark variants). */
+html.dark .light-only,
+html:not(.dark) .dark-only {
+  display: none;
+}

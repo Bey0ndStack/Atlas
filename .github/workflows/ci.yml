@@ -38,7 +38,8 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17
+        # pgvector is required by migration 0003 (knowledge base embeddings).
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: atlas
           POSTGRES_PASSWORD: atlas-ci-only

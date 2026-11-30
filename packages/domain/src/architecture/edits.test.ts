@@ -47,11 +47,17 @@ describe("applyArchitectureEdits", () => {
     expect(
       v2.resources.find((r) => r.id === "app_task")!.properties.container_image!.provenance,
     ).toMatchObject({ state: "specified", source: { kind: "user", ref: "u1" } });
-    const before = validateArchitecture(v2);
+    const before = validateArchitecture(v2, {
+      requirements: { exposure: "internet_facing", availability: "high", classification: "internal" },
+    });
     expect(before.findings.every((f) => f.ruleId === "ARCH-008")).toBe(true);
     const { ir: v3, approved } = applyArchitectureEdits(v2, [{ op: "approve_all_proposed" }], ctx(3));
     expect(approved.length).toBeGreaterThan(10);
-    expect(validateArchitecture(v3)).toMatchObject({ generatable: true, findings: [] });
+    expect(
+      validateArchitecture(v3, {
+        requirements: { exposure: "internet_facing", availability: "high", classification: "internal" },
+      }),
+    ).toMatchObject({ generatable: true, findings: [] });
     expect(v3.resources.find((r) => r.id === "app_db")!.properties.multi_az!.provenance).toMatchObject({
       state: "approved",
       decidedBy: "u1",

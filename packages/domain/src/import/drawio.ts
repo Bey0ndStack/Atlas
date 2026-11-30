@@ -492,6 +492,7 @@ export function importDrawio(input: DrawioImportInput): { ir: ArchitectureIR; su
     relationships,
     assumptions: notes.slice(0, 200),
     decisions: [],
+    overrides: [],
   };
   const parsed = architectureIrSchema.safeParse(ir);
   if (!parsed.success) {

@@ -3,7 +3,7 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { memo } from "react";
 import { cn } from "@/lib/cn";
-import { KIND_ICON } from "./icons";
+import { AwsIcon } from "./icons";
 import type { GroupNodeData, ResourceNodeData, Severity } from "./layout";
 
 const DOT: Record<Exclude<Severity, null>, string> = { blocking: "bg-danger", review: "bg-warning" };
@@ -29,7 +29,6 @@ function SeverityDot({ severity }: { severity: Severity }) {
 
 export const ResourceNode = memo(function ResourceNode({ data, selected }: NodeProps) {
   const d = data as unknown as ResourceNodeData;
-  const Icon = KIND_ICON[d.resource.kind];
   const state = d.resource.provenance.state;
   return (
     <div
@@ -43,12 +42,28 @@ export const ResourceNode = memo(function ResourceNode({ data, selected }: NodeP
       title={`${d.typeLabel} · ${STATE_LABEL[state] ?? state}`}
     >
       <Handle type="target" position={Position.Top} className="atlas-handle" />
-      <Icon size={18} stroke={1.5} className="text-fg-2 shrink-0" aria-hidden />
+      <AwsIcon kind={d.resource.kind} size={28} />
       <div className="min-w-0 flex-1">
         <p className="text-fg truncate text-[13px] leading-tight font-medium">{d.label}</p>
         <p className="text-fg-muted truncate font-mono text-[11px] leading-tight">{d.typeLabel}</p>
       </div>
-      <SeverityDot severity={d.severity} />
+      {d.findingCount ? (
+        <span
+          className={cn(
+            "flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded border px-1 font-mono text-[10px]",
+            d.severity === "blocking"
+              ? "text-fg border-[var(--atlas-danger)]"
+              : d.severity === "review"
+                ? "text-fg border-[var(--atlas-warning)]"
+                : "border-line text-fg-muted",
+          )}
+          title={`${d.findingCount} finding${d.findingCount === 1 ? "" : "s"}${d.severity === "blocking" ? ", blocking" : d.severity === "review" ? ", needs review" : ""}`}
+          aria-label={`${d.findingCount} finding${d.findingCount === 1 ? "" : "s"}${d.severity === "blocking" ? ", blocking" : ""}`}
+        >
+          {d.severity ? <SeverityDot severity={d.severity} /> : null}
+          {d.findingCount}
+        </span>
+      ) : null}
       <Handle type="source" position={Position.Bottom} className="atlas-handle" />
     </div>
   );
@@ -56,7 +71,6 @@ export const ResourceNode = memo(function ResourceNode({ data, selected }: NodeP
 
 export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps) {
   const d = data as unknown as GroupNodeData;
-  const Icon = d.resource ? KIND_ICON[d.resource.kind] : null;
   return (
     <div
       data-testid={d.resource ? `node-${d.resource.id}` : `az-${d.label}`}
@@ -79,7 +93,7 @@ export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps) 
           d.kind === "az" && "h-[24px]",
         )}
       >
-        {Icon ? <Icon size={14} stroke={1.5} className="text-fg-muted shrink-0" aria-hidden /> : null}
+        {d.resource ? <AwsIcon kind={d.resource.kind} tier={d.tier} size={20} /> : null}
         <span
           className={cn(
             "shrink-0 text-xs",

@@ -1,4 +1,4 @@
-import { IconBuilding, IconCircle, IconDiamond } from "@tabler/icons-react";
+import { Building2, Circle, Diamond } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -80,7 +80,7 @@ export function TierBadge({ planKey, name }: { planKey: string; name: string }) 
   if (planKey === "enterprise") {
     return (
       <span className={cn(base, "bg-btn text-btn-fg border-transparent")}>
-        <IconBuilding size={13} aria-hidden />
+        <Building2 size={13} aria-hidden />
         {name}
       </span>
     );
@@ -88,14 +88,14 @@ export function TierBadge({ planKey, name }: { planKey: string; name: string }) 
   if (planKey === "pro" || planKey === "team") {
     return (
       <span className={cn(base, "bg-elevated border-line-strong text-fg")}>
-        <IconDiamond size={13} aria-hidden />
+        <Diamond size={13} aria-hidden />
         {name}
       </span>
     );
   }
   return (
     <span className={cn(base, "bg-transparent")}>
-      <IconCircle size={13} className="text-fg-muted" aria-hidden />
+      <Circle size={13} className="text-fg-muted" aria-hidden />
       {name}
     </span>
   );

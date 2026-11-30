@@ -118,15 +118,21 @@ Legend: ✅ delivered · ⬜ open
 - **Dependencies:** M3; pgvector.
 - **Acceptance:** Public database, single-AZ data tier and missing encryption are detected with evidence and remediation.
 
-|     | Issue                                         | Labels                                                     |
-| --- | --------------------------------------------- | ---------------------------------------------------------- |
-| ⬜  | Rules engine with rule metadata               | `type:engineering` `priority:critical` `area:architecture` |
-| ⬜  | Security rules                                | `type:feature` `priority:high` `area:security`             |
-| ⬜  | Network and availability rules                | `type:feature` `priority:high` `area:architecture`         |
-| ⬜  | Findings UI                                   | `type:feature` `priority:high` `area:frontend`             |
-| ⬜  | RAG ingestion pipeline with versioned sources | `type:engineering` `priority:high` `area:ai`               |
-| ⬜  | Retrieval evaluation                          | `type:engineering` `priority:medium` `area:ai`             |
-| ⬜  | Private organization knowledge bases          | `type:feature` `priority:medium` `area:ai` `area:security` |
+|     | Issue                                                                  | Labels                                                          |
+| --- | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ✅  | Rules engine with rule metadata                                        | `type:engineering` `priority:critical` `area:architecture`      |
+| ✅  | Security rules                                                         | `type:feature` `priority:high` `area:security`                  |
+| ✅  | Network and availability rules                                         | `type:feature` `priority:high` `area:architecture`              |
+| ✅  | Findings UI                                                            | `type:feature` `priority:high` `area:frontend`                  |
+| ✅  | Organization rule settings and finding overrides                       | `type:feature` `priority:high` `area:security`                  |
+| ✅  | RAG ingestion pipeline with versioned sources                          | `type:engineering` `priority:high` `area:ai`                    |
+| ✅  | Private organization knowledge                                         | `type:feature` `priority:high` `area:ai` `area:security`        |
+| ✅  | Retrieval evaluation                                                   | `type:engineering` `priority:medium` `area:ai`                  |
+| ✅  | Official AWS Architecture Icons and one UI icon set                    | `type:feature` `priority:medium` `area:frontend`                |
+| ⬜  | Ingest Well-Architected and docs.aws.amazon.com pages                  | `type:engineering` `priority:high` `area:ai`                    |
+| ⬜  | Terraform AWS provider schema ingestion                                | `type:engineering` `priority:medium` `area:ai` `area:terraform` |
+| ⬜  | Semantic embeddings: live verification and re-evaluation               | `type:engineering` `priority:high` `area:ai`                    |
+| ⬜  | Accessibility audit of designer, findings, rules and knowledge screens | `type:engineering` `priority:medium` `area:frontend`            |
 
 ## M6 — Terraform Generation Engine
 

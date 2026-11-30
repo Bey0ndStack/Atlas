@@ -1,6 +1,6 @@
 "use client";
 
-import { IconMoon, IconSun } from "@tabler/icons-react";
+import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -32,7 +32,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark === false ? "Switch to dark mode" : "Switch to light mode"}
     >
-      {dark === false ? <IconMoon aria-hidden /> : <IconSun aria-hidden />}
+      {dark === false ? <Moon aria-hidden /> : <Sun aria-hidden />}
     </Button>
   );
 }

@@ -1,0 +1,98 @@
+{
+  "description": "Golden retrieval set for the platform library (Terraform AWS provider + AWS user guides). A question counts as recalled when any expected document appears among the top 5 retrieved passages.",
+  "k": 5,
+  "questions": [
+    {
+      "q": "How do I enable Multi-AZ for an RDS database?",
+      "expect": ["aws/rds-multi-az", "terraform-aws/aws_db_instance"]
+    },
+    {
+      "q": "Terraform argument to make an RDS instance not publicly accessible",
+      "expect": ["terraform-aws/aws_db_instance"]
+    },
+    {
+      "q": "How do I encrypt an RDS DB instance at rest?",
+      "expect": ["aws/rds-encryption", "terraform-aws/aws_db_instance"]
+    },
+    {
+      "q": "Block all public access to an S3 bucket",
+      "expect": ["aws/s3-block-public-access", "terraform-aws/aws_s3_bucket_public_access_block"]
+    },
+    {
+      "q": "Default server-side encryption with a KMS key for an S3 bucket",
+      "expect": ["terraform-aws/aws_s3_bucket_server_side_encryption_configuration"]
+    },
+    {
+      "q": "Restrict security group inbound rules to specific CIDR blocks",
+      "expect": ["terraform-aws/aws_security_group", "terraform-aws/aws_vpc_security_group_ingress_rule"]
+    },
+    {
+      "q": "Create an HTTPS listener with an SSL certificate on an Application Load Balancer",
+      "expect": ["aws/alb-https-listener", "terraform-aws/aws_lb_listener"]
+    },
+    {
+      "q": "Redirect HTTP to HTTPS on a load balancer listener",
+      "expect": ["terraform-aws/aws_lb_listener", "aws/alb-https-listener"]
+    },
+    {
+      "q": "Which subnets and Availability Zones does an Application Load Balancer need?",
+      "expect": ["aws/alb-overview", "terraform-aws/aws_lb"]
+    },
+    {
+      "q": "Allow instances in a private subnet to reach the internet",
+      "expect": ["aws/vpc-nat-gateway", "terraform-aws/aws_nat_gateway"]
+    },
+    {
+      "q": "Allocate an Elastic IP address for a NAT gateway",
+      "expect": ["terraform-aws/aws_nat_gateway", "aws/vpc-nat-gateway"]
+    },
+    {
+      "q": "Associate a route table with a subnet in Terraform",
+      "expect": ["terraform-aws/aws_route_table_association", "aws/vpc-route-tables"]
+    },
+    {
+      "q": "Add a default route to an internet gateway in a route table",
+      "expect": ["terraform-aws/aws_route_table", "aws/vpc-internet-gateway", "aws/vpc-route-tables"]
+    },
+    {
+      "q": "Attach an internet gateway to a VPC",
+      "expect": ["terraform-aws/aws_internet_gateway", "aws/vpc-internet-gateway"]
+    },
+    {
+      "q": "Fargate task networking with the awsvpc network mode",
+      "expect": ["aws/ecs-task-networking", "terraform-aws/aws_ecs_task_definition"]
+    },
+    {
+      "q": "ECS service desired count with a load balancer target group",
+      "expect": ["terraform-aws/aws_ecs_service"]
+    },
+    { "q": "Enable Container Insights on an ECS cluster", "expect": ["terraform-aws/aws_ecs_cluster"] },
+    {
+      "q": "IAM role trust policy so ECS tasks can assume the role",
+      "expect": ["terraform-aws/aws_iam_role"]
+    },
+    { "q": "Attach an inline IAM policy to a role", "expect": ["terraform-aws/aws_iam_role_policy"] },
+    { "q": "Scan container images on push in ECR", "expect": ["terraform-aws/aws_ecr_repository"] },
+    { "q": "Make image tags immutable in an ECR repository", "expect": ["terraform-aws/aws_ecr_repository"] },
+    {
+      "q": "Auto Scaling group minimum and maximum size across subnets",
+      "expect": ["terraform-aws/aws_autoscaling_group"]
+    },
+    {
+      "q": "Restrict the EKS cluster API endpoint to private access",
+      "expect": ["terraform-aws/aws_eks_cluster"]
+    },
+    {
+      "q": "Scaling configuration of an EKS managed node group",
+      "expect": ["terraform-aws/aws_eks_node_group"]
+    },
+    {
+      "q": "Enable automatic rotation for a customer managed KMS key",
+      "expect": ["terraform-aws/aws_kms_key"]
+    },
+    {
+      "q": "Create a subnet in a VPC with a CIDR block and availability zone",
+      "expect": ["terraform-aws/aws_subnet", "terraform-aws/aws_vpc"]
+    }
+  ]
+}

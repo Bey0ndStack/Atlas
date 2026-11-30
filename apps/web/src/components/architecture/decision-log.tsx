@@ -1,6 +1,6 @@
 "use client";
 
-import { IconLoader2, IconMessage } from "@tabler/icons-react";
+import { LoaderCircle, MessageSquare } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Input, Mono } from "@/components/ui/primitives";
@@ -93,14 +93,14 @@ export function DecisionLog({
   if (!items) {
     return (
       <div className="text-fg-muted flex items-center gap-2 text-[13px]" aria-busy="true">
-        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading decisions…
+        <LoaderCircle size={16} className="animate-spin" aria-hidden /> Loading decisions…
       </div>
     );
   }
   if (!items.length) {
     return (
       <EmptyState
-        icon={<IconMessage />}
+        icon={<MessageSquare />}
         title="No decisions yet"
         description="Approvals, selections, rejections and edits are recorded here with who made them and why."
       />
@@ -187,7 +187,7 @@ function DecisionItem({
               maxLength={4000}
             />
             <Button type="submit" size="sm" disabled={busy || !body.trim()}>
-              {busy ? <IconLoader2 className="animate-spin" aria-hidden /> : null}
+              {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
               Comment
             </Button>
           </form>

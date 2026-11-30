@@ -1,4 +1,4 @@
-import { IconFolders, IconPlus } from "@tabler/icons-react";
+import { Folders, Plus } from "lucide-react";
 import Link from "next/link";
 import { StatusDot } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export default async function OverviewPage({
         description="Your infrastructure projects and what changed recently."
         actions={
           <ButtonLink href={`${base}/projects/new`} variant="primary">
-            <IconPlus aria-hidden /> New project
+            <Plus aria-hidden /> New project
           </ButtonLink>
         }
       />
@@ -72,7 +72,7 @@ export default async function OverviewPage({
           ) : (
             <div className="border-line rounded-lg border border-dashed">
               <EmptyState
-                icon={<IconFolders />}
+                icon={<Folders />}
                 title="No projects yet"
                 description="A project holds one system's requirements, architecture decisions and generated Terraform."
                 action={

@@ -1,10 +1,4 @@
-import {
-  IconArrowRight,
-  IconCircleDashed,
-  IconGitBranch,
-  IconScale,
-  IconShieldCheck,
-} from "@tabler/icons-react";
+import { ArrowRight, CircleDashed, GitBranch, Scale, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { AtlasLogo } from "@/components/brand/atlas-logo";
 import { ThemeToggle } from "@/components/theme";
@@ -16,22 +10,22 @@ import { getCurrentUser } from "@/server/auth/current";
 
 const PRINCIPLES = [
   {
-    icon: IconScale,
+    icon: Scale,
     title: "The AI proposes. You approve.",
     text: "Alternatives like ECS Fargate, EKS and EC2 are compared against your priorities, with the trade-offs spelled out. High-impact decisions wait for you.",
   },
   {
-    icon: IconCircleDashed,
+    icon: CircleDashed,
     title: "Unknown stays unknown.",
     text: "Every value records where it came from: you, an inference, or nowhere yet. Gaps are never filled with silent defaults.",
   },
   {
-    icon: IconGitBranch,
+    icon: GitBranch,
     title: "One source of truth.",
     text: "A versioned Architecture IR drives the diagram, the validator and the Terraform generator, so they can't drift.",
   },
   {
-    icon: IconShieldCheck,
+    icon: ShieldCheck,
     title: "Deterministic where it matters.",
     text: "Terraform comes from typed templates, not free-form model output, and is checked with fmt, validate, TFLint and Checkov.",
   },
@@ -92,7 +86,7 @@ export default async function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-2">
             <ButtonLink href={user ? "/app" : "/register"} variant="primary">
-              {user ? "Open workspace" : "Create free account"} <IconArrowRight aria-hidden />
+              {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
             </ButtonLink>
             <ButtonLink href="#status">What works today</ButtonLink>
           </div>
@@ -133,7 +127,7 @@ export default async function LandingPage() {
           <div className="divide-line mx-auto grid max-w-[1200px] divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {PRINCIPLES.map(({ icon: Icon, title, text }) => (
               <div key={title} className="px-4 py-10 sm:px-8">
-                <Icon size={18} stroke={1.5} className="text-fg-2" aria-hidden />
+                <Icon size={18} strokeWidth={1.5} className="text-fg-2" aria-hidden />
                 <h3 className="mt-4 font-medium">{title}</h3>
                 <p className="text-fg-2 mt-1.5 text-[13px] leading-relaxed">{text}</p>
               </div>

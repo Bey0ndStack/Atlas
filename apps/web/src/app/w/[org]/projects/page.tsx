@@ -1,4 +1,4 @@
-import { IconArchive, IconFolders, IconPlus } from "@tabler/icons-react";
+import { Archive, Folders, Plus } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
@@ -31,7 +31,7 @@ export default async function ProjectsPage({
         description="Each project is one system: its requirements, architecture decisions and generated infrastructure."
         actions={
           <ButtonLink href={`${base}/new`} variant="primary">
-            <IconPlus aria-hidden /> New project
+            <Plus aria-hidden /> New project
           </ButtonLink>
         }
       />
@@ -61,13 +61,13 @@ export default async function ProjectsPage({
           <div className="border-line rounded-lg border border-dashed">
             {archived ? (
               <EmptyState
-                icon={<IconArchive />}
+                icon={<Archive />}
                 title="No archived projects"
                 description="Archived projects keep their full history and can be restored."
               />
             ) : (
               <EmptyState
-                icon={<IconFolders />}
+                icon={<Folders />}
                 title="No active projects"
                 description="Start by describing a system you want to run on AWS."
                 action={

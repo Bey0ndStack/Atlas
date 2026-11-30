@@ -28,7 +28,9 @@
     "db:seed": "npm run seed -w @atlas/db",
     "db:studio": "npm run studio -w @atlas/db",
     "roadmap": "node scripts/github/roadmap.mjs > docs/ROADMAP.md",
-    "github:bootstrap": "node scripts/github/bootstrap.mjs"
+    "github:bootstrap": "node scripts/github/bootstrap.mjs",
+    "rules:check-links": "node scripts/rules/check-links.mjs",
+    "kb": "npm run kb -w @atlas/api --"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

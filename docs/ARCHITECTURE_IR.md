@@ -72,9 +72,39 @@ of multi-subnet resources is expressed with `uses` relationships.
 | ARCH-010 | resource, connection or note mapped from an imported diagram awaiting review | yes (approve or resolve)       |
 | SEC-001  | database `publicly_accessible` or in a public subnet                         | yes unless explicitly approved |
 
-Findings carry a deterministic id (`RULE:subject`), severity, affected resources, message, evidence,
-remediation, `blocking`, and `requiresApproval`. Same input → same findings in the same order.
-`generatable` is true only when no blocking finding remains.
+Since M5 these rules live in the **rule registry** (`packages/domain/src/rules`, [ADR-0015](adr/0015-deterministic-rule-registry.md)) together with policy rules
+that use requirement facts (availability target, exposure, data classification) from decided requirements only:
+
+| Rule    | Checks                                                                                                                                                                                                                           | Default                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| SEC-002 | **Storage buckets block public access** — S3 buckets keep all four Block Public Access settings on unless public access is intended.                                                                                             | high, blocking, overridable   |
+| SEC-003 | **No unrestricted inbound access** — Security groups do not accept traffic from anywhere (0.0.0.0/0, ::/0) except HTTP(S) to an internet-facing load balancer.                                                                   | high, blocking, overridable   |
+| SEC-004 | **Least-privilege IAM** — IAM roles do not grant wildcard actions or administrator-level managed policies.                                                                                                                       | high, blocking, overridable   |
+| SEC-005 | **Encryption at rest** — Databases are encrypted at rest; confidential or regulated data uses customer-managed keys where available.                                                                                             | high, blocking, overridable   |
+| SEC-006 | **Encryption in transit** — Load balancers serve HTTPS; plain HTTP is not acceptable for confidential or regulated data.                                                                                                         | high, blocking                |
+| SEC-007 | **Public exposure matches the requirements** — Nothing is reachable from the internet when the requirements say the system is internal only.                                                                                     | high, blocking                |
+| SEC-008 | **Secure defaults** — Container registries scan images and use immutable tags; Kubernetes APIs are private.                                                                                                                      | low, non-blocking             |
+| NET-001 | **Subnet tier matches routing** — Public subnets route to an internet gateway; private subnets do not.                                                                                                                           | high, blocking                |
+| NET-002 | **NAT gateways in public subnets** — A NAT gateway must sit in a public subnet to reach the internet.                                                                                                                            | high, blocking                |
+| NET-003 | **Gateways and routes are connected** — VPCs with public subnets have an internet gateway; route tables route via gateways of their own VPC; NAT gateways are used.                                                              | high, blocking                |
+| NET-004 | **Load balancer placement** — Application Load Balancers span at least two Availability Zones; internet-facing ones use public subnets.                                                                                          | high, blocking, always on     |
+| NET-005 | **Compute in private subnets** — Application compute runs in private subnets behind the load balancer, not in public subnets.                                                                                                    | medium, blocking, overridable |
+| NET-006 | **Private subnets have egress where compute needs it** — Private subnets that run compute have an outbound route (NAT) so images and updates can be pulled.                                                                      | medium, non-blocking          |
+| AV-001  | **Multiple Availability Zones when availability matters** — When the requirements ask for high or mission-critical availability, compute and data span at least two Availability Zones (three recommended for mission-critical). | high, blocking, overridable   |
+| AV-002  | **Database redundancy** — Databases run Multi-AZ and keep automated backups when availability matters.                                                                                                                           | high, blocking, overridable   |
+| AV-003  | **No single compute instance** — Services keep at least two running copies when availability matters.                                                                                                                            | high, blocking, overridable   |
+| AV-004  | **Zonal NAT gateways** — With high availability, each Availability Zone with private compute has its own NAT gateway.                                                                                                            | medium, non-blocking          |
+| DEP-001 | **Required dependencies present** — Services, load balancers and node groups have the resources they cannot run without.                                                                                                         | high, blocking, always on     |
+
+Generated from `describeRules()`. A hit may raise severity or make a finding non-overridable (e.g. SSH/RDP open to the internet, public buckets with confidential data); requirement-dependent rules report `insufficient_information` while the requirement is unknown.
+
+Findings carry a deterministic id (`RULE:subject`), rule id and version, category, assessment
+(`violation` / `recommendation` / `insufficient_information`), severity, affected resources, message, evidence,
+remediation, references, `blocking`, `overridable` and override state. Organizations may disable policy rules
+(audited); structural and provenance rules are always on. An override (`override_finding`, reason ≥ 10 chars) is
+stored in `ir.overrides` with the rule version and an evidence hash; it clears `blocking` only while both are
+unchanged and never modifies resources. Same input → same findings in the same order. `generatable` is true only
+when no blocking finding remains.
 
 ## 7. Versioning
 

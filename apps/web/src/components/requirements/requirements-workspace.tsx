@@ -1,6 +1,6 @@
 "use client";
 
-import { IconArrowUp, IconCheck, IconLoader2, IconPencil, IconSparkles, IconX } from "@tabler/icons-react";
+import { ArrowUp, Check, LoaderCircle, Pencil, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { REQUIREMENT_FIELDS, type RequirementField } from "@atlas/domain";
@@ -141,7 +141,7 @@ export function RequirementsWorkspace({
         className="border-line text-fg-muted flex h-40 items-center justify-center gap-2 rounded-lg border text-[13px]"
         aria-busy="true"
       >
-        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading requirements…
+        <LoaderCircle size={16} className="animate-spin" aria-hidden /> Loading requirements…
       </div>
     );
   }
@@ -158,7 +158,7 @@ export function RequirementsWorkspace({
       >
         <header className="border-line flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex items-center gap-2 text-[13px] font-medium">
-            <IconSparkles size={16} stroke={1.5} className="text-fg-muted" aria-hidden />
+            <Sparkles size={16} strokeWidth={1.5} className="text-fg-muted" aria-hidden />
             Requirements analyst
           </div>
           <span className="text-fg-muted font-mono text-[11px]">rev {state.revision}</span>
@@ -201,7 +201,7 @@ export function RequirementsWorkspace({
           )}
           {sending ? (
             <p className="text-fg-muted flex items-center gap-2 text-[13px]" role="status">
-              <IconLoader2 size={14} className="animate-spin" aria-hidden /> Analyzing…
+              <LoaderCircle size={14} className="animate-spin" aria-hidden /> Analyzing…
             </p>
           ) : null}
         </div>
@@ -253,7 +253,7 @@ export function RequirementsWorkspace({
                 aria-label="Send"
                 disabled={!draft.trim() || sending || !state.ai.analystAvailable}
               >
-                {sending ? <IconLoader2 className="animate-spin" aria-hidden /> : <IconArrowUp aria-hidden />}
+                {sending ? <LoaderCircle className="animate-spin" aria-hidden /> : <ArrowUp aria-hidden />}
               </Button>
             </form>
           ) : (
@@ -413,7 +413,7 @@ function FieldRow({
                       disabled={busy}
                       onClick={() => void onDecide({ action: "approve", path: field.path })}
                     >
-                      <IconCheck aria-hidden />
+                      <Check aria-hidden />
                     </Button>
                     <Button
                       size="icon"
@@ -423,7 +423,7 @@ function FieldRow({
                       disabled={busy}
                       onClick={() => void onDecide({ action: "reject", path: field.path })}
                     >
-                      <IconX aria-hidden />
+                      <X aria-hidden />
                     </Button>
                   </>
                 ) : null}
@@ -445,7 +445,7 @@ function FieldRow({
                       setEditing(true);
                     }}
                   >
-                    <IconPencil aria-hidden />
+                    <Pencil aria-hidden />
                   </Button>
                 ) : null}
               </span>

@@ -29,6 +29,8 @@ import {
   costProfile,
   importDrawio,
   type ArchitectureIR,
+  requirementFacts,
+  type ValidateOptions,
   type Layer,
   ArchitectureEditError,
   applyArchitectureEdits,
@@ -50,6 +52,7 @@ import {
 } from "@atlas/domain";
 import { runAgent, runPanel, type AgentResult } from "../ai/agents";
 import { ProviderRegistry } from "../ai/registry";
+import { RulesService } from "../rules/rules.service";
 import { LlmOutputError, LlmProviderError } from "../ai/types";
 import { AiUsageService } from "../ai/usage.service";
 import type { ApiTenant, ApiUser } from "../common/request";
@@ -68,7 +71,20 @@ export class ArchitectureService {
     @Inject(DB) private readonly db: AtlasDatabase,
     private readonly registry: ProviderRegistry,
     private readonly usage: AiUsageService,
+    private readonly rules: RulesService,
   ) {}
+
+  /**
+   * Validation context (M5): findings always reflect the latest requirements and the organization's rule settings,
+   * so a change to either revalidates every version the next time it is read.
+   */
+  async validationOptions(tenant: ApiTenant, projectId: string): Promise<ValidateOptions> {
+    const latest = await this.requirementsAt(projectId);
+    return {
+      requirements: requirementFacts(latest?.ir),
+      disabledRules: await this.rules.disabledRules(tenant.organizationId),
+    };
+  }
 
   // ── helpers ──────────────────────────────────────────────────────────────
   async project(tenant: ApiTenant, slug: string) {
@@ -278,7 +294,7 @@ export class ArchitectureService {
         : null,
       alternatives,
       working: working ? { version: working.version, status: working.status, label: working.label } : null,
-      approval: this.approvalState(versions, latestReq?.revision ?? 0),
+      approval: await this.approvalWithValidation(tenant, p.id, versions, latestReq?.revision ?? 0),
       versions: versions.map(({ summary: _s, score: _sc, findings, ...v }) => ({
         ...v,
         findingCount: (findings as unknown[]).length,
@@ -290,8 +306,25 @@ export class ArchitectureService {
     const p = await this.project(tenant, slug);
     const row = await this.version(tenant, p.id, v);
     const ir = architectureIrSchema.parse(row.ir);
-    const validation = validateArchitecture(ir);
-    return { ...row, ir, findings: validation.findings, generatable: validation.generatable };
+    const validationContext = await this.validationOptions(tenant, p.id);
+    const validation = validateArchitecture(ir, validationContext);
+    // Findings stored when the version was saved can differ from today's (new rules, changed requirements or
+    // rule settings); the UI shows current findings and flags that the saved ones are stale.
+    const key = (f: { id: string; ruleVersion?: number; blocking: boolean }) =>
+      `${f.id}@${f.ruleVersion ?? 1}:${f.blocking}`;
+    const stored = (row.findings as { id: string; ruleVersion?: number; blocking: boolean }[])
+      .map(key)
+      .sort()
+      .join("|");
+    const current = validation.findings.map(key).sort().join("|");
+    return {
+      ...row,
+      ir,
+      findings: validation.findings,
+      generatable: validation.generatable,
+      validationContext,
+      storedFindingsStale: stored !== current,
+    };
   }
 
   async compare(tenant: ApiTenant, slug: string, a: number, b: number) {
@@ -624,6 +657,29 @@ export class ArchitectureService {
    * Which version is approved and whether that approval is stale (VIS: "stale approvals are clearly identified"):
    * newer requirements than the version was built from, or a newer unapproved version of the design.
    */
+  private async approvalWithValidation(
+    tenant: ApiTenant,
+    projectId: string,
+    versions: { version: number; status: string; requirementsRevision: number }[],
+    latestRequirementsRevision: number,
+  ) {
+    const state = this.approvalState(versions, latestRequirementsRevision);
+    if (!state) return state;
+    const row = await this.version(tenant, projectId, state.version);
+    const v = validateArchitecture(
+      architectureIrSchema.parse(row.ir),
+      await this.validationOptions(tenant, projectId),
+    );
+    const blocking = v.findings.filter((f) => f.blocking);
+    if (blocking.length) {
+      state.reasons.push(
+        `Validation now reports ${blocking.length} blocking finding${blocking.length === 1 ? "" : "s"} for v${state.version} (${[...new Set(blocking.map((f) => f.ruleId))].join(", ")}).`,
+      );
+      state.stale = true;
+    }
+    return state;
+  }
+
   private approvalState(
     versions: { version: number; status: string; requirementsRevision: number }[],
     latestRequirementsRevision: number,
@@ -660,7 +716,7 @@ export class ArchitectureService {
       score: Record<string, unknown>;
     },
   ) {
-    const validation = validateArchitecture(row.ir);
+    const validation = validateArchitecture(row.ir, await this.validationOptions(tenant, projectId));
     try {
       await this.db.insert(architectureVersions).values({
         organizationId: tenant.organizationId,
@@ -870,13 +926,14 @@ export class ArchitectureService {
         userId: user.id,
         at: new Date(),
         version: next,
+        validation: await this.validationOptions(tenant, p.id),
       });
     } catch (err) {
       if (err instanceof ArchitectureEditError)
         throw new BadRequestException({ code: "invalid_edit", message: err.message });
       throw err;
     }
-    const validation = validateArchitecture(result.ir);
+    const validation = validateArchitecture(result.ir, await this.validationOptions(tenant, p.id));
     try {
       await this.db.insert(architectureVersions).values({
         organizationId: tenant.organizationId,
@@ -904,14 +961,28 @@ export class ArchitectureService {
       tenant,
       p.id,
       user,
-      result.approved.length &&
-        edits.every((e) => e.op === "approve_all_proposed" || e.op === "approve_property")
-        ? "approve_values"
-        : "edit",
+      edits.some((e) => e.op === "override_finding" || e.op === "revoke_override")
+        ? "override"
+        : result.approved.length &&
+            edits.every((e) => e.op === "approve_all_proposed" || e.op === "approve_property")
+          ? "approve_values"
+          : "edit",
       {
         version: next,
         rationale,
-        details: { parentVersion: v, operations: edits.map((e) => e.op), approved: result.approved },
+        details: {
+          parentVersion: v,
+          operations: edits.map((e) => e.op),
+          approved: result.approved,
+          // Audit trail for overrides: which finding, which rule version, and the stated reason.
+          overrides: edits.flatMap((e) =>
+            e.op === "override_finding"
+              ? [{ action: "override", findingId: e.findingId, reason: e.reason }]
+              : e.op === "revoke_override"
+                ? [{ action: "revoke", findingId: e.findingId }]
+                : [],
+          ),
+        },
       },
     );
     if (p.stage === "ARCHITECTURE") await this.setStage(tenant, p.id, "DESIGN");
@@ -925,7 +996,10 @@ export class ArchitectureService {
     const row = await this.version(tenant, p.id, v);
     if (row.status === "rejected")
       throw new BadRequestException("A rejected alternative cannot be approved.");
-    const validation = validateArchitecture(architectureIrSchema.parse(row.ir));
+    const validation = validateArchitecture(
+      architectureIrSchema.parse(row.ir),
+      await this.validationOptions(tenant, p.id),
+    );
     if (!validation.generatable) {
       throw new BadRequestException({
         code: "blocking_findings",

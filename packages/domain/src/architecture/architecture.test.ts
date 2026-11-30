@@ -10,6 +10,7 @@ import {
 } from "./alternatives";
 import { buildPattern, PATTERN_IDS } from "./patterns";
 import { rankPatterns, scorePattern } from "./scoring";
+import { requirementFacts } from "../rules/types";
 
 type Values = Record<string, unknown>;
 const PRD: Values = {
@@ -53,7 +54,7 @@ describe("pattern library", () => {
       projectId: "p1",
       version: 1,
     });
-    const res = validateArchitecture(ir);
+    const res = validateArchitecture(ir, { requirements: requirementFacts(reqs()) });
     expect(res.valid).toBe(true);
     const rules = new Set(res.findings.map((f) => f.ruleId));
     for (const r of rules) expect(["ARCH-006", "ARCH-008"]).toContain(r); // nothing structural, no public DB

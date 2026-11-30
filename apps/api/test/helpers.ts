@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { randomBytes } from "node:crypto";
 import "reflect-metadata";
 import { Test } from "@nestjs/testing";
@@ -8,19 +10,31 @@ import { ProviderRegistry } from "../src/ai/registry";
 import { AppModule } from "../src/app.module";
 import { loadApiEnv } from "../src/config/env";
 import { configureApp } from "../src/configure";
+import { LocalHashEmbeddings, type EmbeddingProvider } from "../src/knowledge/embeddings";
+import { FetchError, type DocumentFetcher } from "../src/knowledge/fetcher";
+import { DOCUMENT_FETCHER, EMBEDDINGS } from "../src/knowledge/knowledge.service";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
 export const ORIGIN = "http://atlas.test";
 
 export async function createApp(
-  opts: { registry?: ProviderRegistry } = {},
+  opts: {
+    registry?: ProviderRegistry;
+    fetcher?: DocumentFetcher;
+    embeddings?: EmbeddingProvider | null;
+  } = {},
 ): Promise<{ app: INestApplication; close: () => Promise<void> }> {
   const env = loadApiEnv({ NODE_ENV: "test", DATABASE_URL: process.env.DATABASE_URL_TEST, APP_URL: ORIGIN });
   let builder = Test.createTestingModule({ imports: [AppModule.forRoot(env)] });
   // Tests never use real provider keys: no providers by default, or an explicit fixture registry.
   builder = builder
     .overrideProvider(ProviderRegistry)
-    .useValue(opts.registry ?? new ProviderRegistry(loadAiConfig({}), []));
+    .useValue(opts.registry ?? new ProviderRegistry(loadAiConfig({}), []))
+    // Tests never reach the network: documents come from a fixture fetcher unless a test says otherwise.
+    .overrideProvider(DOCUMENT_FETCHER)
+    .useValue(opts.fetcher ?? fixtureFetcher())
+    .overrideProvider(EMBEDDINGS)
+    .useValue(opts.embeddings === undefined ? new LocalHashEmbeddings() : opts.embeddings);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
@@ -87,3 +101,19 @@ export async function revokeSessions(userId: string) {
   await db.delete(sessions).where(eq(sessions.userId, userId));
   await pool.end();
 }
+
+/**
+ * Serves the documentation snapshot in test/fixtures/knowledge for the platform-library URLs (fixture data, not a
+ * live fetch). Unknown URLs fail like an unreachable host.
+ */
+export function fixtureFetcher(): DocumentFetcher {
+  return async (url) => {
+    const tf = /terraform-provider-aws\/[^/]+\/website\/docs\/r\/([a-z0-9_]+)\.html\.markdown$/.exec(url);
+    const aws = /raw\.githubusercontent\.com\/awsdocs\/.+\/([^/]+)\.md$/.exec(url);
+    const file = tf ? `tf_${tf[1]}.md` : aws ? `aws_${aws[1]}.md` : null;
+    if (!file || !existsSync(path.join(FIXTURES, file)))
+      throw new FetchError(`Could not reach ${new URL(url).hostname}: blocked in tests`, true);
+    return { text: readFileSync(path.join(FIXTURES, file), "utf8"), contentType: "text/markdown" };
+  };
+}
+const FIXTURES = path.join(__dirname, "fixtures/knowledge");

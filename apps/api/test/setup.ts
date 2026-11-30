@@ -17,6 +17,8 @@ if (!/test/.test(new URL(url).pathname))
 beforeAll(async () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS_DIR });
-  await drizzle(pool).execute(sql`TRUNCATE users, organizations, dev_mail_messages RESTART IDENTITY CASCADE`);
+  await drizzle(pool).execute(
+    sql`TRUNCATE users, organizations, dev_mail_messages, knowledge_sources RESTART IDENTITY CASCADE`,
+  );
   await pool.end();
 });

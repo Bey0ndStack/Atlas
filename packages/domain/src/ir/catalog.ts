@@ -94,13 +94,26 @@ export const CATALOG: Record<ResourceKind, KindSpec> = {
     label: "Security group",
     parents: ["aws.vpc"],
     parentRequired: true,
-    properties: { description: str("Purpose of this group") },
+    properties: {
+      description: str("Purpose of this group"),
+      ingress_cidr_blocks: str("Comma-separated source CIDRs allowed inbound, e.g. 0.0.0.0/0", false),
+      ingress_ports: str("Comma-separated inbound ports or ranges, e.g. 443 or 0-65535", false),
+    },
   },
   "aws.alb": {
     label: "Application Load Balancer",
     parents: ["aws.vpc"],
     parentRequired: true,
-    properties: { scheme: oneOf(["internet-facing", "internal"], "Exposure of the load balancer", true) },
+    properties: {
+      scheme: oneOf(["internet-facing", "internal"], "Exposure of the load balancer", true),
+      listener_protocol: {
+        type: "enum",
+        values: ["HTTP", "HTTPS"],
+        required: false,
+        highImpact: true,
+        description: "Protocol clients use to reach the load balancer",
+      },
+    },
   },
   "aws.ecs_cluster": {
     label: "ECS cluster",
@@ -162,6 +175,11 @@ export const CATALOG: Record<ResourceKind, KindSpec> = {
         "Service principal allowed to assume the role",
         true,
       ),
+      policy_actions: str(
+        "Comma-separated IAM actions granted by the inline policy, e.g. s3:GetObject",
+        false,
+      ),
+      managed_policy_arns: str("Comma-separated managed policy ARNs attached to the role", false),
     },
   },
   "aws.ecr_repository": {

@@ -10,6 +10,7 @@ import {
   validateArchitecture,
   type ArchitectureEdit,
   type ArchitectureIR,
+  type ValidateOptions,
   type Finding,
 } from "@atlas/domain";
 
@@ -18,6 +19,8 @@ export type Draft = {
   base: ArchitectureIR;
   steps: { label: string; edits: ArchitectureEdit[] }[];
   cursor: number;
+  /** Same requirement facts and rule settings the API validates with, so local findings match the server's. */
+  validation: ValidateOptions;
 };
 
 export type DraftView = {
@@ -32,14 +35,24 @@ export type DraftView = {
   redoLabel?: string;
 };
 
-export const createDraft = (baseVersion: number, base: ArchitectureIR): Draft => ({
+export const createDraft = (
+  baseVersion: number,
+  base: ArchitectureIR,
+  validation: ValidateOptions = {},
+): Draft => ({
   baseVersion,
   base,
   steps: [],
   cursor: 0,
+  validation,
 });
 
-const CTX = (d: Draft) => ({ userId: "you", at: new Date(0), version: d.baseVersion + 1 });
+const CTX = (d: Draft) => ({
+  userId: "you",
+  at: new Date(0),
+  version: d.baseVersion + 1,
+  validation: d.validation,
+});
 
 /** Collapses repeated moves of the same resource so a long drag session saves as one position per resource. */
 export function compact(edits: ArchitectureEdit[]): ArchitectureEdit[] {
@@ -53,7 +66,7 @@ export function compact(edits: ArchitectureEdit[]): ArchitectureEdit[] {
 export function view(d: Draft): DraftView {
   const edits = compact(d.steps.slice(0, d.cursor).flatMap((s) => s.edits));
   const ir = edits.length ? applyArchitectureEdits(d.base, edits, CTX(d)).ir : d.base;
-  const v = validateArchitecture(ir);
+  const v = validateArchitecture(ir, d.validation);
   return {
     ir,
     edits,

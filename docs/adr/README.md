@@ -16,5 +16,8 @@
 | [0012](0012-nextjs-nestjs-hybrid.md)                      | Next.js web + NestJS API hybrid                                         | Accepted             |
 | [0013](0013-multi-provider-multi-agent-ai.md)             | Multi-provider, multi-agent AI                                          | Accepted             |
 | [0014](0014-visual-designer-on-shared-edit-engine.md)     | Visual designer on the shared architecture edit engine                  | Accepted             |
+| [0015](0015-deterministic-rule-registry.md)               | Deterministic rule registry with overrides                              | Accepted             |
+| [0016](0016-knowledge-base-pgvector.md)                   | Knowledge base on PostgreSQL + pgvector with table-backed jobs          | Accepted             |
+| [0017](0017-official-aws-icons-and-lucide.md)             | Official AWS Architecture Icons; Lucide for interface icons             | Accepted             |
 
 Format: Context · Decision · Consequences. New ADRs are append-only; superseded ones are marked, not deleted.

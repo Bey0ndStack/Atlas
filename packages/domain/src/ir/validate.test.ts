@@ -13,7 +13,9 @@ const res = (ir: ArchitectureIRInput, id: string) => ir.resources.find((r) => r.
 
 describe("validateArchitecture", () => {
   it("accepts the reference architecture with no findings", () => {
-    const result = validateArchitecture(exampleArchitecture());
+    const result = validateArchitecture(exampleArchitecture(), {
+      requirements: { availability: "high", exposure: "internet_facing", classification: "internal" },
+    });
     expect(result.findings).toEqual([]);
     expect(result.valid).toBe(true);
     expect(result.generatable).toBe(true);
@@ -211,6 +213,10 @@ describe("validateArchitecture", () => {
         provenance: rejected,
       });
     });
-    expect(validateArchitecture(ir).findings).toEqual([]);
+    expect(
+      validateArchitecture(ir, {
+        requirements: { availability: "high", exposure: "internet_facing", classification: "internal" },
+      }).findings,
+    ).toEqual([]);
   });
 });

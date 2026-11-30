@@ -251,7 +251,17 @@ export function buildPattern(pattern: PatternId, input: PatternInput): Architect
     "alb_sg",
     "aws.security_group",
     "Load balancer SG",
-    { description: p(ctx, "HTTPS from clients to the load balancer", "Least-privilege ingress") },
+    {
+      description: p(ctx, "HTTPS from clients to the load balancer", "Least-privilege ingress"),
+      ingress_cidr_blocks: p(
+        ctx,
+        exposure === "internal_only" ? "10.0.0.0/16" : "0.0.0.0/0",
+        exposure === "internal_only"
+          ? "Only clients inside the VPC"
+          : "Public clients reach the load balancer",
+      ),
+      ingress_ports: p(ctx, "443", "HTTPS only"),
+    },
     "main_vpc",
   );
   add(
@@ -273,6 +283,7 @@ export function buildPattern(pattern: PatternId, input: PatternInput): Architect
         exposure === "internal_only" ? "internal" : "internet-facing",
         `Public exposure requirement: ${exposure.replace(/_/g, " ")}`,
       ),
+      listener_protocol: p(ctx, "HTTPS", "Encrypt traffic in transit; terminate TLS at the load balancer"),
     },
     "main_vpc",
   );
@@ -471,6 +482,7 @@ export function buildPattern(pattern: PatternId, input: PatternInput): Architect
     resources: ctx.resources,
     relationships: ctx.relationships,
     assumptions: [],
+    overrides: [],
     decisions: [
       {
         id: "compute_platform",

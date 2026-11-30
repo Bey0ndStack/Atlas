@@ -70,6 +70,24 @@ export const architectureIrSchema = z.object({
   relationships: z.array(relationshipSchema).max(2000).default([]),
   assumptions: z.array(assumptionSchema).max(200).default([]),
   decisions: z.array(decisionSchema).max(200).default([]),
+  /**
+   * Explicit, reasoned acceptance of overridable findings (M5). An override applies only while the rule version
+   * and the finding's evidence are unchanged; otherwise it is reported as stale and the finding blocks again.
+   */
+  overrides: z
+    .array(
+      z.object({
+        findingId: z.string().min(1).max(200),
+        ruleId: z.string().regex(/^[A-Z]+-\d{3}$/),
+        ruleVersion: z.number().int().positive(),
+        evidenceHash: z.string().min(1).max(100),
+        reason: z.string().min(10).max(2000),
+        by: z.string().min(1).max(100),
+        at: z.iso.datetime(),
+      }),
+    )
+    .max(500)
+    .default([]),
 });
 
 export type ArchitectureIR = z.infer<typeof architectureIrSchema>;

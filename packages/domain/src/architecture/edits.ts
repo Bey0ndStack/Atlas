@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { architectureIrSchema, type ArchitectureIR, type Resource } from "../ir/architecture-ir";
+import { validateArchitecture, type ValidateOptions } from "../ir/validate";
+import { evidenceHash } from "../rules/types";
 import { CATALOG, RELATIONSHIP_TYPES, RESOURCE_KINDS, relationshipAllowed } from "../ir/catalog";
 import type { Provenance } from "../ir/provenance";
 
@@ -49,6 +51,12 @@ export const architectureEditSchema = z.discriminatedUnion("op", [
     resolution: z.enum(["acknowledge", "remove"]),
   }),
   z.object({
+    op: z.literal("override_finding"),
+    findingId: z.string().min(1).max(200),
+    reason: z.string().trim().min(10, "Explain the override in at least 10 characters").max(2000),
+  }),
+  z.object({ op: z.literal("revoke_override"), findingId: z.string().min(1).max(200) }),
+  z.object({
     op: z.literal("add_annotation"),
     statement: z.string().min(1).max(1000),
     affects: z.array(z.string().max(120)).max(50).default([]),
@@ -64,7 +72,13 @@ function uniqueNoteId(ir: ArchitectureIR, version: number) {
   return `note_${version}_${n}`;
 }
 
-export type EditContext = { userId: string; at: Date; version: number };
+export type EditContext = {
+  userId: string;
+  at: Date;
+  version: number;
+  /** Requirement facts and disabled rules, so overrides are checked against the same findings the user sees. */
+  validation?: ValidateOptions;
+};
 
 const userSpecified = (c: EditContext): Provenance => ({
   state: "specified",
@@ -258,6 +272,31 @@ export function applyArchitectureEdits(
         else a.provenance = approvedFrom(a.provenance, c);
         break;
       }
+      case "override_finding": {
+        const current = validateArchitecture(ir, c.validation).findings.find((f) => f.id === e.findingId);
+        if (!current)
+          throw new ArchitectureEditError("That finding no longer exists; revalidate and try again.");
+        if (!current.overridable)
+          throw new ArchitectureEditError(
+            `${current.ruleId} cannot be overridden. Change the architecture to resolve it.`,
+          );
+        ir.overrides = ir.overrides.filter((o) => o.findingId !== e.findingId);
+        ir.overrides.push({
+          findingId: current.id,
+          ruleId: current.ruleId,
+          ruleVersion: current.ruleVersion,
+          evidenceHash: evidenceHash(current.evidence),
+          reason: e.reason,
+          by: c.userId,
+          at: c.at.toISOString(),
+        });
+        break;
+      }
+      case "revoke_override":
+        if (!ir.overrides.some((o) => o.findingId === e.findingId))
+          throw new ArchitectureEditError("There is no override for that finding.");
+        ir.overrides = ir.overrides.filter((o) => o.findingId !== e.findingId);
+        break;
       case "add_annotation":
         ir.assumptions.push({
           id: uniqueNoteId(ir, c.version),

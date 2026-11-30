@@ -16,17 +16,17 @@ import {
   type Node,
 } from "@xyflow/react";
 import {
-  IconArrowBackUp,
-  IconArrowForwardUp,
-  IconCheck,
-  IconDeviceFloppy,
-  IconDownload,
-  IconHistory,
-  IconLoader2,
-  IconPlus,
-  IconUpload,
-  IconX,
-} from "@tabler/icons-react";
+  Check,
+  Download,
+  History as HistoryIcon,
+  LoaderCircle,
+  Plus,
+  Redo2,
+  Save,
+  Undo2,
+  Upload,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
@@ -55,8 +55,9 @@ import {
 } from "../architecture/api";
 import { createDraft, push, redo, undo, view, type Draft } from "./draft";
 import { exportDiagram } from "./export";
-import { KIND_ICON } from "./icons";
-import { Annotations, EdgeInspector, FindingList, ResourceInspector } from "./inspector";
+import { AwsIcon } from "./icons";
+import { FindingsExplorer } from "../findings/findings-explorer";
+import { Annotations, EdgeInspector, ResourceInspector } from "./inspector";
 import { containerAt, descendants, irToFlow, NODE_H, NODE_W } from "./layout";
 import { NODE_TYPES } from "./nodes";
 
@@ -97,6 +98,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
   const api = useRef(architectureApi(org, project)).current;
   const params = useSearchParams();
   const requested = params.get("v") ? Number(params.get("v")) : null;
+  const requestedFocus = params.get("focus");
   const flow = useReactFlow();
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -130,7 +132,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
         } else {
           const d = await api.version(target);
           setDetail(d);
-          setDraft(createDraft(d.version, d.ir));
+          setDraft(createDraft(d.version, d.ir, d.validationContext));
         }
         setLoadError(null);
       } catch (e) {
@@ -181,24 +183,66 @@ function DesignerInner({ org, project, canEdit }: Props) {
     );
   }, [derived, selection]);
   // Frame the whole diagram once per opened version, after React Flow has measured the new nodes.
+  // `framing` guards against fitting twice; `framed` is set only once the fit has been applied, so a focus
+  // request (?focus=) is never overwritten by a fit that lands after it.
+  const framing = useRef<number | null>(null);
   const framed = useRef<number | null>(null);
   useEffect(() => {
-    if (!detail || !nodes.length || framed.current === detail.version) return;
+    if (!detail || !nodes.length || framing.current === detail.version) return;
     let cancelled = false;
     let tries = 0;
+    const version = detail.version;
     const frame = () => {
       if (cancelled) return;
       const current = flow.getNodes();
       const measured = current.length > 0 && current.every((n) => n.measured?.width);
       if (!measured && tries++ < 30) return void requestAnimationFrame(frame);
-      framed.current = detail.version;
-      void flow.fitView({ padding: 0.1 });
+      framing.current = version;
+      void flow.fitView({ padding: 0.1 }).then(() => {
+        framed.current = version;
+      });
     };
     requestAnimationFrame(frame);
     return () => {
       cancelled = true;
     };
   }, [detail, nodes.length, flow]);
+  /** Selects a resource and brings it into view (finding → canvas navigation). */
+  const focusResource = useCallback(
+    (id: string) => {
+      setSelection({ type: "resource", id });
+      setSide("inspect");
+      const n = flow.getInternalNode(id);
+      if (!n) return;
+      const w = n.measured?.width ?? 180;
+      const h = n.measured?.height ?? 52;
+      void flow.setCenter(n.internals.positionAbsolute.x + w / 2, n.internals.positionAbsolute.y + h / 2, {
+        zoom: 1.1,
+        duration: 300,
+      });
+    },
+    [flow],
+  );
+  // ?focus=<resource> from the findings page: select it once the diagram has been measured and framed. Retries
+  // briefly instead of depending on a re-render, and records success only after the resource was focused.
+  const focused = useRef<string | null>(null);
+  const version = detail?.version ?? null;
+  useEffect(() => {
+    if (!requestedFocus || version === null) return;
+    const key = `${version}:${requestedFocus}`;
+    if (focused.current === key) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries += 1;
+      const ready = framed.current === version && flow.getInternalNode(requestedFocus)?.measured?.width;
+      if (ready) {
+        focused.current = key;
+        focusResource(requestedFocus);
+      }
+      if (ready || tries > 50) clearInterval(t);
+    }, 100);
+    return () => clearInterval(t);
+  }, [requestedFocus, version, flow, focusResource]);
   const edges: Edge[] = useMemo(
     () =>
       (derived?.edges ?? []).map((e) => {
@@ -219,16 +263,16 @@ function DesignerInner({ org, project, canEdit }: Props) {
             type: MarkerType.ArrowClosed,
             width: 14,
             height: 14,
-            color: active ? "#A1A1AA" : "#3F3F46",
+            color: active ? "var(--atlas-text-2)" : "var(--atlas-edge)",
           },
           style: {
-            stroke: active ? "#A1A1AA" : "#3F3F46",
+            stroke: active ? "var(--atlas-text-2)" : "var(--atlas-edge)",
             strokeWidth: active ? 1.5 : 1,
             strokeDasharray: pending ? "4 3" : undefined,
             opacity: focus && !active ? 0.25 : 1,
           },
-          labelStyle: { fill: "#A1A1AA", fontFamily: "var(--atlas-mono)", fontSize: 11 },
-          labelBgStyle: { fill: "#111111" },
+          labelStyle: { fill: "var(--atlas-text-2)", fontFamily: "var(--atlas-mono)", fontSize: 11 },
+          labelBgStyle: { fill: "var(--atlas-surface)" },
           // Edges stay below the node layer so they never cover a connection handle; container fills are
           // translucent and click-through, so edges inside a VPC remain visible and selectable.
           interactionWidth: 10,
@@ -522,7 +566,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
         className="border-line text-fg-muted flex h-[60vh] items-center justify-center gap-2 rounded-lg border text-[13px]"
         aria-busy="true"
       >
-        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading the designer…
+        <LoaderCircle size={16} className="animate-spin" aria-hidden /> Loading the designer…
       </div>
     );
   }
@@ -542,7 +586,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
       <>
         {importInput}
         <EmptyState
-          icon={<IconUpload />}
+          icon={<Upload />}
           title="Nothing to design yet"
           description="Select an architecture alternative first, or import an existing draw.io diagram."
           action={
@@ -556,9 +600,9 @@ function DesignerInner({ org, project, canEdit }: Props) {
               {canEdit ? (
                 <Button onClick={() => fileRef.current?.click()} disabled={busy === "import"}>
                   {busy === "import" ? (
-                    <IconLoader2 className="animate-spin" aria-hidden />
+                    <LoaderCircle className="animate-spin" aria-hidden />
                   ) : (
-                    <IconUpload aria-hidden />
+                    <Upload aria-hidden />
                   )}{" "}
                   Import draw.io
                 </Button>
@@ -613,6 +657,11 @@ function DesignerInner({ org, project, canEdit }: Props) {
           </span>
         ) : null}
       </div>
+      {detail.storedFindingsStale && !v.dirty ? (
+        <Alert tone="warning" title="Findings changed since this version was saved">
+          Rules, rule settings or requirements changed; the findings shown are the current result.
+        </Alert>
+      ) : null}
       {overview.approval?.stale ? (
         <Alert tone="warning" title={`Approval of v${overview.approval.version} is out of date`}>
           {overview.approval.reasons.join(" ")}
@@ -623,7 +672,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
           tone={notice.tone}
           action={
             <Button size="sm" variant="ghost" aria-label="Dismiss" onClick={() => setNotice(null)}>
-              <IconX aria-hidden />
+              <X aria-hidden />
             </Button>
           }
         >
@@ -648,7 +697,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
               title={v.undoLabel ? `Undo: ${v.undoLabel} (Ctrl+Z)` : "Undo"}
               aria-label="Undo"
             >
-              <IconArrowBackUp aria-hidden />
+              <Undo2 aria-hidden />
             </Button>
             <Button
               size="sm"
@@ -658,7 +707,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
               title={v.redoLabel ? `Redo: ${v.redoLabel} (Ctrl+Shift+Z)` : "Redo"}
               aria-label="Redo"
             >
-              <IconArrowForwardUp aria-hidden />
+              <Redo2 aria-hidden />
             </Button>
             <Button
               size="sm"
@@ -667,18 +716,14 @@ function DesignerInner({ org, project, canEdit }: Props) {
               onClick={() => void save()}
               title="Save as a new version (Ctrl+S)"
             >
-              {busy === "save" ? (
-                <IconLoader2 className="animate-spin" aria-hidden />
-              ) : (
-                <IconDeviceFloppy aria-hidden />
-              )}{" "}
+              {busy === "save" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Save aria-hidden />}{" "}
               Save
             </Button>
             <Button
               size="sm"
               variant="ghost"
               disabled={!v.dirty}
-              onClick={() => setDraft(createDraft(detail.version, detail.ir))}
+              onClick={() => setDraft(createDraft(detail.version, detail.ir, detail.validationContext))}
             >
               Discard
             </Button>
@@ -695,17 +740,17 @@ function DesignerInner({ org, project, canEdit }: Props) {
           Network wiring
         </Button>
         <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void doExport("png")}>
-          <IconDownload aria-hidden /> PNG
+          <Download aria-hidden /> PNG
         </Button>
         <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void doExport("svg")}>
-          <IconDownload aria-hidden /> SVG
+          <Download aria-hidden /> SVG
         </Button>
         {editable ? (
           <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
             {busy === "import" ? (
-              <IconLoader2 className="animate-spin" aria-hidden />
+              <LoaderCircle className="animate-spin" aria-hidden />
             ) : (
-              <IconUpload aria-hidden />
+              <Upload aria-hidden />
             )}{" "}
             Import draw.io
           </Button>
@@ -717,10 +762,10 @@ function DesignerInner({ org, project, canEdit }: Props) {
           onClick={() => setSide((s) => (s === "history" ? "inspect" : "history"))}
           className={cn(side === "history" && "bg-elevated text-fg")}
         >
-          <IconHistory aria-hidden /> History
+          <HistoryIcon aria-hidden /> History
         </Button>
         <span className="ml-auto" />
-        <span className="text-fg-muted hidden px-2 text-xs sm:inline">
+        <span className="text-fg-muted px-2 text-xs">
           {blocking.length ? `${blocking.length} blocking` : "No blocking findings"}
         </span>
         {editable && detail.status !== "approved" ? (
@@ -743,7 +788,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
               )
             }
           >
-            <IconCheck aria-hidden /> Approve
+            <Check aria-hidden /> Approve
           </Button>
         ) : null}
       </div>
@@ -760,7 +805,6 @@ function DesignerInner({ org, project, canEdit }: Props) {
                 <p className="text-fg-muted px-1.5 pt-1 pb-1 text-[11px] font-medium">{layer.label}</p>
                 <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
                   {RESOURCE_KINDS.filter((k) => LAYER_OF[k] === layer.id).map((k) => {
-                    const Icon = KIND_ICON[k];
                     return (
                       <li key={k}>
                         <button
@@ -775,13 +819,9 @@ function DesignerInner({ org, project, canEdit }: Props) {
                           title={`Drag onto the canvas, or click to add a ${CATALOG[k].label}`}
                           aria-label={`Add ${CATALOG[k].label}`}
                         >
-                          <Icon size={15} stroke={1.5} className="text-fg-muted shrink-0" aria-hidden />
+                          <AwsIcon kind={k} size={18} />
                           <span className="truncate">{CATALOG[k].label}</span>
-                          <IconPlus
-                            size={12}
-                            className="text-fg-muted ml-auto shrink-0 lg:hidden"
-                            aria-hidden
-                          />
+                          <Plus size={12} className="text-fg-muted ml-auto shrink-0 lg:hidden" aria-hidden />
                         </button>
                       </li>
                     );
@@ -827,16 +867,16 @@ function DesignerInner({ org, project, canEdit }: Props) {
             maxZoom={2}
             proOptions={{ hideAttribution: false }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#1A1A1A" />
+            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--atlas-grid-dot)" />
             <Controls showInteractive={false} position="bottom-left" />
             <MiniMap
               position="bottom-right"
               pannable
               zoomable
-              maskColor="rgba(5,5,5,0.7)"
-              nodeColor="#262626"
-              nodeStrokeColor="#3F3F46"
-              bgColor="#090909"
+              maskColor="color-mix(in srgb, var(--atlas-bg) 70%, transparent)"
+              nodeColor="var(--atlas-border)"
+              nodeStrokeColor="var(--atlas-border-strong)"
+              bgColor="var(--atlas-sidebar)"
               className="max-sm:!hidden"
             />
             {pendingConnection ? (
@@ -872,7 +912,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
                     aria-label="Cancel"
                     onClick={() => setPendingConnection(null)}
                   >
-                    <IconX aria-hidden />
+                    <X aria-hidden />
                   </Button>
                 </div>
               </Panel>
@@ -886,7 +926,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
           className="border-line relative order-2 rounded-lg border p-3 lg:order-3 lg:max-h-[72vh] lg:overflow-y-auto"
         >
           {side === "history" ? (
-            <History
+            <VersionHistoryPanel
               overview={overview}
               current={detail.version}
               editable={editable}
@@ -937,15 +977,31 @@ function DesignerInner({ org, project, canEdit }: Props) {
                   className="w-full"
                   onClick={() => edit("Approve all proposed", [{ op: "approve_all_proposed" }])}
                 >
-                  <IconCheck aria-hidden /> Approve {pendingReview} proposed or imported item
+                  <Check aria-hidden /> Approve {pendingReview} proposed or imported item
                   {pendingReview === 1 ? "" : "s"}
                 </Button>
               ) : null}
               <div className="space-y-1.5">
-                <h4 className="text-fg-muted text-xs font-medium">Findings ({v.findings.length})</h4>
-                <FindingList
+                <h4 className="text-fg-muted flex items-center gap-2 text-xs font-medium">
+                  Findings ({v.findings.length})
+                  <span className="font-normal">{v.dirty ? "· includes unsaved changes" : "· current"}</span>
+                </h4>
+                <FindingsExplorer
+                  compact
+                  org={org}
                   findings={v.findings}
-                  onSelect={(id) => setSelection({ type: "resource", id })}
+                  resourceName={(id) => v.ir.resources.find((r) => r.id === id)?.name}
+                  resourceKind={(id) => v.ir.resources.find((r) => r.id === id)?.kind}
+                  onSelectResource={focusResource}
+                  editable={editable}
+                  onOverride={async (findingId, reason) => {
+                    if (!edit("Override finding", [{ op: "override_finding", findingId, reason }]))
+                      throw new Error("The override was not accepted.");
+                  }}
+                  onRevoke={async (findingId) => {
+                    if (!edit("Revoke override", [{ op: "revoke_override", findingId }]))
+                      throw new Error("Could not revoke.");
+                  }}
                 />
               </div>
               <Annotations ir={v.ir} editable={editable} onEdit={edit} />
@@ -962,7 +1018,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
   );
 }
 
-function History({
+function VersionHistoryPanel({
   overview,
   current,
   editable,
@@ -1116,7 +1172,7 @@ function ImportSummary({ summary, onClose }: { summary: DrawioImportSummary; onC
           </p>
         </div>
         <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close import summary">
-          <IconX aria-hidden />
+          <X aria-hidden />
         </Button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

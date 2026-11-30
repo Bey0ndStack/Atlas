@@ -13,6 +13,18 @@ import { ProjectsController } from "./projects/projects.controller";
 import { RequirementsController } from "./requirements/requirements.controller";
 import { RequirementsService } from "./requirements/requirements.service";
 import { TenantGuard } from "./tenancy/tenant.guard";
+import { embeddingsFromEnv } from "./knowledge/embeddings";
+import { httpFetcher } from "./knowledge/fetcher";
+import { KnowledgeController } from "./knowledge/knowledge.controller";
+import {
+  DOCUMENT_FETCHER,
+  EMBEDDINGS,
+  EMBEDDINGS_STATUS,
+  KnowledgeService,
+} from "./knowledge/knowledge.service";
+import { KnowledgeWorker } from "./knowledge/knowledge.worker";
+import { RulesController } from "./rules/rules.controller";
+import { RulesService } from "./rules/rules.service";
 
 /**
  * Root module. Guard order is the security model: CSRF origin check → session → tenant/permission.
@@ -31,10 +43,18 @@ export class AppModule {
         ProjectsController,
         RequirementsController,
         ArchitectureController,
+        RulesController,
+        KnowledgeController,
       ],
       providers: [
         RequirementsService,
         ArchitectureService,
+        RulesService,
+        KnowledgeService,
+        KnowledgeWorker,
+        { provide: EMBEDDINGS, useFactory: () => embeddingsFromEnv().provider },
+        { provide: EMBEDDINGS_STATUS, useFactory: () => embeddingsFromEnv().status },
+        { provide: DOCUMENT_FETCHER, useFactory: () => httpFetcher() },
         { provide: API_ENV, useValue: env },
         { provide: APP_GUARD, useClass: CsrfGuard },
         { provide: APP_GUARD, useClass: SessionGuard },

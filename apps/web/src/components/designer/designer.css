@@ -81,3 +81,13 @@
 .atlas-canvas .react-flow__node-group[data-id^="az:"] .atlas-group-header {
   pointer-events: none;
 }
+
+/* Marker arrowheads follow the edge colour in both themes. */
+.atlas-canvas .react-flow__arrowhead polyline {
+  stroke: var(--atlas-edge);
+  fill: var(--atlas-edge);
+}
+.atlas-canvas .react-flow__edge.selected .react-flow__arrowhead polyline {
+  stroke: var(--atlas-text-2);
+  fill: var(--atlas-text-2);
+}

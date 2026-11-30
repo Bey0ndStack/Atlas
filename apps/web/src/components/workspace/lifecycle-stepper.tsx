@@ -1,4 +1,4 @@
-import { IconCheck } from "@tabler/icons-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { LIFECYCLE } from "@/lib/lifecycle";
 import type { ProjectStageValue } from "@/server/db/schema";
@@ -85,7 +85,7 @@ function Marker({ state }: { state: SegmentState }) {
         className="bg-elevated text-fg flex size-4 shrink-0 items-center justify-center rounded-full"
         aria-hidden
       >
-        <IconCheck size={11} stroke={2.5} />
+        <Check size={11} strokeWidth={2.5} />
       </span>
     );
   }

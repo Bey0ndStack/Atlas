@@ -1,4 +1,4 @@
-import { IconMail } from "@tabler/icons-react";
+import { Mail } from "lucide-react";
 import { desc } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
@@ -50,7 +50,7 @@ export default async function DevMailboxPage() {
         </ul>
       ) : (
         <EmptyState
-          icon={<IconMail />}
+          icon={<Mail />}
           title="No mail yet"
           description="Register an account or request a password reset to see messages here."
         />

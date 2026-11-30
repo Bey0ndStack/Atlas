@@ -15,7 +15,6 @@
   "dependencies": {
     "@atlas/db": "*",
     "@atlas/domain": "*",
-    "@tabler/icons-react": "^3.54.0",
     "@xyflow/react": "^13.0.3",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
@@ -23,6 +22,7 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.4",
     "html-to-image": "^1.11.13",
+    "lucide-react": "^1.84.0",
     "next": "^15.5.29",
     "pg": "^8.23.1",
     "react": "^19.3.1",

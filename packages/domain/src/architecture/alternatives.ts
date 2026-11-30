@@ -1,3 +1,4 @@
+import { requirementFacts } from "../rules/types";
 import { costProfile, type CostProfile } from "./cost";
 import { z } from "zod";
 import type { ArchitectureIR } from "../ir/architecture-ir";
@@ -137,7 +138,9 @@ export function generateAlternatives(input: {
       projectId: input.projectId,
       version: input.firstVersion + i,
     });
-    const findings = validateArchitecture(ir).findings;
+    const findings = validateArchitecture(ir, {
+      requirements: requirementFacts(input.requirements),
+    }).findings;
     return {
       pattern: score.pattern,
       rank: i + 1,

@@ -1,4 +1,4 @@
-import { IconLogout } from "@tabler/icons-react";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -29,7 +29,7 @@ export default async function WorkspaceLayout({
   const signOut = (
     <form action={logoutAction}>
       <Button variant="ghost" size="icon" aria-label="Sign out" type="submit">
-        <IconLogout aria-hidden />
+        <LogOut aria-hidden />
       </Button>
     </form>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { IconFolders, IconLayoutDashboard, IconSettings } from "@tabler/icons-react";
+import { BookOpen, Folders, LayoutDashboard, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -10,17 +10,29 @@ function useItems(orgSlug: string) {
   const base = `/w/${orgSlug}`;
   // Only implemented areas are listed (PRD §UX: no nonfunctional navigation).
   return [
-    { href: base, label: "Overview", icon: IconLayoutDashboard, active: pathname === base },
+    { href: base, label: "Overview", icon: LayoutDashboard, active: pathname === base },
     {
       href: `${base}/projects`,
       label: "Projects",
-      icon: IconFolders,
+      icon: Folders,
       active: pathname.startsWith(`${base}/projects`),
+    },
+    {
+      href: `${base}/knowledge`,
+      label: "Knowledge",
+      icon: BookOpen,
+      active: pathname.startsWith(`${base}/knowledge`),
+    },
+    {
+      href: `${base}/rules`,
+      label: "Rules",
+      icon: ShieldCheck,
+      active: pathname.startsWith(`${base}/rules`),
     },
     {
       href: `${base}/settings`,
       label: "Settings",
-      icon: IconSettings,
+      icon: Settings,
       active: pathname.startsWith(`${base}/settings`),
     },
   ];
@@ -44,7 +56,7 @@ export function SidebarNav({ orgSlug }: { orgSlug: string }) {
           {active ? (
             <span className="bg-brand absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full" aria-hidden />
           ) : null}
-          <Icon size={16} stroke={1.75} aria-hidden />
+          <Icon size={16} strokeWidth={1.75} aria-hidden />
           {label}
         </Link>
       ))}
@@ -67,7 +79,7 @@ export function MobileNav({ orgSlug }: { orgSlug: string }) {
             active ? "border-fg text-fg" : "text-fg-2 border-transparent",
           )}
         >
-          <Icon size={16} stroke={1.75} aria-hidden />
+          <Icon size={16} strokeWidth={1.75} aria-hidden />
           {label}
         </Link>
       ))}

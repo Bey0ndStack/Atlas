@@ -23,6 +23,8 @@ export type ResourceNodeData = {
   label: string;
   typeLabel: string;
   severity: Severity;
+  /** Number of current findings that name this resource (all severities). */
+  findingCount: number;
   dimmed: boolean;
 };
 export type GroupNodeData = {
@@ -303,6 +305,7 @@ export function irToFlow(
           label: r.name,
           typeLabel: CATALOG[r.kind].label,
           severity: severityFor(r.id, findings),
+          findingCount: findings.filter((f) => f.resourceIds.includes(r.id) && f.severity !== "info").length,
           dimmed: dim(r.id),
         },
         style: { width: NODE_W, height: NODE_H },
