@@ -1,0 +1,45 @@
+# Development
+
+## Prerequisites
+
+Node.js 22+, npm 10+, PostgreSQL 16+ (local or `docker compose up db`).
+
+## Setup
+
+```bash
+cp .env.example .env
+# set AUTH_SECRET to a random value: openssl rand -base64 48
+npm ci
+createdb atlas && createdb atlas_test     # or use docker compose (creates both)
+npm run db:migrate
+npm run db:seed                           # demo@atlas.local / SEED_DEMO_PASSWORD
+npm run dev
+```
+
+`.npmrc` sets `legacy-peer-deps=true`: npm 10's resolver crashes on Vitest 4's optional peer graph
+(`Cannot read properties of null (reading 'edgesOut')`). Revisit when npm or Vitest fixes it.
+
+## Everyday commands
+
+| Command                                  | What it does                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev`                            | Dev server on :3000                                                                           |
+| `npm run check`                          | ESLint, `tsc --noEmit`, Prettier check, unit tests                                            |
+| `npm run test:integration`               | Service tests against `DATABASE_URL_TEST` (must contain "test"; it is truncated)              |
+| `npm run test:e2e`                       | Playwright journey against a running dev server; set `CHROME_PATH` to use an installed Chrome |
+| `npm run db:generate -- --name <change>` | Create a SQL migration from schema changes                                                    |
+| `npm run db:migrate`                     | Apply migrations                                                                              |
+| `npm run roadmap`                        | Regenerate `docs/ROADMAP.md` from the backlog data                                            |
+| `npm run github:bootstrap -- --dry-run`  | Validate/preview the GitHub backlog                                                           |
+
+## Dev mailbox
+
+With `MAIL_TRANSPORT=outbox`, all mail is stored in `dev_mail_messages` and shown at `/dev/mailbox`
+(404 in production).
+
+## Conventions
+
+- Server code lives in `src/server/**`; UI never imports the DB client (lint-enforced).
+- Every tenant-scoped service begins with `requireAccess`.
+- Pure domain logic in `src/domain/**` has no I/O.
+- Don't add UI for features that don't work. Planned features may be described, never faked.

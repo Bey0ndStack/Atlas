@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based so the user's choice persists (see components/theme-script.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Raw palette from the BeyondStack brand kit (Bey0ndStack/.github assets/brand-tokens.css);
+ * semantic tokens map them per theme. Components only use semantic tokens.
+ */
+:root {
+  --bs-midnight-navy: #0b1020;
+  --bs-deep-slate: #151c2e;
+  --bs-electric-teal: #33d6c5;
+  --bs-signal-blue: #6c8cff;
+  --bs-white: #f8fafc;
+  --bs-muted-slate: #94a3b8;
+  --bs-teal-ink: #0b8f82;
+  --bs-blue-ink: #3f5fe0;
+  --bs-mist: #e2e8f0;
+  --bs-slate-ink: #475569;
+
+  --background: var(--bs-white);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --foreground: var(--bs-midnight-navy);
+  --muted: #eef2f7;
+  --muted-foreground: var(--bs-slate-ink);
+  --border: var(--bs-mist);
+  --ring: var(--bs-blue-ink);
+  --primary: var(--bs-midnight-navy);
+  --primary-foreground: var(--bs-white);
+  --signal: var(--bs-teal-ink);
+  --accent: var(--bs-blue-ink);
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --warning: #93370d;
+  --warning-soft: #fffaeb;
+  --success: #067647;
+  --success-soft: #ecfdf3;
+}
+
+.dark {
+  --background: var(--bs-midnight-navy);
+  --surface: var(--bs-deep-slate);
+  --surface-raised: #1b2438;
+  --foreground: var(--bs-white);
+  --muted: #1b2438;
+  --muted-foreground: var(--bs-muted-slate);
+  --border: #26304a;
+  --ring: var(--bs-signal-blue);
+  --primary: var(--bs-electric-teal);
+  --primary-foreground: var(--bs-midnight-navy);
+  --signal: var(--bs-electric-teal);
+  --accent: var(--bs-signal-blue);
+  --danger: #fda29b;
+  --danger-soft: #3a1518;
+  --warning: #fec84b;
+  --warning-soft: #33260b;
+  --success: #75e0a7;
+  --success-soft: #0d2b1f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-signal: var(--signal);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --font-sans:
+    var(--font-instrument), "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
