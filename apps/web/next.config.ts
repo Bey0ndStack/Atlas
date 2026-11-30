@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   typedRoutes: false,
+  // Migration step 2 (ADR-0012): the browser only talks to the web origin; /api/v1/* is proxied to the
+  // NestJS API so session cookies stay first-party. Unset ATLAS_API_URL to roll back (no proxy).
+  async rewrites() {
+    const api = process.env.ATLAS_API_URL;
+    return api ? [{ source: "/api/v1/:path*", destination: `${api.replace(/\/$/, "")}/api/v1/:path*` }] : [];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

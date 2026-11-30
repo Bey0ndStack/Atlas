@@ -16,3 +16,4 @@ export function createDatabase(connectionString: string, options: Omit<PoolConfi
   const pool = new Pool({ connectionString, max: 10, ...options });
   return { pool, db: drizzle(pool, { schema }) as AtlasDatabase };
 }
+export * from "./identity";

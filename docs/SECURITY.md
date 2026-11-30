@@ -15,6 +15,14 @@ Report vulnerabilities privately to the BeyondStack maintainers; do not open pub
 - Password reset requests never reveal whether an account exists. Registration does reveal duplicates
   (accepted trade-off for usability; mitigated by rate limiting).
 
+## 1a. API authentication (NestJS, ADR-0012)
+
+The API accepts the same `atlas_session` cookie, validated with the same shared query (`@atlas/db`), so a
+session revoked by sign-out, password change or reset is rejected by both apps. Guards run globally in this
+order: CSRF (unsafe methods require an allowed `Origin`) → session (secure by default; `@Public()` opts out)
+→ tenant/permission (`@RequirePermission`, 404 for non-members). The browser reaches the API only through the
+web origin's `/api/v1` proxy, so cookies stay first-party.
+
 ## 2. Authorization (RBAC foundation)
 
 Roles: OWNER, ADMIN, MEMBER, VIEWER. Permission matrix in

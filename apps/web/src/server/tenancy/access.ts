@@ -1,4 +1,5 @@
-import { and, asc, eq } from "drizzle-orm";
+import { findMembershipBySlug } from "@atlas/db";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { memberships, organizations, type MembershipRoleValue } from "@/server/db/schema";
 import { ForbiddenError, NotFoundError } from "@/server/errors";
@@ -25,19 +26,8 @@ export async function requireAccess(
   organizationSlug: string,
   action: Action,
 ): Promise<TenantContext> {
-  const [row] = await db()
-    .select({
-      organizationId: organizations.id,
-      organizationSlug: organizations.slug,
-      organizationName: organizations.name,
-      organizationKind: organizations.kind,
-      planKey: organizations.planKey,
-      role: memberships.role,
-    })
-    .from(memberships)
-    .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
-    .where(and(eq(memberships.userId, actor.userId), eq(organizations.slug, organizationSlug)))
-    .limit(1);
+  // Same membership query as the NestJS tenant guard (ADR-0012).
+  const row = await findMembershipBySlug(db(), actor.userId, organizationSlug);
   if (!row) throw new NotFoundError("Workspace");
   if (!can(row.role, action)) throw new ForbiddenError();
   return { ...row, actor };

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 const BCRYPT_COST = 12;
@@ -24,10 +24,8 @@ export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-/** Tokens are stored only as SHA-256 hashes; a database leak does not yield usable tokens. */
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
-}
+/** Tokens are stored only as SHA-256 hashes; shared with the API via @atlas/db so both hash identically. */
+export { hashToken } from "@atlas/db";
 
 export function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);

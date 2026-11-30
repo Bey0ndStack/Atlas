@@ -20,19 +20,19 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 ## 1. SaaS foundation, authentication, organizations, teams, RBAC
 
-| ID      | Acceptance criterion                                                                                                                      | Verify  | Status           |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------- |
-| AUTH-01 | A user can register, receives a verification email, and can create projects only after verifying.                                         | I, E    | ✅               |
-| AUTH-02 | Login rejects wrong passwords and unknown emails with the identical message; 8 failed attempts per email in 15 min are rate-limited.      | I, U    | ✅               |
-| AUTH-03 | Password reset never reveals account existence; tokens are single-use, expire in 1 h, and reset revokes all sessions.                     | I, E    | ✅               |
-| AUTH-04 | Session tokens are stored only as hashes; expired or revoked sessions are rejected by **both** web and API.                               | I, A    | 🟡 web only      |
-| AUTH-05 | GitHub and Google OAuth sign-in work; linking never attaches to an unverified account.                                                    | X, E    | ❌               |
-| AUTH-06 | A user can list active sessions and revoke any one; the revoked session is rejected on its next request.                                  | I, E    | ❌               |
-| AUTH-07 | Production mail is delivered through a real provider; bounce/failure is logged without secrets.                                           | X, M    | ❌               |
-| ORG-01  | Every user gets a personal workspace; a user can create TEAM workspaces and switch between workspaces.                                    | I, E    | 🟡 personal only |
-| ORG-02  | Non-members receive 404 for every workspace/project URL and API route, by slug or by id.                                                  | I, A, E | 🟡 web only      |
-| RBAC-01 | OWNER/ADMIN/MEMBER/VIEWER permissions are enforced server-side on every web action and API route (matrix test covers every route × role). | U, A    | 🟡 web only      |
-| RBAC-02 | The last OWNER cannot be removed or demoted.                                                                                              | I       | ❌               |
+| ID      | Acceptance criterion                                                                                                                      | Verify  | Status                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------- |
+| AUTH-01 | A user can register, receives a verification email, and can create projects only after verifying.                                         | I, E    | ✅                                                            |
+| AUTH-02 | Login rejects wrong passwords and unknown emails with the identical message; 8 failed attempts per email in 15 min are rate-limited.      | I, U    | ✅                                                            |
+| AUTH-03 | Password reset never reveals account existence; tokens are single-use, expire in 1 h, and reset revokes all sessions.                     | I, E    | ✅                                                            |
+| AUTH-04 | Session tokens are stored only as hashes; expired or revoked sessions are rejected by **both** web and API.                               | I, A    | ✅                                                            |
+| AUTH-05 | GitHub and Google OAuth sign-in work; linking never attaches to an unverified account.                                                    | X, E    | ❌                                                            |
+| AUTH-06 | A user can list active sessions and revoke any one; the revoked session is rejected on its next request.                                  | I, E    | ❌                                                            |
+| AUTH-07 | Production mail is delivered through a real provider; bounce/failure is logged without secrets.                                           | X, M    | ❌                                                            |
+| ORG-01  | Every user gets a personal workspace; a user can create TEAM workspaces and switch between workspaces.                                    | I, E    | 🟡 personal only                                              |
+| ORG-02  | Non-members receive 404 for every workspace/project URL and API route, by slug or by id.                                                  | I, A, E | 🟡 web + current API routes; re-verified per new route        |
+| RBAC-01 | OWNER/ADMIN/MEMBER/VIEWER permissions are enforced server-side on every web action and API route (matrix test covers every route × role). | U, A    | 🟡 shared matrix in web + API; full route × role test pending |
+| RBAC-02 | The last OWNER cannot be removed or demoted.                                                                                              | I       | ❌                                                            |
 
 ## 2. AI Architecture Engineer — real LLM integration, conversational requirements
 
@@ -166,11 +166,11 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 ## 15. Architecture migration (Next.js + NestJS)
 
-| ID     | Acceptance criterion                                                                                            | Verify | Status |
-| ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------ |
-| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | ❌     |
-| MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | ❌     |
-| MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | ❌     |
+| ID     | Acceptance criterion                                                                                            | Verify | Status                   |
+| ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
+| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | 🟡 steps 1–2 ✅; ongoing |
+| MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | ✅                       |
+| MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | ✅                       |
 
 ## 16. Integrated end-to-end journeys (all must pass)
 
@@ -189,4 +189,4 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 ---
 
-**Totals at this revision:** 7 ✅ · 11 🟡 · rest ❌. The source of truth for progress is this file plus CI.
+**Totals at this revision:** 10 ✅ · 11 🟡 · rest ❌. The source of truth for progress is this file plus CI.

@@ -21,16 +21,16 @@ npm run dev
 
 ## Everyday commands
 
-| Command                                  | What it does                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `npm run dev`                            | Dev server on :3000                                                                           |
-| `npm run check`                          | ESLint, `tsc --noEmit`, Prettier check, unit tests                                            |
-| `npm run test:integration`               | Service tests against `DATABASE_URL_TEST` (must contain "test"; it is truncated)              |
-| `npm run test:e2e`                       | Playwright journey against a running dev server; set `CHROME_PATH` to use an installed Chrome |
-| `npm run db:generate -- --name <change>` | Create a SQL migration from schema changes                                                    |
-| `npm run db:migrate`                     | Apply migrations                                                                              |
-| `npm run roadmap`                        | Regenerate `docs/ROADMAP.md` from the backlog data                                            |
-| `npm run github:bootstrap -- --dry-run`  | Validate/preview the GitHub backlog                                                           |
+| Command                                  | What it does                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`                            | Builds shared packages, starts web on :3000 and the NestJS API on :4000 (proxied at `/api/v1`) |
+| `npm run check`                          | ESLint, `tsc --noEmit`, Prettier check, unit tests                                             |
+| `npm run test:integration`               | Service tests against `DATABASE_URL_TEST` (must contain "test"; it is truncated)               |
+| `npm run test:e2e`                       | Playwright journey against a running dev server; set `CHROME_PATH` to use an installed Chrome  |
+| `npm run db:generate -- --name <change>` | Create a SQL migration from schema changes                                                     |
+| `npm run db:migrate`                     | Apply migrations                                                                               |
+| `npm run roadmap`                        | Regenerate `docs/ROADMAP.md` from the backlog data                                             |
+| `npm run github:bootstrap -- --dry-run`  | Validate/preview the GitHub backlog                                                            |
 
 ## Dev mailbox
 

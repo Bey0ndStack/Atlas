@@ -3,9 +3,10 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Actor } from "@/server/tenancy/access";
+import { SESSION_COOKIE } from "@atlas/db";
 import { createSession, deleteSession, getSessionUser, type SessionUser } from "./sessions";
 
-export const SESSION_COOKIE = "atlas_session";
+export { SESSION_COOKIE } from "@atlas/db";
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;

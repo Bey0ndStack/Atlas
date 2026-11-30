@@ -1,6 +1,7 @@
-import { and, eq, gt, lt } from "drizzle-orm";
+import { findSessionUser } from "@atlas/db";
+import { eq, lt } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { sessions, users, type User } from "@/server/db/schema";
+import { sessions, type User } from "@/server/db/schema";
 import { generateToken, hashToken } from "./crypto";
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -20,20 +21,8 @@ export type SessionUser = Pick<User, "id" | "email" | "name" | "emailVerifiedAt"
 
 export async function getSessionUser(token: string): Promise<SessionUser | null> {
   const now = new Date();
-  const [row] = await db()
-    .select({
-      sessionId: sessions.id,
-      lastSeenAt: sessions.lastSeenAt,
-      id: users.id,
-      email: users.email,
-      name: users.name,
-      emailVerifiedAt: users.emailVerifiedAt,
-      status: users.status,
-    })
-    .from(sessions)
-    .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now)))
-    .limit(1);
+  // Shared with the NestJS API (ADR-0012) so both apps accept and reject exactly the same sessions.
+  const row = await findSessionUser(db(), token, now);
   if (!row || row.status !== "ACTIVE") return null;
 
   if (now.getTime() - row.lastSeenAt.getTime() > REFRESH_AFTER_MS) {

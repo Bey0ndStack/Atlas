@@ -1,0 +1,78 @@
+import { randomBytes } from "node:crypto";
+import "reflect-metadata";
+import { Test } from "@nestjs/testing";
+import type { INestApplication } from "@nestjs/common";
+import { createDatabase, hashToken, memberships, organizations, projects, sessions, users } from "@atlas/db";
+import { AppModule } from "../src/app.module";
+import { loadApiEnv } from "../src/config/env";
+
+export const ORIGIN = "http://atlas.test";
+
+export async function createApp(): Promise<{ app: INestApplication; close: () => Promise<void> }> {
+  const env = loadApiEnv({ NODE_ENV: "test", DATABASE_URL: process.env.DATABASE_URL_TEST, APP_URL: ORIGIN });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  app.setGlobalPrefix("api/v1");
+  await app.init();
+  return { app, close: () => app.close() };
+}
+
+export const testDb = () => createDatabase(process.env.DATABASE_URL_TEST!, { max: 2 });
+
+let n = 0;
+
+/**
+ * Creates a user, personal org and a session row exactly as the web app does (same schema, same token
+ * hashing from @atlas/db), returning the raw cookie token a browser would hold.
+ */
+export async function seedUserWithSession(
+  name = `User ${++n}`,
+  opts: { expired?: boolean; suspended?: boolean } = {},
+) {
+  const { db, pool } = testDb();
+  const tag = `${Date.now()}-${++n}`;
+  const [user] = await db
+    .insert(users)
+    .values({
+      email: `u${tag}@example.com`,
+      name,
+      passwordHash: "x",
+      status: opts.suspended ? "SUSPENDED" : "ACTIVE",
+      emailVerifiedAt: new Date(),
+    })
+    .returning();
+  const [org] = await db
+    .insert(organizations)
+    .values({ name: `${name}'s workspace`, slug: `org-${tag}` })
+    .returning();
+  await db.insert(memberships).values({ userId: user!.id, organizationId: org!.id, role: "OWNER" });
+  const token = randomBytes(32).toString("base64url");
+  await db.insert(sessions).values({
+    tokenHash: hashToken(token),
+    userId: user!.id,
+    expiresAt: new Date(Date.now() + (opts.expired ? -1000 : 3_600_000)),
+  });
+  const [project] = await db
+    .insert(projects)
+    .values({ organizationId: org!.id, name: `${name} project`, slug: `p-${tag}`, createdById: user!.id })
+    .returning();
+  await pool.end();
+  return { user: user!, org: org!, project: project!, token, cookie: `atlas_session=${token}` };
+}
+
+export async function addMembership(
+  userId: string,
+  organizationId: string,
+  role: "ADMIN" | "MEMBER" | "VIEWER",
+) {
+  const { db, pool } = testDb();
+  await db.insert(memberships).values({ userId, organizationId, role });
+  await pool.end();
+}
+
+export async function revokeSessions(userId: string) {
+  const { db, pool } = testDb();
+  const { eq } = await import("drizzle-orm");
+  await db.delete(sessions).where(eq(sessions.userId, userId));
+  await pool.end();
+}
