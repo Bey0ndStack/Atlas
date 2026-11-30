@@ -1,6 +1,6 @@
 # ADR-0001: Modular monolith on Next.js + TypeScript
 
-**Status:** Accepted · 2026-11-30
+**Status:** Accepted · 2026-11-30 · Amended by [ADR-0012](0012-nextjs-nestjs-hybrid.md) (NestJS API for new domains)
 
 ## Context
 
