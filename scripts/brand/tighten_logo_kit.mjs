@@ -1,7 +1,8 @@
-// Creates "-tight" copies of the official Atlas logo kit SVGs (public/brand/kit) whose viewBox hugs the
-// artwork, so the logo can be sized precisely in UI chrome. Only the viewBox/width/height attributes change;
-// the artwork is untouched. Usage: CHROME_PATH=/usr/bin/google-chrome node scripts/brand/tighten_logo_kit.mjs
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Creates "-tight" copies of the Atlas logo SVGs whose viewBox hugs the artwork, so the logo can be sized
+// precisely in UI chrome. Only the viewBox/width/height attributes change; the artwork is untouched.
+// Source per file: public/brand/<file> if present (lockups with the Recursive Casual wordmark, made by
+// scripts/brand/casual_wordmark.py), otherwise the official kit in public/brand/kit. Usage: CHROME_PATH=/usr/bin/google-chrome node scripts/brand/tighten_logo_kit.mjs
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const KIT = "public/brand/kit";
@@ -14,7 +15,7 @@ const browser = await chromium.launch(
 );
 const page = await browser.newPage();
 for (const f of files) {
-  const src = readFileSync(`${KIT}/${f}`, "utf8");
+  const src = readFileSync(existsSync(`${OUT}/${f}`) ? `${OUT}/${f}` : `${KIT}/${f}`, "utf8");
   await page.setContent(`<body style="margin:0">${src}</body>`);
   const box = await page.evaluate(() => {
     const svg = document.querySelector("svg");

@@ -37,8 +37,13 @@ everything respects `prefers-reduced-motion`.
   eye with teal pipeline/circuit traces, and an "ATLAS / BY BEYONDSTACK" serif wordmark. Text is already outlined.
   - Kit files, unmodified: `public/brand/kit/` (color-dark, color-light, white, black, stacked and mark-only
     variants; favicons; app icon; OG image). Usage notes from the kit: [`docs/brand/LOGO_KIT_USAGE.html`](brand/LOGO_KIT_USAGE.html).
+  - **Wordmark font:** the "ATLAS" word is set in **Recursive Casual** (Recursive variable font, CASL=1, MONO=0,
+    weight 700, OFL), outlined and fitted to the original wordmark box so "— BY BEYONDSTACK —" keeps its
+    alignment. Generated lockups (and the OG image) live in `public/brand/atlas-logo-*.svg` /
+    `atlas-og-image.svg` via `python3 scripts/brand/casual_wordmark.py`; the eye mark, tagline and fills are
+    unchanged. Kit originals in `public/brand/kit/` stay untouched.
   - UI copies: `public/brand/atlas-*-tight.svg`, identical artwork with a viewBox that hugs it
-    (`node scripts/brand/tighten_logo_kit.mjs`), so sizes in UI chrome are exact.
+    (`node scripts/brand/tighten_logo_kit.mjs`, run after the wordmark script), so sizes in UI chrome are exact.
   - Component: `components/brand/atlas-logo.tsx` — `variant="lockup" | "stacked" | "mark"`, `height`;
     shows color-dark on the dark theme and color-light on the light theme.
   - Placement: sidebar lockup 40px, mobile top bar 28px, landing header 32px, auth pages stacked 112px,

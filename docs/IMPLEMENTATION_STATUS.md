@@ -1,6 +1,6 @@
 # Implementation Status
 
-_Last updated: 2026-11-30 · session 3 (official Atlas logo kit)._ Update this file in every PR that changes behavior.
+_Last updated: 2026-11-30 · session 3 (official Atlas logo kit, casual wordmark)._ Update this file in every PR that changes behavior.
 It is the hand-off document for the next session: read it, then [ROADMAP.md](ROADMAP.md).
 
 ## Repository & GitHub
@@ -63,7 +63,8 @@ TFLint/Checkov, ZIP (M6) · Git integrations (M7) · payments, teams (M8) · mon
 
 Installed the supplied _Atlas Pipeline_ logo kit (ADR-0011): kit files unmodified in `public/brand/kit`,
 tight-viewBox UI copies, `AtlasLogo` lockup/stacked/mark variants (dark/light), favicon + apple-touch +
-Open Graph/Twitter image per the kit's usage notes. Retired the holographic "A" logo and its generator.
+Open Graph/Twitter image per the kit's usage notes. Retired the holographic "A" logo and its generator. Then re-set the "ATLAS" wordmark in Recursive Casual
+(weight 700) across all lockups and the OG image (`scripts/brand/casual_wordmark.py`); kit originals untouched.
 Results: lint ✅, typecheck ✅, format ✅, unit 38/38 ✅, integration 18/18 ✅, E2E 2/2 ✅, `next build` ✅,
 screenshots (1440/390 × dark/light) reviewed.
 

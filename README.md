@@ -68,5 +68,5 @@ Zod · Vitest · Playwright. A modular monolith — see [`docs/ARCHITECTURE.md`]
 
 ---
 
-© BeyondStack. Proprietary — all rights reserved. Fonts: Instrument Sans and JetBrains Mono (SIL OFL 1.1).
+© BeyondStack. Proprietary — all rights reserved. Fonts: Instrument Sans, JetBrains Mono and Recursive (logo wordmark), all SIL OFL 1.1.
 AWS and Terraform are trademarks of their respective owners.
