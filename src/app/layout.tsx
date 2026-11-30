@@ -23,16 +23,25 @@ const jetbrains = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: { default: "Atlas by BeyondStack", template: "%s · Atlas" },
   description:
     "AI-powered cloud architecture engineering platform that transforms requirements into visual, validated cloud architectures and Infrastructure as Code.",
+  // Per docs/brand/LOGO_KIT_USAGE.html (Atlas Pipeline logo kit).
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32x32.png", sizes: "32x32" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
     ],
     apple: "/apple-touch-icon.png",
   },
+  openGraph: {
+    title: "Atlas by BeyondStack",
+    description: "Design smarter. Build confidently.",
+    images: [{ url: "/atlas-og-image.png", width: 1200, height: 630, alt: "Atlas by BeyondStack" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/atlas-og-image.png"] },
 };
 
 export const viewport: Viewport = {

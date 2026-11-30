@@ -1,7 +1,7 @@
 /*
  * Atlas design tokens — monochrome. Single source of truth for color, shape, motion and type.
  * Components use these via the Tailwind theme mapping in globals.css; never hardcode hex in components
- * (the only exception is the logo, see components/brand/atlas-logo.tsx).
+ * (the only exception is the logo, which ships as the official kit SVGs in public/brand).
  *
  * Dark is the default product theme (html.dark). Light is a supported alternative.
  */
@@ -45,14 +45,6 @@
   /* overlays */
   --atlas-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
 
-  /* logo (spec §0) */
-  --atlas-logo-box: #0a0a0a;
-  --atlas-logo-border: #262626;
-  --atlas-holo-1: #a5f3fc;
-  --atlas-holo-2: #c4b5fd;
-  --atlas-holo-3: #f9a8d4;
-  --atlas-holo-4: #fde68a;
-
   /* shape & motion */
   --atlas-radius-sm: 4px;
   --atlas-radius: 6px;
@@ -89,12 +81,6 @@ html:not(.dark) {
   --atlas-warning: #d97706;
   --atlas-brand: #0b8f82;
   --atlas-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --atlas-logo-box: #fafafa;
-  --atlas-logo-border: #e4e4e7;
-  --atlas-holo-1: #0891b2;
-  --atlas-holo-2: #7c3aed;
-  --atlas-holo-3: #db2777;
-  --atlas-holo-4: #d97706;
   --atlas-grid-dot: #e4e4e7;
   --atlas-edge: #d4d4d8;
   color-scheme: light;

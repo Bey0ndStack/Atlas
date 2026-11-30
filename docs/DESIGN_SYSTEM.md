@@ -33,11 +33,18 @@ everything respects `prefers-reduced-motion`.
   selection, and one detail per screen (landing eyebrow dot). Never backgrounds, buttons, cards or gradients.
 - The official BeyondStack logo appears unmodified (`public/brand/beyondstack-logo-primary-*.svg`) in the landing
   footer as the "A product of BeyondStack" credit.
-- **Atlas logo** — black box, holographic Kalam "A", white Kalam "Atlas", "by BeyondStack" in Instrument Sans.
-  Shipped as outlined SVG (no Kalam font loaded by the app): `public/brand/atlas-{logo,mark}-{dark,light}.svg`,
-  `favicon.svg`, PNG icons; React component `components/brand/atlas-logo.tsx`. The holo gradient on the "A" is the
-  only gradient in the product; it shimmers once on load and loops on hover only. Regenerate with
-  `python3 scripts/brand/build_logo.py && node scripts/brand/render_icons.mjs`.
+- **Atlas logo** — the official _Atlas Pipeline_ logo kit ([ADR-0011](adr/0011-atlas-eye-logo-kit.md)): a gold
+  eye with teal pipeline/circuit traces, and an "ATLAS / BY BEYONDSTACK" serif wordmark. Text is already outlined.
+  - Kit files, unmodified: `public/brand/kit/` (color-dark, color-light, white, black, stacked and mark-only
+    variants; favicons; app icon; OG image). Usage notes from the kit: [`docs/brand/LOGO_KIT_USAGE.html`](brand/LOGO_KIT_USAGE.html).
+  - UI copies: `public/brand/atlas-*-tight.svg`, identical artwork with a viewBox that hugs it
+    (`node scripts/brand/tighten_logo_kit.mjs`), so sizes in UI chrome are exact.
+  - Component: `components/brand/atlas-logo.tsx` — `variant="lockup" | "stacked" | "mark"`, `height`;
+    shows color-dark on the dark theme and color-light on the light theme.
+  - Placement: sidebar lockup 40px, mobile top bar 28px, landing header 32px, auth pages stacked 112px,
+    404 mark-only 44px. Favicon/apple-touch/OG tags follow the kit's usage notes.
+  - The logo is the **only** place gold, gradients and multi-color appear. One-color white/black variants
+    exist for print and single-color contexts. No motion on the logo.
 
 ## Typography
 
@@ -76,6 +83,6 @@ strings `#D4D4D8`, comments `#52525B`, attributes `#A1A1AA`, numbers `#F59E0B`).
 ## QA
 
 `node scripts/qa/screenshots.mjs <dir> [light]` captures every implemented screen at 1440px and 390px and
-reports horizontal overflow. Checklist before shipping UI: no hex in components (except logo and the
-`theme-color` meta, which can't read CSS variables), no gradients except the logo "A", color only in status
-dots/demo dot/brand accent, ≤1 primary button per view, mono for identifiers, reduced-motion respected.
+reports horizontal overflow. Checklist before shipping UI: no hex in components (except the
+`theme-color` meta, which can't read CSS variables), no gradients outside the logo, color only in status
+dots/demo dot/brand accent (the logo kit is the sole exception), ≤1 primary button per view, mono for identifiers, reduced-motion respected.

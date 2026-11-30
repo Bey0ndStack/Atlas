@@ -4,3 +4,4 @@ package-lock.json
 prisma/migrations
 coverage
 public
+docs/brand

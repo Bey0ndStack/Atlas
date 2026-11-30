@@ -40,7 +40,7 @@ export default async function WorkspaceLayout({
       <aside className="bg-sidebar border-line hidden w-60 shrink-0 flex-col border-r md:sticky md:top-0 md:flex md:h-dvh">
         <div className="px-4 pt-4 pb-3">
           <Link href={home} aria-label="Atlas home" className="inline-flex">
-            <AtlasLogo size={28} />
+            <AtlasLogo height={40} />
           </Link>
         </div>
         <div className="border-line mx-3 border-y px-1 py-2.5">
@@ -73,7 +73,7 @@ export default async function WorkspaceLayout({
       <header className="bg-sidebar sticky top-0 z-10 md:hidden">
         <div className="border-line flex h-14 items-center justify-between border-b px-4">
           <Link href={home} aria-label="Atlas home" className="inline-flex">
-            <AtlasLogo size={24} />
+            <AtlasLogo height={28} />
           </Link>
           <div className="flex items-center gap-1">
             <TierBadge planKey={plan.key} name={plan.name} />

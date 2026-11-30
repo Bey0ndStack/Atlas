@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-20 sm:pt-14">
         <div className="w-full max-w-[360px]">
           <Link href="/" aria-label="Atlas home" className="mb-10 flex justify-center">
-            <AtlasLogo size={48} />
+            <AtlasLogo variant="stacked" height={112} />
           </Link>
           {children}
         </div>

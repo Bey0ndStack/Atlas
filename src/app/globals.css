@@ -95,14 +95,6 @@
     background: inherit;
     animation: atlas-pulse 2s var(--atlas-ease) infinite;
   }
-
-  /* Logo shimmer: plays once on load, loops on hover only (spec §0). */
-  .atlas-holo-band {
-    animation: atlas-holo 1.2s var(--atlas-ease) 1;
-  }
-  .atlas-logo:hover .atlas-holo-band {
-    animation: atlas-holo 1.6s linear infinite;
-  }
 }
 
 @keyframes atlas-pulse {
@@ -115,16 +107,9 @@
     opacity: 0;
   }
 }
-@keyframes atlas-holo {
-  to {
-    transform: translateX(calc(-1px * var(--atlas-holo-shift)));
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .atlas-dot.live::after,
-  .atlas-holo-band,
-  .atlas-logo:hover .atlas-holo-band {
+  .atlas-dot.live::after {
     animation: none;
   }
   * {

@@ -51,7 +51,7 @@ export default async function LandingPage() {
       <header className="border-line border-b">
         <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-8">
           <Link href="/" aria-label="Atlas home" className="inline-flex">
-            <AtlasLogo size={28} />
+            <AtlasLogo height={32} />
           </Link>
           <nav className="flex items-center gap-1.5">
             <ThemeToggle />

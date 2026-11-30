@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 px-6 text-center">
-      <AtlasLogo size={36} wordmark={false} />
+      <AtlasLogo variant="mark" height={44} />
       <div>
         <p className="text-fg-muted font-mono text-xs">404</p>
         <h1 className="mt-2 text-xl font-semibold tracking-[-0.02em]">We couldn’t find that</h1>
