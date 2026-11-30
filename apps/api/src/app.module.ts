@@ -8,6 +8,8 @@ import { DatabaseModule } from "./database/database.module";
 import { HealthController } from "./health/health.controller";
 import { MeController } from "./me/me.controller";
 import { ProjectsController } from "./projects/projects.controller";
+import { RequirementsController } from "./requirements/requirements.controller";
+import { RequirementsService } from "./requirements/requirements.service";
 import { TenantGuard } from "./tenancy/tenant.guard";
 
 /**
@@ -21,8 +23,9 @@ export class AppModule {
       module: AppModule,
       global: true,
       imports: [DatabaseModule, AiModule],
-      controllers: [HealthController, MeController, ProjectsController],
+      controllers: [HealthController, MeController, ProjectsController, RequirementsController],
       providers: [
+        RequirementsService,
         { provide: API_ENV, useValue: env },
         { provide: APP_GUARD, useClass: CsrfGuard },
         { provide: APP_GUARD, useClass: SessionGuard },

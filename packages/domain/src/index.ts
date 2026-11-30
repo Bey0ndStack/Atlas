@@ -7,3 +7,5 @@ export * from "./ir/validate";
 export * from "./ir/examples";
 export * from "./authz/permissions";
 export * from "./billing/plans";
+export * from "./requirements/fields";
+export * from "./requirements/engine";

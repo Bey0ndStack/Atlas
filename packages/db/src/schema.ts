@@ -210,6 +210,84 @@ export const devMailMessages = pgTable(
   (t) => [index("dev_mail_to_created_idx").on(t.to, t.createdAt)],
 );
 
+/** M2: conversation with the analyst agent, per project (AI-08). */
+export const messageRole = pgEnum("message_role", ["user", "assistant"]);
+
+export const requirementsMessages = pgTable(
+  "requirements_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    role: messageRole("role").notNull(),
+    content: text("content").notNull(),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    /** For assistant messages: provider/model/attempts, applied and skipped changes, questions. */
+    meta: jsonb("meta")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: createdAt(),
+  },
+  (t) => [index("req_messages_project_created_idx").on(t.projectId, t.createdAt)],
+);
+
+/** M2: immutable Requirements IR revisions (IR-02). The latest revision is the current state. */
+export const requirementsRevisions = pgTable(
+  "requirements_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    /** Validated `atlas.requirements/v0` document. */
+    ir: jsonb("ir").$type<Record<string, unknown>>().notNull(),
+    /** What produced it: ai_extraction | user_decision. */
+    source: text("source").notNull(),
+    /** Applied/skipped changes, for the decision log. */
+    changes: jsonb("changes")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("req_revisions_project_revision_uq").on(t.projectId, t.revision)],
+);
+
+/** Audit of every agent run: which provider/model ran, tokens, outcome, fallbacks (AI-04, AI-05). */
+export const aiRuns = pgTable(
+  "ai_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    provider: text("provider"),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    outcome: text("outcome").notNull(),
+    attempts: jsonb("attempts")
+      .$type<unknown[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_runs_org_created_idx").on(t.organizationId, t.createdAt)],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
   sessions: many(sessions),

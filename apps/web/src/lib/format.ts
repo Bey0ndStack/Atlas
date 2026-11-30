@@ -16,8 +16,15 @@ const ACTION_TEXT: Record<string, string> = {
   "project.updated": "updated project",
   "project.archived": "archived project",
   "project.restored": "restored project",
+  "requirements.extracted": "updated requirements with the AI analyst",
+  "requirements.set": "set a requirement",
+  "requirements.approve": "approved a requirement",
+  "requirements.reject": "rejected a requirement",
+  "requirements.clear": "cleared a requirement",
 };
 
-export function describeActivity(action: string): string {
-  return ACTION_TEXT[action] ?? action;
+export function describeActivity(action: string, withProject = false): string {
+  const text = ACTION_TEXT[action] ?? action;
+  // Requirement actions read "… in <project>" where a project name follows (overview), plain elsewhere.
+  return withProject && action.startsWith("requirements.") ? `${text} in` : text;
 }

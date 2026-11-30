@@ -1,7 +1,7 @@
-import { IconMessageCircle } from "@tabler/icons-react";
 import Link from "next/link";
 import { DemoBadge, KeyValueBadge, StatusBadge } from "@/components/ui/badges";
-import { Section } from "@/components/ui/primitives";
+import { Alert, Section } from "@/components/ui/primitives";
+import { RequirementsWorkspace } from "@/components/requirements/requirements-workspace";
 import { LifecycleStepper } from "@/components/workspace/lifecycle-stepper";
 import { PageHeader } from "@/components/workspace/page-header";
 import { describeActivity, timeAgo } from "@/lib/format";
@@ -9,6 +9,7 @@ import { LIFECYCLE } from "@/lib/lifecycle";
 import { actorFrom, requireUser } from "@/server/auth/current";
 import { orNotFound } from "@/server/pages";
 import { getProject, getProjectActivity } from "@/server/projects/service";
+import { getRequirementsProgress } from "@/server/requirements/progress";
 import { can } from "@/server/tenancy/permissions";
 import { ArchiveProjectForm, EditProjectForm } from "../project-forms";
 
@@ -24,7 +25,10 @@ export default async function ProjectWorkspacePage({
   const { org, project: projectSlug } = await params;
   const user = await requireUser();
   const { ctx, project } = await orNotFound(getProject(actorFrom(user), org, projectSlug));
-  const activity = await getProjectActivity(ctx, project.id);
+  const [activity, progress] = await Promise.all([
+    getProjectActivity(ctx, project.id),
+    project.stage === "REQUIREMENTS" ? getRequirementsProgress(ctx, project.id) : Promise.resolve(0),
+  ]);
   const stage = LIFECYCLE.find((s) => s.stage === project.stage)!;
   const archived = Boolean(project.archivedAt);
 
@@ -47,7 +51,22 @@ export default async function ProjectWorkspacePage({
         description={project.description || undefined}
       />
 
-      <LifecycleStepper current={project.stage} progress={0} />
+      <LifecycleStepper current={project.stage} progress={progress} />
+
+      <Section title={`Current stage · ${stage.label}`} description={stage.description}>
+        {process.env.ATLAS_API_URL ? (
+          <RequirementsWorkspace
+            org={ctx.organizationSlug}
+            project={project.slug}
+            canEdit={can(ctx.role, "project:update")}
+          />
+        ) : (
+          <Alert tone="warning" title="Atlas API not connected">
+            The requirements engine runs in the Atlas API service. Set ATLAS_API_URL for the web app to enable
+            it.
+          </Alert>
+        )}
+      </Section>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-10">
@@ -56,26 +75,6 @@ export default async function ProjectWorkspacePage({
               This project is archived and read-only until restored. Its history is preserved.
             </p>
           ) : null}
-
-          <Section title={`Current stage · ${stage.label}`} description={stage.description}>
-            <div className="border-line flex gap-3 rounded-lg border border-dashed px-4 py-4">
-              <IconMessageCircle
-                size={18}
-                stroke={1.5}
-                className="text-fg-muted mt-0.5 shrink-0"
-                aria-hidden
-              />
-              <div className="text-[13px]">
-                <p className="font-medium">The AI Architecture Engineer isn’t available in this build yet.</p>
-                <p className="text-fg-2 mt-1 leading-relaxed">
-                  It ships in <span className="font-mono text-xs">M{stage.milestone}</span>: you’ll describe
-                  this system in plain language, Atlas will extract a structured Requirements IR, mark what is
-                  unknown instead of guessing, and ask only the questions that matter. Nothing is generated
-                  without your approval.
-                </p>
-              </div>
-            </div>
-          </Section>
 
           <Section title="Details">
             <EditProjectForm

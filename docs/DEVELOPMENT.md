@@ -32,6 +32,25 @@ npm run dev
 | `npm run roadmap`                        | Regenerate `docs/ROADMAP.md` from the backlog data                                             |
 | `npm run github:bootstrap -- --dry-run`  | Validate/preview the GitHub backlog                                                            |
 
+## AI providers
+
+Set any of `ANTHROPIC_*`, `OPENAI_*`, `GEMINI_*`, `XAI_*` (key **and** model) in `.env`; see `.env.example`.
+`GET /api/v1/ai/providers` (signed in) shows which providers are usable. With none configured, the requirements
+chat is disabled with a clear message and requirements can still be edited manually.
+
+## E2E tests
+
+The requirements journey uses scripted model responses. Start the API in fixture mode (dev/test only):
+
+```bash
+(cd apps/api && ATLAS_AI_FIXTURES=$PWD/../web/tests/e2e/fixtures/analyst.json \
+  node --env-file-if-exists=../../.env ../../node_modules/@nestjs/cli/bin/nest.js start) &
+npm run dev -w @atlas/web &
+CHROME_PATH=/usr/bin/google-chrome npm run test:e2e
+```
+
+Restart the API before each run: the fixture queue is consumed in order.
+
 ## Dev mailbox
 
 With `MAIL_TRANSPORT=outbox`, all mail is stored in `dev_mail_messages` and shown at `/dev/mailbox`

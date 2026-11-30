@@ -3,14 +3,23 @@ import "reflect-metadata";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { createDatabase, hashToken, memberships, organizations, projects, sessions, users } from "@atlas/db";
+import { loadAiConfig } from "../src/ai/config";
+import { ProviderRegistry } from "../src/ai/registry";
 import { AppModule } from "../src/app.module";
 import { loadApiEnv } from "../src/config/env";
 
 export const ORIGIN = "http://atlas.test";
 
-export async function createApp(): Promise<{ app: INestApplication; close: () => Promise<void> }> {
+export async function createApp(
+  opts: { registry?: ProviderRegistry } = {},
+): Promise<{ app: INestApplication; close: () => Promise<void> }> {
   const env = loadApiEnv({ NODE_ENV: "test", DATABASE_URL: process.env.DATABASE_URL_TEST, APP_URL: ORIGIN });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
+  let builder = Test.createTestingModule({ imports: [AppModule.forRoot(env)] });
+  // Tests never use real provider keys: no providers by default, or an explicit fixture registry.
+  builder = builder
+    .overrideProvider(ProviderRegistry)
+    .useValue(opts.registry ?? new ProviderRegistry(loadAiConfig({}), []));
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.setGlobalPrefix("api/v1");
   await app.init();

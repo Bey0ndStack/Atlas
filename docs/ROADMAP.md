@@ -24,6 +24,7 @@ Legend: ✅ delivered · ⬜ open
 | ✅  | Docker development environment                                    | `type:engineering` `priority:medium` `area:devops`       |
 | ⬜  | Branch protection and commit conventions                          | `type:engineering` `priority:medium` `area:devops`       |
 | ⬜  | Run E2E in CI                                                     | `type:engineering` `priority:medium` `area:devops`       |
+| ✅  | Next.js + NestJS monorepo migration (ADR-0012)                    | `type:engineering` `priority:critical` `area:devops`     |
 
 ## M1 — SaaS Application Shell
 
@@ -62,15 +63,17 @@ Legend: ✅ delivered · ⬜ open
 |     | Issue                                                                       | Labels                                                               |
 | --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | ✅  | Requirements IR v0 schema with provenance and missing-information detection | `type:engineering` `priority:critical` `area:ai` `area:architecture` |
-| ⬜  | Provider-agnostic LLM abstraction                                           | `type:engineering` `priority:critical` `area:ai`                     |
-| ⬜  | Persist conversations and requirements revisions                            | `type:engineering` `priority:high` `area:backend`                    |
-| ⬜  | Structured requirements extraction                                          | `type:feature` `priority:critical` `area:ai`                         |
-| ⬜  | Contextual clarification questions                                          | `type:feature` `priority:high` `area:ai`                             |
-| ⬜  | Requirements chat UI                                                        | `type:feature` `priority:high` `area:frontend` `area:ai`             |
-| ⬜  | Accept / reject / edit inferred requirements                                | `type:feature` `priority:high` `area:frontend`                       |
-| ⬜  | AI usage metering and per-plan limits                                       | `type:engineering` `priority:medium` `area:billing` `area:ai`        |
-| ⬜  | LLM structured-output contract tests                                        | `type:engineering` `priority:high` `area:ai`                         |
+| ✅  | Provider-agnostic LLM abstraction                                           | `type:engineering` `priority:critical` `area:ai`                     |
+| ✅  | Persist conversations and requirements revisions                            | `type:engineering` `priority:high` `area:backend`                    |
+| ✅  | Structured requirements extraction                                          | `type:feature` `priority:critical` `area:ai`                         |
+| ✅  | Contextual clarification questions                                          | `type:feature` `priority:high` `area:ai`                             |
+| ✅  | Requirements chat UI                                                        | `type:feature` `priority:high` `area:frontend` `area:ai`             |
+| ✅  | Accept / reject / edit inferred requirements                                | `type:feature` `priority:high` `area:frontend`                       |
+| ✅  | AI usage metering and per-plan limits                                       | `type:engineering` `priority:medium` `area:billing` `area:ai`        |
+| ✅  | LLM structured-output contract tests                                        | `type:engineering` `priority:high` `area:ai`                         |
 | ⬜  | Prompt-injection hardening for user and retrieved content                   | `type:engineering` `priority:high` `area:security` `area:ai`         |
+| ⬜  | Live provider smoke tests for Claude, OpenAI, Gemini and Grok               | `type:engineering` `priority:high` `area:ai`                         |
+| ⬜  | Stream AI responses to the UI                                               | `type:feature` `priority:medium` `area:ai` `area:frontend`           |
 
 ## M3 — AI Architecture Engineer
 
@@ -88,6 +91,7 @@ Legend: ✅ delivered · ⬜ open
 | ⬜  | Alternative generation and comparison                                    | `type:feature` `priority:high` `area:ai`                          |
 | ⬜  | Explainable scoring                                                      | `type:feature` `priority:high` `area:architecture`                |
 | ⬜  | Approval workflow and decision provenance                                | `type:feature` `priority:critical` `area:frontend` `area:backend` |
+| ⬜  | Architect panel and reviewer agents for alternatives                     | `type:feature` `priority:critical` `area:ai` `area:architecture`  |
 
 ## M4 — Visual Architecture Designer
 
@@ -121,6 +125,7 @@ Legend: ✅ delivered · ⬜ open
 | ⬜  | Findings UI                                   | `type:feature` `priority:high` `area:frontend`             |
 | ⬜  | RAG ingestion pipeline with versioned sources | `type:engineering` `priority:high` `area:ai`               |
 | ⬜  | Retrieval evaluation                          | `type:engineering` `priority:medium` `area:ai`             |
+| ⬜  | Private organization knowledge bases          | `type:feature` `priority:medium` `area:ai` `area:security` |
 
 ## M6 — Terraform Generation Engine
 
@@ -136,6 +141,8 @@ Legend: ✅ delivered · ⬜ open
 | ⬜  | fmt / init / validate / TFLint / Checkov integration | `type:feature` `priority:high` `area:terraform`                         |
 | ⬜  | Code viewer (Monaco) and generated README            | `type:feature` `priority:medium` `area:frontend`                        |
 | ⬜  | ZIP export                                           | `type:feature` `priority:high` `area:terraform`                         |
+| ⬜  | Cost estimation with the AWS Price List API          | `type:feature` `priority:high` `area:architecture` `area:billing`       |
+| ⬜  | Isolated terraform plan with temporary credentials   | `type:feature` `priority:high` `area:terraform` `area:security`         |
 
 ## M7 — Git Integrations & Developer Workflow
 
@@ -157,12 +164,13 @@ Legend: ✅ delivered · ⬜ open
 - **Dependencies:** M1 entitlements foundation; market validation before a payment provider is chosen.
 - **Acceptance:** Plans change limits without code changes; teams can invite members with roles.
 
-|     | Issue                                            | Labels                                                          |
-| --- | ------------------------------------------------ | --------------------------------------------------------------- |
-| ⬜  | Team workspaces, invitations and role management | `type:feature` `priority:high` `area:backend` `area:frontend`   |
-| ⬜  | Payment provider abstraction                     | `type:engineering` `priority:medium` `area:billing`             |
-| ⬜  | Pricing page and billing dashboard               | `type:feature` `priority:medium` `area:billing` `area:frontend` |
-| ⬜  | Usage analytics                                  | `type:feature` `priority:low` `area:billing`                    |
+|     | Issue                                              | Labels                                                          |
+| --- | -------------------------------------------------- | --------------------------------------------------------------- |
+| ⬜  | Team workspaces, invitations and role management   | `type:feature` `priority:high` `area:backend` `area:frontend`   |
+| ⬜  | Payment provider abstraction                       | `type:engineering` `priority:medium` `area:billing`             |
+| ⬜  | Pricing page and billing dashboard                 | `type:feature` `priority:medium` `area:billing` `area:frontend` |
+| ⬜  | Usage analytics                                    | `type:feature` `priority:low` `area:billing`                    |
+| ⬜  | Payment provider checkout and webhooks (test mode) | `type:feature` `priority:high` `area:billing`                   |
 
 ## M9 — Beta, Reliability & Enterprise Preparation
 
@@ -171,10 +179,11 @@ Legend: ✅ delivered · ⬜ open
 - **Dependencies:** M1–M6.
 - **Acceptance:** A controlled beta can run with monitoring, documented recovery and a release process.
 
-|     | Issue                                              | Labels                                                 |
-| --- | -------------------------------------------------- | ------------------------------------------------------ |
-| ⬜  | Monitoring, structured logging and error reporting | `type:engineering` `priority:high` `area:devops`       |
-| ⬜  | Backup and recovery documentation and drill        | `type:documentation` `priority:high` `area:devops`     |
-| ⬜  | Security review and multi-tenant isolation testing | `type:engineering` `priority:critical` `area:security` |
-| ⬜  | Onboarding flow and product analytics              | `type:feature` `priority:medium` `area:frontend`       |
-| ⬜  | Deployment guide and release process               | `type:documentation` `priority:high` `area:devops`     |
+|     | Issue                                                                     | Labels                                                 |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ⬜  | Monitoring, structured logging and error reporting                        | `type:engineering` `priority:high` `area:devops`       |
+| ⬜  | Backup and recovery documentation and drill                               | `type:documentation` `priority:high` `area:devops`     |
+| ⬜  | Security review and multi-tenant isolation testing                        | `type:engineering` `priority:critical` `area:security` |
+| ⬜  | Onboarding flow and product analytics                                     | `type:feature` `priority:medium` `area:frontend`       |
+| ⬜  | Deployment guide and release process                                      | `type:documentation` `priority:high` `area:devops`     |
+| ⬜  | Move remaining domain writes behind the API where it simplifies ownership | `type:engineering` `priority:low` `area:backend`       |

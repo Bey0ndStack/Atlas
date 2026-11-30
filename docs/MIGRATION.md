@@ -3,12 +3,12 @@
 Each step: what moves, how we prove nothing broke, and how to roll back. Rollback never requires a data
 migration unless a step says so explicitly.
 
-| Step | Change                                                                                                                  | Regression proof                                                                                                              | Rollback                                                                                                                       | Status  |
-| ---- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| 1    | Monorepo: app → `apps/web`; schema + migrations → `packages/db`; IR → `packages/domain`. No behavior or DB change.      | Full unit, integration and E2E suites green before and after; migrations directory hash unchanged; `drizzle-kit check` clean. | `git revert` the step commit. No data impact.                                                                                  | planned |
-| 2    | Add `apps/api` (NestJS) with health, session guard and tenant guard using shared queries; Next.js rewrites `/api/v1/*`. | API tests: web-created session accepted, revoked session rejected, non-member 404, role matrix; web suites unchanged.         | Remove the rewrite (`ATLAS_API_URL` unset → web serves no `/api/v1`), stop the API. No data impact.                            | planned |
-| 3    | AI provider layer + multi-agent orchestrator in API.                                                                    | Adapter contract tests (mocked HTTP), schema-failure tests, fixture-based orchestrator tests.                                 | Feature flag `ATLAS_AI_ENABLED=false`.                                                                                         | planned |
-| 4    | Requirements engine (M2): new tables (additive migration), endpoints, web UI.                                           | Integration + E2E with fixture provider; existing suites unchanged.                                                           | Flag off hides UI; additive tables can stay (no reads elsewhere) or be dropped by a down migration in `packages/db/rollback/`. | planned |
+| Step | Change                                                                                                                  | Regression proof                                                                                                              | Rollback                                                                                                                       | Status                       |
+| ---- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| 1    | Monorepo: app → `apps/web`; schema + migrations → `packages/db`; IR → `packages/domain`. No behavior or DB change.      | Full unit, integration and E2E suites green before and after; migrations directory hash unchanged; `drizzle-kit check` clean. | `git revert` the step commit. No data impact.                                                                                  | ✅ done — see evidence below |
+| 2    | Add `apps/api` (NestJS) with health, session guard and tenant guard using shared queries; Next.js rewrites `/api/v1/*`. | API tests: web-created session accepted, revoked session rejected, non-member 404, role matrix; web suites unchanged.         | Remove the rewrite (`ATLAS_API_URL` unset → web serves no `/api/v1`), stop the API. No data impact.                            | ✅ done — see evidence below |
+| 3    | AI provider layer + multi-agent orchestrator in API.                                                                    | Adapter contract tests (mocked HTTP), schema-failure tests, fixture-based orchestrator tests.                                 | Feature flag `ATLAS_AI_ENABLED=false`.                                                                                         | ✅ done — see evidence below |
+| 4    | Requirements engine (M2): new tables (additive migration), endpoints, web UI.                                           | Integration + E2E with fixture provider; existing suites unchanged.                                                           | Flag off hides UI; additive tables can stay (no reads elsewhere) or be dropped by a down migration in `packages/db/rollback/`. | ✅ done — see evidence below |
 
 ## Step 1 evidence (2026-11-30)
 
@@ -39,3 +39,23 @@ migration unless a step says so explicitly.
 - Bug found by the new tests and fixed: cookie names with a leading space (`" =x"`) parsed as an empty name.
 - Note: Nest runs guards only on existing routes, so the HTTP-level CSRF test lands with the first write route
   (step 4); the guard itself is unit-tested now.
+
+## Step 4 evidence (2026-11-30) — requirements engine (M2)
+
+- Additive migration `0001_requirements_engine` (tables `requirements_messages`, `requirements_revisions`,
+  `ai_runs`, enum `message_role`); no existing table touched. Rollback SQL:
+  `packages/db/rollback/0001_requirements_engine.down.sql`.
+- Rollback rehearsed on a scratch database: up → down leaves the 10 original tables and 1 migration record;
+  re-up restores all 13 tables.
+- Domain engine (`@atlas/domain/requirements`): deterministic application of AI updates — `user_stated` requires
+  a verbatim quote found in the user's messages, otherwise downgraded to `inferred` (needs rationale) or
+  skipped; user decisions are never overwritten; every change re-validated against the IR schema;
+  ≤3 clarification questions with deterministic fallbacks. 12 unit tests.
+- API: `GET/POST …/requirements`, `…/messages`, `…/decisions`, `…/revisions[/:n]`. 11 integration tests
+  (PRD extraction, injection boundary, invalid output never persisted, 503 without providers, decisions and
+  immutable history, cross-tenant 404, viewer 403, HTTP CSRF, 402 plan limit before any model call).
+- Web: requirements workspace on the project page (chat + live IR with provenance, approve/reject/edit;
+  usable without AI). Stepper shows real progress. E2E-02 (fixture mode) passes with the full journey.
+- Regression: all previous unit/integration/E2E suites unchanged and green; production builds of web + API.
+- Rollback without data loss: `ATLAS_AI_ENABLED=false` (chat disabled, manual editing still works) or unset
+  `ATLAS_API_URL` (web shows "Atlas API not connected"); tables may remain.

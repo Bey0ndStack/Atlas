@@ -36,28 +36,28 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 ## 2. AI Architecture Engineer — real LLM integration, conversational requirements
 
-| ID    | Acceptance criterion                                                                                                                                                                                                              | Verify | Status                                                              |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------- |
-| AI-01 | Provider adapters for **Anthropic Claude, OpenAI, Google Gemini and xAI Grok** make real API calls when their key is configured; a missing key disables that provider with a visible "not configured" state, never a crash.       | U, X   | 🟡 4 adapters + contract tests; live smoke tests need keys          |
-| AI-02 | Every model output consumed by the system is validated against a schema; invalid output is retried at most twice with the validation error, then fails safely and is never persisted (test scenario 12).                          | U, I   | ✅                                                                  |
-| AI-03 | All model calls are server-side; no key or provider response containing secrets reaches the browser bundle or logs.                                                                                                               | U, M   | 🟡 server-only + status without keys; log audit pending             |
-| AI-04 | Token usage and cost per call are metered to `usage_events` per organization and checked against plan limits **before** the call.                                                                                                 | I      | 🟡 metering + monthly limit service; enforced from M2 calls         |
-| AI-05 | Multi-agent orchestration: an analyst agent extracts requirements; ≥2 architect agents on different providers propose independently; a reviewer agent critiques; disagreements are surfaced to the user, never silently resolved. | I      | 🟡 analyst/architect panel/reviewer runner; domain prompts in M2–M3 |
-| AI-06 | Given the PRD e-commerce prompt, extraction marks user facts `specified`, guesses `inferred` with rationale, and leaves region and data classification `unknown` (test scenario 2–3, recorded fixture + live smoke test).         | I, X   | ❌                                                                  |
-| AI-07 | Clarification: at most 3 questions per turn, only for critical unknowns, ranked; answers update the IR as `specified`.                                                                                                            | I, E   | ❌                                                                  |
-| AI-08 | Conversation history persists per project; reloading the page restores the conversation and the current requirements revision.                                                                                                    | I, E   | ❌                                                                  |
-| AI-09 | Prompt-injection tests (in user text and retrieved documents) cannot change tool use, approvals, or system instructions.                                                                                                          | I      | ❌                                                                  |
-| AI-10 | Responses stream to the UI; a provider timeout or outage falls back to another configured provider or shows a retryable error.                                                                                                    | I, E   | 🟡 provider fallback ✅; streaming pending                          |
+| ID    | Acceptance criterion                                                                                                                                                                                                              | Verify | Status                                                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------- |
+| AI-01 | Provider adapters for **Anthropic Claude, OpenAI, Google Gemini and xAI Grok** make real API calls when their key is configured; a missing key disables that provider with a visible "not configured" state, never a crash.       | U, X   | 🟡 4 adapters + contract tests; live smoke tests need keys            |
+| AI-02 | Every model output consumed by the system is validated against a schema; invalid output is retried at most twice with the validation error, then fails safely and is never persisted (test scenario 12).                          | U, I   | ✅                                                                    |
+| AI-03 | All model calls are server-side; no key or provider response containing secrets reaches the browser bundle or logs.                                                                                                               | U, M   | 🟡 server-only + status without keys; log audit pending               |
+| AI-04 | Token usage and cost per call are metered to `usage_events` per organization and checked against plan limits **before** the call.                                                                                                 | I      | ✅ metered per provider; monthly limit enforced before the call (402) |
+| AI-05 | Multi-agent orchestration: an analyst agent extracts requirements; ≥2 architect agents on different providers propose independently; a reviewer agent critiques; disagreements are surfaced to the user, never silently resolved. | I      | 🟡 analyst/architect panel/reviewer runner; domain prompts in M2–M3   |
+| AI-06 | Given the PRD e-commerce prompt, extraction marks user facts `specified`, guesses `inferred` with rationale, and leaves region and data classification `unknown` (test scenario 2–3, recorded fixture + live smoke test).         | I, X   | 🟡 fixture ✅ (I + E); live smoke test needs provider keys            |
+| AI-07 | Clarification: at most 3 questions per turn, only for critical unknowns, ranked; answers update the IR as `specified`.                                                                                                            | I, E   | ✅                                                                    |
+| AI-08 | Conversation history persists per project; reloading the page restores the conversation and the current requirements revision.                                                                                                    | I, E   | ✅                                                                    |
+| AI-09 | Prompt-injection tests (in user text and retrieved documents) cannot change tool use, approvals, or system instructions.                                                                                                          | I      | 🟡 user-text boundary + quote verification ✅; RAG documents pending  |
+| AI-10 | Responses stream to the UI; a provider timeout or outage falls back to another configured provider or shows a retryable error.                                                                                                    | I, E   | 🟡 provider fallback ✅; streaming pending                            |
 
 ## 3. Requirements IR and Architecture IR — provenance and decisions
 
-| ID    | Acceptance criterion                                                                                                                                                              | Verify | Status |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
-| IR-01 | Requirements IR and Architecture IR schemas enforce provenance invariants (unknown has no value; inferred has rationale; approved/rejected record who/when; AI cannot "specify"). | U      | ✅     |
-| IR-02 | Every accepted change creates a new immutable requirements revision / architecture version; previous ones remain readable.                                                        | I      | ❌     |
-| IR-03 | Rejecting a recommendation keeps all prior decisions intact (test scenarios 4–5).                                                                                                 | I, E   | ❌     |
-| IR-04 | A decision log shows every approval/rejection with user, time, version, and rationale.                                                                                            | I, E   | ❌     |
-| IR-05 | The user can go back to any earlier revision, branch a new version from it, and nothing is overwritten.                                                                           | I, E   | ❌     |
+| ID    | Acceptance criterion                                                                                                                                                              | Verify | Status                                                                     |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| IR-01 | Requirements IR and Architecture IR schemas enforce provenance invariants (unknown has no value; inferred has rationale; approved/rejected record who/when; AI cannot "specify"). | U      | ✅                                                                         |
+| IR-02 | Every accepted change creates a new immutable requirements revision / architecture version; previous ones remain readable.                                                        | I      | 🟡 requirements revisions ✅; architecture versions in M3                  |
+| IR-03 | Rejecting a recommendation keeps all prior decisions intact (test scenarios 4–5).                                                                                                 | I, E   | 🟡 requirements ✅ (AI cannot override user decisions); alternatives in M3 |
+| IR-04 | A decision log shows every approval/rejection with user, time, version, and rationale.                                                                                            | I, E   | 🟡 every revision records source + changes; decision log UI pending        |
+| IR-05 | The user can go back to any earlier revision, branch a new version from it, and nothing is overwritten.                                                                           | I, E   | 🟡 every revision readable via API; branch-from-revision UI pending        |
 
 ## 4. Architecture alternatives and approval workflow
 
@@ -144,13 +144,13 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 ## 13. Usage tracking, subscriptions, billing
 
-| ID      | Acceptance criterion                                                                                                                     | Verify | Status                  |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------- |
-| BILL-01 | Plans/entitlements are configuration; code checks entitlements by key.                                                                   | U      | ✅                      |
-| BILL-02 | Usage (projects, AI tokens/cost, runner minutes, seats) is metered per organization and visible to admins.                               | I, E   | 🟡 projects only        |
-| BILL-03 | Checkout, upgrade, downgrade, cancel work in the payment provider's test mode; webhooks are verified and idempotent and update the plan. | X, I   | ❌                      |
-| BILL-04 | Exceeding a limit blocks the action with a clear message and an upgrade path; nothing fails silently.                                    | I, E   | 🟡 active projects only |
-| BILL-05 | Invoices/billing history are visible to OWNER/ADMIN only.                                                                                | A, E   | ❌                      |
+| ID      | Acceptance criterion                                                                                                                     | Verify | Status                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------ |
+| BILL-01 | Plans/entitlements are configuration; code checks entitlements by key.                                                                   | U      | ✅                                         |
+| BILL-02 | Usage (projects, AI tokens/cost, runner minutes, seats) is metered per organization and visible to admins.                               | I, E   | 🟡 projects + AI calls/tokens per provider |
+| BILL-03 | Checkout, upgrade, downgrade, cancel work in the payment provider's test mode; webhooks are verified and idempotent and update the plan. | X, I   | ❌                                         |
+| BILL-04 | Exceeding a limit blocks the action with a clear message and an upgrade path; nothing fails silently.                                    | I, E   | 🟡 active projects + AI monthly allowance  |
+| BILL-05 | Invoices/billing history are visible to OWNER/ADMIN only.                                                                                | A, E   | ❌                                         |
 
 ## 14. Production security, observability, backups, reliability
 
@@ -168,25 +168,25 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 | ID     | Acceptance criterion                                                                                            | Verify | Status                   |
 | ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
-| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | 🟡 steps 1–2 ✅; ongoing |
+| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | 🟡 steps 1–4 ✅; ongoing |
 | MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | ✅                       |
 | MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | ✅                       |
 
 ## 16. Integrated end-to-end journeys (all must pass)
 
-| ID     | Journey                                                                                           | Verify                       | Status       |
-| ------ | ------------------------------------------------------------------------------------------------- | ---------------------------- | ------------ |
-| E2E-01 | Register → verify → create team → invite member → member accepts with role.                       | E                            | ❌           |
-| E2E-02 | Describe the e-commerce system → answer clarification questions → approve requirements.           | E (fixture) + X (live smoke) | ❌           |
-| E2E-03 | Generate alternatives → compare cost/scores → reject one → select one → edit on canvas → approve. | E                            | ❌           |
-| E2E-04 | Validation finds a public database → user fixes it on the canvas → finding clears.                | E                            | ❌           |
-| E2E-05 | Generate Terraform → runner passes fmt/validate/TFLint/Checkov → download ZIP.                    | E                            | ❌           |
-| E2E-06 | Open a GitHub pull request with the generated code and summary.                                   | X                            | ❌           |
-| E2E-07 | Run plan with temporary credentials → destructive changes highlighted.                            | X                            | ❌           |
-| E2E-08 | Exceed a plan limit → upgrade in payment test mode → limit lifts.                                 | E + X                        | ❌           |
-| E2E-09 | Cross-tenant: a user of org B cannot reach any page, API route or file of org A.                  | E, A                         | 🟡 web pages |
-| E2E-10 | Existing journeys: register/verify/project CRUD/reset password.                                   | E                            | ✅           |
+| ID     | Journey                                                                                           | Verify                       | Status                                         |
+| ------ | ------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------- |
+| E2E-01 | Register → verify → create team → invite member → member accepts with role.                       | E                            | ❌                                             |
+| E2E-02 | Describe the e-commerce system → answer clarification questions → approve requirements.           | E (fixture) + X (live smoke) | 🟡 fixture journey ✅; live smoke pending keys |
+| E2E-03 | Generate alternatives → compare cost/scores → reject one → select one → edit on canvas → approve. | E                            | ❌                                             |
+| E2E-04 | Validation finds a public database → user fixes it on the canvas → finding clears.                | E                            | ❌                                             |
+| E2E-05 | Generate Terraform → runner passes fmt/validate/TFLint/Checkov → download ZIP.                    | E                            | ❌                                             |
+| E2E-06 | Open a GitHub pull request with the generated code and summary.                                   | X                            | ❌                                             |
+| E2E-07 | Run plan with temporary credentials → destructive changes highlighted.                            | X                            | ❌                                             |
+| E2E-08 | Exceed a plan limit → upgrade in payment test mode → limit lifts.                                 | E + X                        | ❌                                             |
+| E2E-09 | Cross-tenant: a user of org B cannot reach any page, API route or file of org A.                  | E, A                         | 🟡 web pages                                   |
+| E2E-10 | Existing journeys: register/verify/project CRUD/reset password.                                   | E                            | ✅                                             |
 
 ---
 
-**Totals at this revision:** 10 ✅ · 11 🟡 · rest ❌. The source of truth for progress is this file plus CI.
+**Totals at this revision:** 15 ✅ · 21 🟡 · rest ❌ (session 4).

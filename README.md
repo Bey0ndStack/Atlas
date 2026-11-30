@@ -11,22 +11,25 @@ Atlas is an AI-powered cloud architecture engineering platform. Engineers descri
 build; Atlas asks the questions that matter, proposes AWS architectures with explained trade-offs, and —
 once the user approves — turns the approved architecture into validated Terraform.
 
-> **Status: early foundation (v0.1).** Accounts, workspaces, projects, and the Requirements/Architecture IR
-> schemas with a deterministic validator are implemented. The AI Architecture Engineer, visual designer and
-> Terraform generator are **not implemented yet**. See [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
+> **Status: building toward V1.** Accounts, workspaces, projects, the NestJS API, multi-provider AI (Claude,
+> OpenAI, Gemini, Grok) and the AI requirements engine work today. Alternatives, the visual designer, validation
+> rules, Terraform, Git, billing and teams are in progress. Definition of done: [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md);
+> current state: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
 ## What works today
 
-| Area                                                                           | Status                                                |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| Registration, login, logout, server-side sessions                              | ✅ implemented                                        |
-| Email verification, password reset, change password                            | ✅ implemented (dev "outbox" mail transport only)     |
-| Personal workspace (organization), RBAC foundation, tenant isolation           | ✅ implemented, integration-tested                    |
-| Projects: create, list, edit, archive/restore, history                         | ✅ implemented                                        |
-| Dashboard and settings, dark/light themes                                      | ✅ implemented                                        |
-| Plan definitions + active-project entitlement                                  | ✅ implemented (no payments)                          |
-| Requirements IR v0, Architecture IR v0, resource catalog, structural validator | ✅ implemented as a library (not yet wired to UI)     |
-| AI requirements chat, alternatives, canvas, Terraform, Git                     | ⏳ planned — see [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Area                                                                                                   | Status                                                                |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Registration, login, logout, server-side sessions                                                      | ✅ implemented                                                        |
+| Email verification, password reset, change password                                                    | ✅ implemented (dev "outbox" mail transport only)                     |
+| Personal workspace (organization), RBAC foundation, tenant isolation                                   | ✅ implemented, integration-tested                                    |
+| Projects: create, list, edit, archive/restore, history                                                 | ✅ implemented                                                        |
+| Dashboard and settings, dark/light themes                                                              | ✅ implemented                                                        |
+| Plan definitions + active-project entitlement                                                          | ✅ implemented (no payments)                                          |
+| Requirements IR v0, Architecture IR v0, resource catalog, structural validator                         | ✅ implemented as a library (not yet wired to UI)                     |
+| NestJS API sharing sessions and tenant rules with the web app                                          | ✅ implemented                                                        |
+| AI requirements analyst: conversation, structured extraction with provenance, clarification, revisions | ✅ implemented (needs a provider key + model)                         |
+| Alternatives, visual designer, validation rules, RAG, Terraform, plan, cost, Git, billing, teams       | ⏳ in progress — see [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md) |
 
 ## Quick start
 
@@ -37,7 +40,7 @@ cp .env.example .env            # then set AUTH_SECRET: openssl rand -base64 48
 npm ci
 npm run db:migrate              # applies ./drizzle SQL migrations
 npm run db:seed                 # optional demo workspace: demo@atlas.local
-npm run dev                     # http://localhost:3000
+npm run dev                     # web http://localhost:3000 + API :4000 (proxied at /api/v1)
 ```
 
 Or with Docker: `docker compose up` (Postgres + app with migrations and demo seed).

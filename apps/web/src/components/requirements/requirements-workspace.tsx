@@ -1,0 +1,456 @@
+"use client";
+
+import { IconArrowUp, IconCheck, IconLoader2, IconPencil, IconSparkles, IconX } from "@tabler/icons-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { REQUIREMENT_FIELDS, type RequirementField } from "@atlas/domain";
+import { StatusDot, type Status } from "@/components/ui/badges";
+import { Button } from "@/components/ui/button";
+import { Alert, Input, Textarea } from "@/components/ui/primitives";
+import { cn } from "@/lib/cn";
+import { ApiError, formatValue, requirementsApi, tracked, type RequirementsState } from "./api";
+
+const STATE: Record<string, { status: Status; label: string }> = {
+  specified: { status: "success", label: "you said" },
+  approved: { status: "success", label: "approved" },
+  inferred: { status: "warning", label: "inferred · review" },
+  proposed: { status: "warning", label: "proposed" },
+  rejected: { status: "danger", label: "rejected" },
+  unknown: { status: "idle", label: "unknown" },
+};
+
+const SECTIONS: { id: RequirementField["section"]; label: string }[] = [
+  { id: "workload", label: "Workload" },
+  { id: "cloud", label: "Cloud" },
+  { id: "traffic", label: "Traffic" },
+  { id: "availability", label: "Availability" },
+  { id: "data", label: "Data" },
+  { id: "security", label: "Security" },
+  { id: "budget", label: "Budget" },
+  { id: "preferences", label: "Preferences" },
+];
+
+/** Parses an edited value from text according to the field kind. Returns undefined when invalid. */
+function parseInput(field: RequirementField, raw: string): unknown {
+  const t = raw.trim();
+  if (!t) return undefined;
+  switch (field.kind) {
+    case "integer":
+      return /^\d+$/.test(t.replace(/[,_\s]/g, "")) ? Number(t.replace(/[,_\s]/g, "")) : undefined;
+    case "number":
+      return Number.isFinite(Number(t.replace(/[,_\s]/g, ""))) ? Number(t.replace(/[,_\s]/g, "")) : undefined;
+    case "region_list":
+    case "text_list":
+    case "enum_list":
+      return t
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    default:
+      return t;
+  }
+}
+
+export function RequirementsWorkspace({
+  org,
+  project,
+  canEdit,
+}: {
+  org: string;
+  project: string;
+  canEdit: boolean;
+}) {
+  const api = useRef(requirementsApi(org, project)).current;
+  const [state, setState] = useState<RequirementsState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setState(await api.state());
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "Could not load requirements.");
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
+  }, [state?.messages.length, sending]);
+
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
+    const content = draft.trim();
+    if (!content || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await api.send(content);
+      setDraft("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+    } finally {
+      await load(); // the user message is saved even when the AI fails
+      setSending(false);
+    }
+  }
+
+  function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+  }
+
+  async function decide(d: Parameters<typeof api.decide>[0]) {
+    setPending(d.path);
+    setError(null);
+    try {
+      await api.decide(d);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not save that change.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  if (loadError) {
+    return (
+      <Alert
+        tone="danger"
+        title="Requirements are unavailable"
+        action={
+          <Button size="sm" onClick={() => void load()}>
+            Retry
+          </Button>
+        }
+      >
+        {loadError}
+      </Alert>
+    );
+  }
+  if (!state) {
+    return (
+      <div
+        className="border-line text-fg-muted flex h-40 items-center justify-center gap-2 rounded-lg border text-[13px]"
+        aria-busy="true"
+      >
+        <IconLoader2 size={16} className="animate-spin" aria-hidden /> Loading requirements…
+      </div>
+    );
+  }
+
+  const editable = canEdit && !state.project.archived;
+  const confirmed = 8 - state.missing.length;
+
+  return (
+    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      {/* Conversation */}
+      <section
+        aria-label="Conversation with the requirements analyst"
+        className="border-line flex min-h-[28rem] flex-col self-start rounded-lg border xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)]"
+      >
+        <header className="border-line flex items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex items-center gap-2 text-[13px] font-medium">
+            <IconSparkles size={16} stroke={1.5} className="text-fg-muted" aria-hidden />
+            Requirements analyst
+          </div>
+          <span className="text-fg-muted font-mono text-[11px]">rev {state.revision}</span>
+        </header>
+
+        <div
+          ref={threadRef}
+          className="max-h-[32rem] min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 xl:max-h-none"
+        >
+          {state.messages.length === 0 ? (
+            <div className="text-fg-2 py-6 text-[13px] leading-relaxed">
+              <p className="text-fg font-medium">Describe what you want to build.</p>
+              <p className="mt-1">
+                For example: “An e-commerce app on AWS for about 50,000 users. It should be highly available,
+                cost-conscious, and use containers.” Atlas extracts structured requirements, marks what it
+                doesn’t know, and asks only the questions that matter.
+              </p>
+            </div>
+          ) : (
+            state.messages.map((m) => (
+              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                <div
+                  className={cn(
+                    "max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
+                    m.role === "user" ? "bg-elevated text-fg" : "border-line text-fg-2 border",
+                  )}
+                >
+                  {m.content}
+                  {m.role === "assistant" && typeof m.meta.provider === "string" ? (
+                    <p className="text-fg-muted mt-1.5 font-mono text-[11px]">
+                      {String(m.meta.provider)} · {String(m.meta.model)} · rev {String(m.meta.revision)}
+                      {Array.isArray(m.meta.applied)
+                        ? ` · ${(m.meta.applied as unknown[]).length} updated`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ))
+          )}
+          {sending ? (
+            <p className="text-fg-muted flex items-center gap-2 text-[13px]" role="status">
+              <IconLoader2 size={14} className="animate-spin" aria-hidden /> Analyzing…
+            </p>
+          ) : null}
+        </div>
+
+        {state.openQuestions.length ? (
+          <div className="border-line border-t px-4 py-3">
+            <p className="text-fg-muted text-xs font-medium">Atlas needs to know</p>
+            <ol className="mt-1.5 space-y-1">
+              {state.openQuestions.map((q) => (
+                <li key={q.id} className="text-fg-2 flex gap-2 text-[13px]">
+                  <span className="text-fg-muted font-mono text-xs">{q.field}</span>
+                  <span>{q.question}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
+        <div className="border-line border-t p-3">
+          {error ? (
+            <Alert tone="danger" className="mb-3">
+              {error}
+            </Alert>
+          ) : null}
+          {!state.ai.analystAvailable ? (
+            <Alert tone="warning" title="AI analyst not configured" className="mb-3">
+              No AI provider is configured on the server. You can still fill in requirements manually on the
+              right.
+            </Alert>
+          ) : null}
+          {editable ? (
+            <form onSubmit={send} className="flex items-end gap-2">
+              <Textarea
+                aria-label="Message"
+                placeholder={
+                  state.messages.length ? "Answer the questions or add details…" : "Describe your system…"
+                }
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={onKey}
+                disabled={sending || !state.ai.analystAvailable}
+                className="min-h-16 resize-none"
+                maxLength={8000}
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="icon"
+                aria-label="Send"
+                disabled={!draft.trim() || sending || !state.ai.analystAvailable}
+              >
+                {sending ? <IconLoader2 className="animate-spin" aria-hidden /> : <IconArrowUp aria-hidden />}
+              </Button>
+            </form>
+          ) : (
+            <p className="text-fg-muted text-[13px]">
+              {state.project.archived ? "Archived projects are read-only." : "You have read-only access."}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Requirements IR */}
+      <section aria-label="Structured requirements">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <div>
+            <h3 className="text-base font-semibold">Requirements</h3>
+            <p className="text-fg-2 text-[13px]">
+              {confirmed} of 8 critical requirements confirmed · {state.progress}%
+            </p>
+          </div>
+          <span className="text-fg-muted font-mono text-[11px]">atlas.requirements/v0</span>
+        </div>
+        <div className="border-line mt-3 overflow-hidden rounded-lg border">
+          {SECTIONS.map((section) => (
+            <div key={section.id}>
+              <div className="bg-surface border-line text-fg-muted border-b px-4 py-1.5 text-xs font-medium">
+                {section.label}
+              </div>
+              {REQUIREMENT_FIELDS.filter((f) => f.section === section.id).map((f) => (
+                <FieldRow
+                  key={f.path}
+                  field={f}
+                  t={tracked(state.ir, f.path)}
+                  editable={editable}
+                  busy={pending === f.path}
+                  onDecide={decide}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function FieldRow({
+  field,
+  t,
+  editable,
+  busy,
+  onDecide,
+}: {
+  field: RequirementField;
+  t: ReturnType<typeof tracked>;
+  editable: boolean;
+  busy: boolean;
+  onDecide: (d: {
+    action: "set" | "approve" | "reject" | "clear";
+    path: string;
+    value?: unknown;
+  }) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const s = STATE[t.provenance.state] ?? STATE.unknown!;
+  const reviewable = t.provenance.state === "inferred" || t.provenance.state === "proposed";
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const value = parseInput(field, text);
+    if (value === undefined) return setInvalid(true);
+    await onDecide({ action: "set", path: field.path, value });
+    setEditing(false);
+  }
+
+  return (
+    <div
+      className="border-line hover:bg-elevated/60 border-b px-3 py-2.5 transition-colors last:border-b-0 sm:px-4"
+      data-path={field.path}
+    >
+      <div className="flex min-h-7 items-center gap-2 sm:gap-3">
+        <span className="text-fg-2 w-28 shrink-0 text-[13px] leading-tight sm:w-44">{field.label}</span>
+        {editing ? (
+          <form onSubmit={save} className="flex flex-1 items-center gap-1.5">
+            {field.values && field.kind === "enum" ? (
+              <select
+                aria-label={field.label}
+                className="border-line bg-surface text-fg h-8 flex-1 rounded border px-2 text-[13px]"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              >
+                <option value="">Choose…</option>
+                {field.values.map((v) => (
+                  <option key={v} value={v}>
+                    {v.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                aria-label={field.label}
+                aria-invalid={invalid}
+                className="h-8 flex-1 text-[13px]"
+                value={text}
+                placeholder={field.kind.endsWith("list") ? "comma-separated" : (field.unit ?? "")}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setInvalid(false);
+                }}
+                autoFocus
+              />
+            )}
+            <Button type="submit" size="sm" variant="primary" disabled={busy}>
+              Save
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </form>
+        ) : (
+          <>
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate font-mono text-xs",
+                t.value === undefined ? "text-fg-muted" : "text-fg",
+              )}
+            >
+              {formatValue(t.value)}
+              {field.unit && t.value !== undefined ? ` ${field.unit}` : ""}
+            </span>
+            <span
+              className="text-fg-muted inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px]"
+              title={s.label}
+            >
+              <StatusDot status={s.status} />
+              <span className="sr-only sm:not-sr-only">{s.label}</span>
+            </span>
+            {editable ? (
+              <span className="flex shrink-0 gap-0.5">
+                {reviewable ? (
+                  <>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-7"
+                      aria-label={`Approve ${field.label}`}
+                      disabled={busy}
+                      onClick={() => void onDecide({ action: "approve", path: field.path })}
+                    >
+                      <IconCheck aria-hidden />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-7"
+                      aria-label={`Reject ${field.label}`}
+                      disabled={busy}
+                      onClick={() => void onDecide({ action: "reject", path: field.path })}
+                    >
+                      <IconX aria-hidden />
+                    </Button>
+                  </>
+                ) : null}
+                {field.kind !== "literal" ? (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7"
+                    aria-label={`Edit ${field.label}`}
+                    disabled={busy}
+                    onClick={() => {
+                      setText(
+                        t.value === undefined
+                          ? ""
+                          : Array.isArray(t.value)
+                            ? t.value.join(", ")
+                            : String(t.value),
+                      );
+                      setEditing(true);
+                    }}
+                  >
+                    <IconPencil aria-hidden />
+                  </Button>
+                ) : null}
+              </span>
+            ) : null}
+          </>
+        )}
+      </div>
+      {reviewable && t.provenance.rationale && !editing ? (
+        <p className="text-fg-muted mt-0.5 text-xs sm:pl-[11.75rem]">{t.provenance.rationale}</p>
+      ) : null}
+      {invalid ? (
+        <p className="text-danger mt-0.5 text-xs sm:pl-[11.75rem]">
+          That value isn’t valid for {field.label}.
+        </p>
+      ) : null}
+    </div>
+  );
+}

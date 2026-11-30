@@ -41,6 +41,7 @@ const NOW = [
   "Accounts with email verification and password reset",
   "Personal workspace with role-based access",
   "Projects with history, archive and restore",
+  "AI requirements analyst with Claude, OpenAI, Gemini or Grok",
   "Requirements & Architecture IR v0 with a deterministic validator",
 ];
 
@@ -77,7 +78,7 @@ export default async function LandingPage() {
         <section className="mx-auto max-w-[1200px] px-4 pt-20 pb-16 sm:px-8 sm:pt-28">
           <p className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
             <span className="atlas-dot bg-brand" aria-hidden />
-            early access · v0.1 · aws + terraform
+            early access · v0.2 · aws + terraform
           </p>
           <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
             Design smarter.

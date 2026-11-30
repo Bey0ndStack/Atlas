@@ -17,7 +17,7 @@ export const LIFECYCLE: {
     description:
       "Describe what you are building; Atlas extracts structured requirements and asks what is missing.",
     milestone: 2,
-    available: false,
+    available: true,
   },
   {
     stage: "ARCHITECTURE",

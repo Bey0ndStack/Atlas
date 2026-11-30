@@ -97,7 +97,7 @@ export default async function OverviewPage({
                     />
                     <p className="text-fg-2">
                       <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
-                      {describeActivity(a.action)}{" "}
+                      {describeActivity(a.action, Boolean(a.projectSlug))}{" "}
                       {a.projectSlug ? (
                         <Link href={`${base}/projects/${a.projectSlug}`} className="text-fg hover:underline">
                           {a.projectName}

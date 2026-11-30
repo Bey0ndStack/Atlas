@@ -367,6 +367,7 @@ export const issues = [
     ["type:engineering", "priority:critical", "area:ai"],
     "Server-only client interface: structured output with JSON Schema, tool calling, streaming, retries, timeouts, model config per task, token metering into usage_events.",
     ["Swapping provider needs no domain-code change", "Keys never reach the client bundle"],
+    DONE,
   ),
   i(
     2,
@@ -374,6 +375,7 @@ export const issues = [
     ["type:engineering", "priority:high", "area:backend"],
     "Tables for conversations, messages, requirements_ir revisions (JSONB + schemaVersion), tenant-scoped.",
     ["Every accepted change creates a new revision; previous revisions are readable"],
+    DONE,
   ),
   i(
     2,
@@ -384,6 +386,7 @@ export const issues = [
       "Schema-violating model output is rejected and retried safely, never persisted",
       "PRD e-commerce prompt test passes",
     ],
+    DONE,
   ),
   i(
     2,
@@ -391,6 +394,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:ai"],
     "Generate questions only for critical unknowns, ranked; record answers as specified.",
     ["No more than 3 questions per turn", "Answered questions update the IR and close"],
+    DONE,
   ),
   i(
     2,
@@ -398,6 +402,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:frontend", "area:ai"],
     "Streaming chat in the project workspace; side panel shows the live Requirements IR with state badges.",
     ["User can see which facts are theirs vs inferred vs unknown"],
+    DONE,
   ),
   i(
     2,
@@ -405,6 +410,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:frontend"],
     "Inline controls on inferred values; approvals recorded with user and time.",
     ["Rejected inferences are not reused silently"],
+    DONE,
   ),
   i(
     2,
@@ -412,6 +418,7 @@ export const issues = [
     ["type:engineering", "priority:medium", "area:billing", "area:ai"],
     "Count messages/tokens per org; enforce aiMessagesPerMonth.",
     ["Exceeding the limit returns a clear message, not an error"],
+    DONE,
   ),
   i(
     2,
@@ -419,6 +426,7 @@ export const issues = [
     ["type:engineering", "priority:high", "area:ai"],
     "Recorded fixtures for valid/invalid model responses.",
     ["Invalid JSON, wrong enum, and extra fields are all handled safely"],
+    DONE,
   ),
   i(
     2,
@@ -680,4 +688,69 @@ export const issues = [
   i(9, "Deployment guide and release process", ["type:documentation", "priority:high", "area:devops"], "", [
     "Tagged releases with changelog",
   ]),
+  // ── V1 scope additions (docs/V1_ACCEPTANCE.md) ─────────────────────────────
+  i(
+    0,
+    "Next.js + NestJS monorepo migration (ADR-0012)",
+    ["type:engineering", "priority:critical", "area:devops"],
+    "npm workspaces: apps/web, apps/api, packages/db, packages/domain; shared identity queries; /api/v1 proxy. See docs/MIGRATION.md.",
+    ["MIG-01, MIG-02, MIG-03 pass", "Rollback documented and rehearsed per step"],
+    DONE,
+  ),
+  i(
+    2,
+    "Live provider smoke tests for Claude, OpenAI, Gemini and Grok",
+    ["type:engineering", "priority:high", "area:ai"],
+    "Opt-in CI job with real keys (secrets) running one extraction per provider (AI-01, AI-06 live).",
+    ["Each configured provider returns schema-valid output for the PRD prompt"],
+  ),
+  i(
+    2,
+    "Stream AI responses to the UI",
+    ["type:feature", "priority:medium", "area:ai", "area:frontend"],
+    "Server-sent events from the API through the web proxy (AI-10).",
+    ["First tokens visible < 2s; fallback on provider error"],
+  ),
+  i(
+    3,
+    "Architect panel and reviewer agents for alternatives",
+    ["type:feature", "priority:critical", "area:ai", "area:architecture"],
+    "runPanel across configured providers, reviewer from a different provider, disagreements kept as separate proposals (AI-05, ALT-01).",
+    ["≥2 providers propose independently", "Disagreements are shown, never merged silently"],
+  ),
+  i(
+    5,
+    "Private organization knowledge bases",
+    ["type:feature", "priority:medium", "area:ai", "area:security"],
+    "Upload documents per organization; retrieval scoped to the tenant (RAG-05).",
+    ["Cross-tenant retrieval test finds nothing"],
+  ),
+  i(
+    6,
+    "Cost estimation with the AWS Price List API",
+    ["type:feature", "priority:high", "area:architecture", "area:billing"],
+    "Per-resource monthly estimate with region, pricing date, assumptions and exclusions; editable usage assumptions (COST-01..03).",
+    ["Estimates reproducible from stored price snapshot", "Assumptions visible"],
+  ),
+  i(
+    6,
+    "Isolated terraform plan with temporary credentials",
+    ["type:feature", "priority:high", "area:terraform", "area:security"],
+    "Explicit user action, short-lived AWS credentials never stored, destructive changes highlighted, no apply code path (RUN-03, RUN-04).",
+    ["Destroy/replace actions are flagged", "Static check proves no apply path"],
+  ),
+  i(
+    8,
+    "Payment provider checkout and webhooks (test mode)",
+    ["type:feature", "priority:high", "area:billing"],
+    "Provider chosen after market validation; verified, idempotent webhooks update plan_key (BILL-03, BILL-05).",
+    ["Upgrade/downgrade/cancel work in test mode", "Replayed webhooks are no-ops"],
+  ),
+  i(
+    9,
+    "Move remaining domain writes behind the API where it simplifies ownership",
+    ["type:engineering", "priority:low", "area:backend"],
+    "Strangler step: evaluate moving project writes from web server actions to the API, with regression tests and rollback.",
+    ["Behavior identical; web E2E unchanged"],
+  ),
 ];
