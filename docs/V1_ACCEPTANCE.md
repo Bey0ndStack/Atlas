@@ -168,7 +168,7 @@ that changes it; a criterion is ✅ only when its test exists and passes in CI.
 
 | ID     | Acceptance criterion                                                                                            | Verify | Status                   |
 | ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
-| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | 🟡 steps 1–4 ✅; ongoing |
+| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | 🟡 steps 1–5 ✅; ongoing |
 | MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | ✅                       |
 | MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | ✅                       |
 
