@@ -149,6 +149,8 @@ export const projects = pgTable(
     isDemo: boolean("is_demo").notNull().default(false),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
     archivedAt: ts("archived_at"),
+    /** Requirements revision the user approved as the basis for architecture work (M3). */
+    approvedRequirementsRevision: integer("approved_requirements_revision"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -286,6 +288,138 @@ export const aiRuns = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("ai_runs_org_created_idx").on(t.organizationId, t.createdAt)],
+);
+
+/** M3: one comparison of alternatives generated from a requirements revision. */
+export const alternativeSetStatus = pgEnum("alternative_set_status", ["open", "decided"]);
+export const architectureAlternativeSets = pgTable(
+  "architecture_alternative_sets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    requirementsRevision: integer("requirements_revision").notNull(),
+    priorities: jsonb("priorities")
+      .$type<Record<string, number>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    status: alternativeSetStatus("status").notNull().default("open"),
+    /** Agent outputs: narrative source/provider, independent review, disagreements. */
+    agentReport: jsonb("agent_report")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("alt_sets_project_created_idx").on(t.projectId, t.createdAt)],
+);
+
+/** M3: immutable Architecture IR versions (IR-02). Status changes are recorded as decisions. */
+export const architectureVersionStatus = pgEnum("architecture_version_status", [
+  "proposed",
+  "selected",
+  "rejected",
+  "draft",
+  "approved",
+  "superseded",
+]);
+export const architectureVersions = pgTable(
+  "architecture_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    alternativeSetId: uuid("alternative_set_id").references(() => architectureAlternativeSets.id, {
+      onDelete: "set null",
+    }),
+    parentVersion: integer("parent_version"),
+    pattern: text("pattern"),
+    label: text("label").notNull(),
+    status: architectureVersionStatus("status").notNull(),
+    /** ai_alternative | user_edit | approval */
+    source: text("source").notNull(),
+    requirementsRevision: integer("requirements_revision").notNull(),
+    /** Validated `atlas.architecture/v0` document. Never mutated after insert. */
+    ir: jsonb("ir").$type<Record<string, unknown>>().notNull(),
+    summary: jsonb("summary")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    score: jsonb("score")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    findings: jsonb("findings")
+      .$type<unknown[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    rank: integer("rank"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("arch_versions_project_version_uq").on(t.projectId, t.version),
+    index("arch_versions_set_idx").on(t.alternativeSetId),
+  ],
+);
+
+/** M3: decision log (IR-04). Append-only. */
+export const architectureDecisions = pgTable(
+  "architecture_decisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** approve_requirements | generate | select | reject | reconsider | edit | approve_values | approve | rescore */
+    kind: text("kind").notNull(),
+    version: integer("version"),
+    alternativeSetId: uuid("alternative_set_id").references(() => architectureAlternativeSets.id, {
+      onDelete: "set null",
+    }),
+    rationale: text("rationale").notNull().default(""),
+    details: jsonb("details")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("arch_decisions_project_created_idx").on(t.projectId, t.createdAt)],
+);
+
+/** Comments on decisions (TEAM-03). */
+export const decisionComments = pgTable(
+  "decision_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    decisionId: uuid("decision_id")
+      .notNull()
+      .references(() => architectureDecisions.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("decision_comments_decision_idx").on(t.decisionId, t.createdAt)],
 );
 
 export const usersRelations = relations(users, ({ many }) => ({

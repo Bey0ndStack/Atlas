@@ -1,6 +1,7 @@
 "use client";
 
 import { IconArrowUp, IconCheck, IconLoader2, IconPencil, IconSparkles, IconX } from "@tabler/icons-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { REQUIREMENT_FIELDS, type RequirementField } from "@atlas/domain";
 import { StatusDot, type Status } from "@/components/ui/badges";
@@ -272,7 +273,16 @@ export function RequirementsWorkspace({
               {confirmed} of 8 critical requirements confirmed · {state.progress}%
             </p>
           </div>
-          <span className="text-fg-muted font-mono text-[11px]">atlas.requirements/v0</span>
+          {state.missing.length === 0 ? (
+            <Link
+              href={`/w/${org}/projects/${project}/architecture`}
+              className="text-fg hover:text-fg-2 text-[13px] font-medium underline underline-offset-4"
+            >
+              Continue to architecture →
+            </Link>
+          ) : (
+            <span className="text-fg-muted font-mono text-[11px]">atlas.requirements/v0</span>
+          )}
         </div>
         <div className="border-line mt-3 overflow-hidden rounded-lg border">
           {SECTIONS.map((section) => (

@@ -451,6 +451,7 @@ export const issues = [
     ["type:engineering", "priority:high", "area:backend"],
     "architecture_versions table (JSONB IR + schemaVersion + requirementsRevision + status).",
     ["Versions are immutable once approved"],
+    DONE,
   ),
   i(
     3,
@@ -458,6 +459,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:architecture"],
     "Curated patterns (ECS Fargate + ALB + RDS; static site + S3/CloudFront later) expressed as IR templates.",
     ["Each pattern validates structurally"],
+    DONE,
   ),
   i(
     3,
@@ -465,6 +467,7 @@ export const issues = [
     ["type:feature", "priority:critical", "area:ai", "area:architecture"],
     "Deterministic pattern selection + AI-assisted parameterization; unresolved values stay unknown.",
     ["No required property is invented; all AI values are `proposed`"],
+    DONE,
   ),
   i(
     3,
@@ -472,6 +475,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:ai"],
     "2–3 alternatives (e.g. ECS Fargate vs EKS vs EC2) with advantages, disadvantages, cost assumptions, ops complexity, open questions, confidence.",
     ["Kubernetes is never recommended by default"],
+    DONE,
   ),
   i(
     3,
@@ -479,6 +483,7 @@ export const issues = [
     ["type:feature", "priority:high", "area:architecture"],
     "Per-dimension scores derived from documented rules; user-weighted priorities.",
     ["Every score links to the rule and inputs that produced it"],
+    DONE,
   ),
   i(
     3,
@@ -486,6 +491,14 @@ export const issues = [
     ["type:feature", "priority:critical", "area:frontend", "area:backend"],
     "Approve/reject/modify alternatives and high-impact values; ARCH-008 findings resolve through approval.",
     ["Rejecting a recommendation keeps prior decisions intact (test scenario 4–5)"],
+    DONE,
+  ),
+  i(
+    3,
+    "Independent architect panel and combined alternatives",
+    ["type:feature", "priority:medium", "area:ai", "area:architecture"],
+    "Run ≥2 architect agents on different providers independently (runPanel) and surface disagreements; let users combine valid parts of two alternatives (ALT-04, AI-05).",
+    ["Disagreements are shown, never silently resolved", "Combined versions validate like any other edit"],
   ),
 
   // ── M4 ──────────────────────────────────────────────────────────────────

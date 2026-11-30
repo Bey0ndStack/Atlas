@@ -49,7 +49,7 @@ npm run dev -w @atlas/web &
 CHROME_PATH=/usr/bin/google-chrome npm run test:e2e
 ```
 
-Restart the API before each run: the fixture queue is consumed in order.
+Restart the API before each run: the fixture queue is consumed in order (two analyst turns, then the architect narrative; the reviewer is skipped because only one provider is configured).
 
 ## Dev mailbox
 

@@ -1,9 +1,6 @@
-import Link from "next/link";
-import { DemoBadge, KeyValueBadge, StatusBadge } from "@/components/ui/badges";
 import { Alert, Section } from "@/components/ui/primitives";
 import { RequirementsWorkspace } from "@/components/requirements/requirements-workspace";
 import { LifecycleStepper } from "@/components/workspace/lifecycle-stepper";
-import { PageHeader } from "@/components/workspace/page-header";
 import { describeActivity, timeAgo } from "@/lib/format";
 import { LIFECYCLE } from "@/lib/lifecycle";
 import { actorFrom, requireUser } from "@/server/auth/current";
@@ -34,23 +31,6 @@ export default async function ProjectWorkspacePage({
 
   return (
     <>
-      <PageHeader
-        back={
-          <Link href={`/w/${ctx.organizationSlug}/projects`} className="hover:text-fg">
-            ← Projects
-          </Link>
-        }
-        title={project.name}
-        badges={
-          <>
-            <KeyValueBadge k="cloud">AWS</KeyValueBadge>
-            {project.isDemo ? <DemoBadge /> : null}
-            {archived ? <StatusBadge status="idle">archived</StatusBadge> : null}
-          </>
-        }
-        description={project.description || undefined}
-      />
-
       <LifecycleStepper current={project.stage} progress={progress} />
 
       <Section title={`Current stage · ${stage.label}`} description={stage.description}>

@@ -16,6 +16,10 @@ export const RESOURCE_KINDS = [
   "aws.rds_postgres",
   "aws.s3_bucket",
   "aws.iam_role",
+  "aws.ecr_repository",
+  "aws.autoscaling_group",
+  "aws.eks_cluster",
+  "aws.eks_node_group",
 ] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
@@ -154,10 +158,52 @@ export const CATALOG: Record<ResourceKind, KindSpec> = {
     parentRequired: false,
     properties: {
       trusted_service: oneOf(
-        ["ecs-tasks.amazonaws.com"],
+        ["ecs-tasks.amazonaws.com", "ec2.amazonaws.com", "eks.amazonaws.com"],
         "Service principal allowed to assume the role",
         true,
       ),
+    },
+  },
+  "aws.ecr_repository": {
+    label: "ECR repository",
+    parents: [],
+    parentRequired: false,
+    properties: {
+      image_tag_mutability: oneOf(["MUTABLE", "IMMUTABLE"], "Whether tags can be overwritten", true),
+      scan_on_push: bool("Vulnerability scan on push", true),
+    },
+  },
+  "aws.autoscaling_group": {
+    label: "EC2 Auto Scaling group",
+    parents: ["aws.vpc"],
+    parentRequired: true,
+    properties: {
+      instance_type: { ...str("e.g. t3.medium"), highImpact: true },
+      min_size: num("Minimum instances"),
+      max_size: num("Maximum instances"),
+      desired_capacity: { ...num("Instances running normally"), highImpact: true },
+      container_image: str("Image the instances run; supplied by the user, never invented"),
+      container_port: num("Port the container listens on"),
+    },
+  },
+  "aws.eks_cluster": {
+    label: "EKS cluster",
+    parents: ["aws.vpc"],
+    parentRequired: true,
+    properties: {
+      kubernetes_version: str("e.g. 1.31"),
+      endpoint_public_access: bool("Kubernetes API reachable from the internet", true),
+    },
+  },
+  "aws.eks_node_group": {
+    label: "EKS managed node group",
+    parents: ["aws.vpc"],
+    parentRequired: true,
+    properties: {
+      instance_type: { ...str("e.g. t3.large"), highImpact: true },
+      min_size: num("Minimum nodes"),
+      max_size: num("Maximum nodes"),
+      desired_size: { ...num("Nodes running normally"), highImpact: true },
     },
   },
 };
@@ -178,10 +224,18 @@ type Pair = readonly [ResourceKind | "*", ResourceKind | "*"];
 
 /** Typed relationships: a diagram edge is only valid if its (type, from, to) is listed here. */
 export const RELATIONSHIP_RULES: Record<RelationshipType, readonly Pair[]> = {
-  routes_to: [["aws.alb", "aws.ecs_service"]],
+  routes_to: [
+    ["aws.alb", "aws.ecs_service"],
+    ["aws.alb", "aws.autoscaling_group"],
+    ["aws.alb", "aws.eks_node_group"],
+  ],
   connects_to: [
     ["aws.ecs_service", "aws.rds_postgres"],
     ["aws.ecs_service", "aws.s3_bucket"],
+    ["aws.autoscaling_group", "aws.rds_postgres"],
+    ["aws.autoscaling_group", "aws.s3_bucket"],
+    ["aws.eks_node_group", "aws.rds_postgres"],
+    ["aws.eks_node_group", "aws.s3_bucket"],
   ],
   uses: [
     ["aws.ecs_service", "aws.ecs_task_definition"],
@@ -189,13 +243,27 @@ export const RELATIONSHIP_RULES: Record<RelationshipType, readonly Pair[]> = {
     ["aws.ecs_service", "aws.subnet"],
     ["aws.alb", "aws.subnet"],
     ["aws.rds_postgres", "aws.subnet"],
+    ["aws.ecs_task_definition", "aws.ecr_repository"],
+    ["aws.autoscaling_group", "aws.subnet"],
+    ["aws.autoscaling_group", "aws.ecr_repository"],
+    ["aws.eks_cluster", "aws.subnet"],
+    ["aws.eks_node_group", "aws.eks_cluster"],
+    ["aws.eks_node_group", "aws.subnet"],
   ],
   secured_by: [
     ["aws.alb", "aws.security_group"],
     ["aws.ecs_service", "aws.security_group"],
     ["aws.rds_postgres", "aws.security_group"],
+    ["aws.autoscaling_group", "aws.security_group"],
+    ["aws.eks_cluster", "aws.security_group"],
+    ["aws.eks_node_group", "aws.security_group"],
   ],
-  assumes_role: [["aws.ecs_task_definition", "aws.iam_role"]],
+  assumes_role: [
+    ["aws.ecs_task_definition", "aws.iam_role"],
+    ["aws.autoscaling_group", "aws.iam_role"],
+    ["aws.eks_cluster", "aws.iam_role"],
+    ["aws.eks_node_group", "aws.iam_role"],
+  ],
   associated_with: [["aws.route_table", "aws.subnet"]],
   routes_via: [
     ["aws.route_table", "aws.internet_gateway"],

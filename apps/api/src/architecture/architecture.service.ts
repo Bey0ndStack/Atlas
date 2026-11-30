@@ -1,0 +1,769 @@
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  activityEvents,
+  aiRuns,
+  architectureAlternativeSets,
+  architectureDecisions,
+  architectureVersions,
+  decisionComments,
+  projects,
+  requirementsRevisions,
+  users,
+  type AtlasDatabase,
+} from "@atlas/db";
+import {
+  AlternativesBlockedError,
+  ArchitectureEditError,
+  applyArchitectureEdits,
+  applyNarrative,
+  architectNarrativeSchema,
+  architectureIrSchema,
+  diffArchitectures,
+  findMissingRequirements,
+  generateAlternatives,
+  requirementsIrSchema,
+  reviewSchema,
+  scorePattern,
+  validateArchitecture,
+  type ArchitectureEdit,
+  type GeneratedAlternative,
+  type PatternId,
+  type Priorities,
+  type RequirementsIR,
+} from "@atlas/domain";
+import { runAgent, type AgentResult } from "../ai/agents";
+import { ProviderRegistry } from "../ai/registry";
+import { LlmOutputError, LlmProviderError } from "../ai/types";
+import { AiUsageService } from "../ai/usage.service";
+import type { ApiTenant, ApiUser } from "../common/request";
+import { DB } from "../database/database.module";
+import { ARCHITECT_SYSTEM, architectMessages, REVIEWER_SYSTEM, reviewerMessages } from "./prompts";
+
+type VersionRow = typeof architectureVersions.$inferSelect;
+
+const isUnique = (err: unknown) =>
+  (err as { cause?: { code?: string } }).cause?.code === "23505" ||
+  (err as { code?: string }).code === "23505";
+
+@Injectable()
+export class ArchitectureService {
+  constructor(
+    @Inject(DB) private readonly db: AtlasDatabase,
+    private readonly registry: ProviderRegistry,
+    private readonly usage: AiUsageService,
+  ) {}
+
+  // ── helpers ──────────────────────────────────────────────────────────────
+  async project(tenant: ApiTenant, slug: string) {
+    const [p] = await this.db
+      .select()
+      .from(projects)
+      .where(and(eq(projects.organizationId, tenant.organizationId), eq(projects.slug, slug)))
+      .limit(1);
+    if (!p) throw new NotFoundException("Project not found");
+    return p;
+  }
+
+  private writable(p: { archivedAt: Date | null }) {
+    if (p.archivedAt) throw new BadRequestException("Restore this project before changing its architecture.");
+  }
+
+  private async requirementsAt(
+    projectId: string,
+    revision?: number,
+  ): Promise<{ ir: RequirementsIR; revision: number } | null> {
+    const q = this.db
+      .select({ ir: requirementsRevisions.ir, revision: requirementsRevisions.revision })
+      .from(requirementsRevisions)
+      .where(
+        revision === undefined
+          ? eq(requirementsRevisions.projectId, projectId)
+          : and(eq(requirementsRevisions.projectId, projectId), eq(requirementsRevisions.revision, revision)),
+      )
+      .orderBy(desc(requirementsRevisions.revision))
+      .limit(1);
+    const [row] = await q;
+    return row ? { ir: requirementsIrSchema.parse(row.ir), revision: row.revision } : null;
+  }
+
+  private async nextVersion(projectId: string) {
+    const [r] = await this.db
+      .select({ n: sql<number>`coalesce(max(${architectureVersions.version}), 0)::int` })
+      .from(architectureVersions)
+      .where(eq(architectureVersions.projectId, projectId));
+    return (r?.n ?? 0) + 1;
+  }
+
+  async version(tenant: ApiTenant, projectId: string, v: number): Promise<VersionRow> {
+    const [row] = await this.db
+      .select()
+      .from(architectureVersions)
+      .where(
+        and(
+          eq(architectureVersions.organizationId, tenant.organizationId),
+          eq(architectureVersions.projectId, projectId),
+          eq(architectureVersions.version, v),
+        ),
+      )
+      .limit(1);
+    if (!row) throw new NotFoundException("Architecture version not found");
+    return row;
+  }
+
+  private async decide(
+    tenant: ApiTenant,
+    projectId: string,
+    user: ApiUser,
+    kind: string,
+    opts: { version?: number; setId?: string; rationale?: string; details?: Record<string, unknown> } = {},
+  ) {
+    const [d] = await this.db
+      .insert(architectureDecisions)
+      .values({
+        organizationId: tenant.organizationId,
+        projectId,
+        kind,
+        version: opts.version ?? null,
+        alternativeSetId: opts.setId ?? null,
+        rationale: opts.rationale ?? "",
+        details: opts.details ?? {},
+        actorUserId: user.id,
+      })
+      .returning();
+    await this.db.insert(activityEvents).values({
+      organizationId: tenant.organizationId,
+      projectId,
+      actorUserId: user.id,
+      action: `architecture.${kind}`,
+      metadata: { version: opts.version ?? null },
+    });
+    return d!;
+  }
+
+  private async setStage(
+    tenant: ApiTenant,
+    projectId: string,
+    stage: "ARCHITECTURE" | "DESIGN" | "VALIDATION" | "GENERATION",
+  ) {
+    await this.db
+      .update(projects)
+      .set({ stage, updatedAt: new Date() })
+      .where(and(eq(projects.id, projectId), eq(projects.organizationId, tenant.organizationId)));
+  }
+
+  /** Patterns the user rejected and has not reconsidered stay out of later agent runs. */
+  private async rejectedPatterns(projectId: string): Promise<Set<PatternId>> {
+    const rows = await this.db
+      .select({ kind: architectureDecisions.kind, details: architectureDecisions.details })
+      .from(architectureDecisions)
+      .where(
+        and(
+          eq(architectureDecisions.projectId, projectId),
+          inArray(architectureDecisions.kind, ["reject", "reconsider"]),
+        ),
+      )
+      .orderBy(asc(architectureDecisions.createdAt));
+    const out = new Set<PatternId>();
+    for (const r of rows) {
+      const pattern = r.details.pattern as PatternId | undefined;
+      if (!pattern) continue;
+      if (r.kind === "reject") out.add(pattern);
+      else out.delete(pattern);
+    }
+    return out;
+  }
+
+  // ── requirements approval ────────────────────────────────────────────────
+  async approveRequirements(tenant: ApiTenant, user: ApiUser, slug: string) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const req = await this.requirementsAt(p.id);
+    if (!req) throw new BadRequestException({ code: "validation", message: "Describe the system first." });
+    const missing = findMissingRequirements(req.ir);
+    if (missing.length)
+      throw new BadRequestException({
+        code: "requirements_incomplete",
+        message: `Resolve the critical requirements first: ${missing.map((m) => m.path).join(", ")}.`,
+        missing,
+      });
+    await this.db
+      .update(projects)
+      .set({ approvedRequirementsRevision: req.revision, updatedAt: new Date() })
+      .where(and(eq(projects.id, p.id), eq(projects.organizationId, tenant.organizationId)));
+    await this.decide(tenant, p.id, user, "approve_requirements", {
+      details: { requirementsRevision: req.revision },
+    });
+    return { approvedRequirementsRevision: req.revision };
+  }
+
+  // ── read model ───────────────────────────────────────────────────────────
+  async overview(tenant: ApiTenant, slug: string) {
+    const p = await this.project(tenant, slug);
+    const latestReq = await this.requirementsAt(p.id);
+    const [set] = await this.db
+      .select()
+      .from(architectureAlternativeSets)
+      .where(eq(architectureAlternativeSets.projectId, p.id))
+      .orderBy(desc(architectureAlternativeSets.createdAt))
+      .limit(1);
+    const versions = await this.db
+      .select({
+        version: architectureVersions.version,
+        label: architectureVersions.label,
+        status: architectureVersions.status,
+        source: architectureVersions.source,
+        pattern: architectureVersions.pattern,
+        parentVersion: architectureVersions.parentVersion,
+        alternativeSetId: architectureVersions.alternativeSetId,
+        requirementsRevision: architectureVersions.requirementsRevision,
+        rank: architectureVersions.rank,
+        summary: architectureVersions.summary,
+        score: architectureVersions.score,
+        findings: architectureVersions.findings,
+        createdAt: architectureVersions.createdAt,
+      })
+      .from(architectureVersions)
+      .where(eq(architectureVersions.projectId, p.id))
+      .orderBy(desc(architectureVersions.version));
+    const alternatives = set
+      ? versions
+          .filter((v) => v.alternativeSetId === set.id && v.source === "ai_alternative")
+          .sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9))
+      : [];
+    // The newest version the user is working on: an edit, a selection or the approved one.
+    const working = versions.find(
+      (v) => v.status === "approved" || v.status === "draft" || v.status === "selected",
+    );
+    return {
+      project: { slug: p.slug, stage: p.stage, archived: Boolean(p.archivedAt) },
+      requirements: {
+        latestRevision: latestReq?.revision ?? 0,
+        approvedRevision: p.approvedRequirementsRevision,
+        missing: latestReq ? findMissingRequirements(latestReq.ir).map((m) => m.path) : [],
+        stale:
+          p.approvedRequirementsRevision !== null &&
+          latestReq !== null &&
+          latestReq.revision > p.approvedRequirementsRevision,
+      },
+      ai: {
+        architectAvailable: this.registry.forRole("architect").length > 0,
+        reviewerAvailable: this.registry.forRole("reviewer").length > 0,
+      },
+      set: set
+        ? {
+            id: set.id,
+            requirementsRevision: set.requirementsRevision,
+            priorities: set.priorities,
+            status: set.status,
+            agentReport: set.agentReport,
+            createdAt: set.createdAt,
+          }
+        : null,
+      alternatives,
+      working: working ? { version: working.version, status: working.status, label: working.label } : null,
+      versions: versions.map(({ summary: _s, score: _sc, findings, ...v }) => ({
+        ...v,
+        findingCount: (findings as unknown[]).length,
+      })),
+    };
+  }
+
+  async getVersion(tenant: ApiTenant, slug: string, v: number) {
+    const p = await this.project(tenant, slug);
+    const row = await this.version(tenant, p.id, v);
+    const ir = architectureIrSchema.parse(row.ir);
+    const validation = validateArchitecture(ir);
+    return { ...row, ir, findings: validation.findings, generatable: validation.generatable };
+  }
+
+  async compare(tenant: ApiTenant, slug: string, a: number, b: number) {
+    const p = await this.project(tenant, slug);
+    const [va, vb] = await Promise.all([this.version(tenant, p.id, a), this.version(tenant, p.id, b)]);
+    return {
+      from: a,
+      to: b,
+      diff: diffArchitectures(architectureIrSchema.parse(va.ir), architectureIrSchema.parse(vb.ir)),
+    };
+  }
+
+  // ── alternatives ─────────────────────────────────────────────────────────
+  async generate(tenant: ApiTenant, user: ApiUser, slug: string, priorities: Priorities = {}) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    if (p.approvedRequirementsRevision === null)
+      throw new BadRequestException({
+        code: "requirements_not_approved",
+        message: "Approve the requirements before generating alternatives.",
+      });
+    const req = await this.requirementsAt(p.id, p.approvedRequirementsRevision);
+    if (!req) throw new ConflictException("The approved requirements revision no longer exists.");
+    const rejected = await this.rejectedPatterns(p.id);
+
+    let alts: GeneratedAlternative[];
+    const firstVersion = await this.nextVersion(p.id);
+    try {
+      alts = generateAlternatives({
+        requirements: req.ir,
+        requirementsRevision: req.revision,
+        projectId: p.id,
+        firstVersion,
+        priorities,
+        max: 3 + rejected.size,
+      });
+    } catch (err) {
+      if (err instanceof AlternativesBlockedError)
+        throw new BadRequestException({
+          code: "requirements_incomplete",
+          message: err.message,
+          missing: err.missing,
+        });
+      throw err;
+    }
+    const excluded = alts.filter((a) => rejected.has(a.pattern)).map((a) => a.pattern);
+    alts = alts
+      .filter((a) => !rejected.has(a.pattern))
+      .slice(0, 3)
+      .map((a, i) => ({ ...a, rank: i + 1, ir: { ...a.ir, version: firstVersion + i } }));
+    if (!alts.length)
+      throw new BadRequestException({
+        code: "all_rejected",
+        message: "Every available pattern has been rejected. Reconsider one to continue.",
+      });
+
+    // Multi-agent narrative (optional): architect, then an independent reviewer on a different provider.
+    const report: Record<string, unknown> = { excludedRejected: excluded, narrative: "rules" };
+    if (this.registry.forRole("architect").length) {
+      await this.usage.assertWithinLimit(tenant.organizationId, tenant.planKey, 1);
+      try {
+        const arch = await runAgent(this.registry, "architect", {
+          system: ARCHITECT_SYSTEM,
+          messages: architectMessages(req.ir, alts),
+          schema: architectNarrativeSchema,
+          schemaName: "architecture_narrative",
+          maxOutputTokens: 3000,
+        });
+        await this.recordRun(tenant, user, p.id, arch);
+        alts = applyNarrative(alts, arch.data);
+        report.narrative = "ai";
+        report.architect = {
+          provider: arch.provider,
+          model: arch.model,
+          recommendation: arch.data.recommendation,
+        };
+        const reviewerAvailable = this.registry.forRole("reviewer").some((x) => x.id !== arch.provider);
+        if (reviewerAvailable) {
+          await this.usage.assertWithinLimit(tenant.organizationId, tenant.planKey, 1);
+          try {
+            const review = await runAgent(
+              this.registry,
+              "reviewer",
+              {
+                system: REVIEWER_SYSTEM,
+                messages: reviewerMessages(req.ir, alts, arch.data.recommendation),
+                schema: reviewSchema,
+                schemaName: "architecture_review",
+                maxOutputTokens: 2000,
+              },
+              { exclude: [arch.provider] },
+            );
+            await this.recordRun(tenant, user, p.id, review);
+            const disagreements = review.data.reviews
+              .filter((r) => !r.agreesWithRecommendation)
+              .map((r) => r.pattern);
+            report.review = {
+              provider: review.provider,
+              model: review.model,
+              reviews: review.data.reviews,
+              disagreements,
+            };
+          } catch (err) {
+            report.review = { error: this.agentError(err) };
+          }
+        } else {
+          report.review = { skipped: "No second provider is configured for an independent review." };
+        }
+      } catch (err) {
+        if (err instanceof HttpException) throw err;
+        report.architectError = this.agentError(err); // fall back to rule-based narrative; never block the user
+      }
+    }
+
+    const [set] = await this.db
+      .insert(architectureAlternativeSets)
+      .values({
+        organizationId: tenant.organizationId,
+        projectId: p.id,
+        requirementsRevision: req.revision,
+        priorities,
+        agentReport: report,
+        createdById: user.id,
+      })
+      .returning();
+    try {
+      await this.db.insert(architectureVersions).values(
+        alts.map((a) => ({
+          organizationId: tenant.organizationId,
+          projectId: p.id,
+          version: a.ir.version,
+          alternativeSetId: set!.id,
+          pattern: a.pattern,
+          label: a.summary.name,
+          status: "proposed" as const,
+          source: "ai_alternative",
+          requirementsRevision: req.revision,
+          ir: a.ir as unknown as Record<string, unknown>,
+          summary: a.summary as unknown as Record<string, unknown>,
+          score: a.score as unknown as Record<string, unknown>,
+          findings: a.findings,
+          rank: a.rank,
+          createdById: user.id,
+        })),
+      );
+    } catch (err) {
+      if (isUnique(err))
+        throw new ConflictException("The architecture changed in the meantime. Reload and try again.");
+      throw err;
+    }
+    await this.decide(tenant, p.id, user, "generate", {
+      setId: set!.id,
+      details: {
+        requirementsRevision: req.revision,
+        versions: alts.map((a) => a.ir.version),
+        priorities,
+        excludedRejected: excluded,
+      },
+    });
+    await this.setStage(tenant, p.id, "ARCHITECTURE");
+    return this.overview(tenant, slug);
+  }
+
+  private agentError(err: unknown) {
+    if (err instanceof LlmProviderError || err instanceof LlmOutputError) return err.message;
+    return (err as Error).message ?? "unknown error";
+  }
+
+  private async recordRun(tenant: ApiTenant, user: ApiUser, projectId: string, r: AgentResult<unknown>) {
+    await this.db.insert(aiRuns).values({
+      organizationId: tenant.organizationId,
+      projectId,
+      role: r.role,
+      provider: r.provider,
+      model: r.model,
+      inputTokens: r.usage.inputTokens,
+      outputTokens: r.usage.outputTokens,
+      outcome: "ok",
+      attempts: r.attemptsLog,
+      createdById: user.id,
+    });
+    await this.usage.record(tenant.organizationId, user.id, r.provider, r.usage);
+  }
+
+  /** Deterministic re-ranking with user priorities (ALT-03). Updates scoring metadata, never IR. */
+  async rescore(tenant: ApiTenant, user: ApiUser, slug: string, priorities: Priorities) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const [set] = await this.db
+      .select()
+      .from(architectureAlternativeSets)
+      .where(eq(architectureAlternativeSets.projectId, p.id))
+      .orderBy(desc(architectureAlternativeSets.createdAt))
+      .limit(1);
+    if (!set) throw new BadRequestException("Generate alternatives first.");
+    const req = await this.requirementsAt(p.id, set.requirementsRevision);
+    const rows = await this.db
+      .select()
+      .from(architectureVersions)
+      .where(
+        and(
+          eq(architectureVersions.alternativeSetId, set.id),
+          eq(architectureVersions.source, "ai_alternative"),
+        ),
+      );
+    const scored = rows
+      .map((r) => ({ row: r, score: scorePattern(r.pattern as PatternId, req!.ir, priorities) }))
+      .sort((a, b) => b.score.total - a.score.total || a.row.version - b.row.version);
+    for (const [i, s] of scored.entries()) {
+      await this.db
+        .update(architectureVersions)
+        .set({ score: s.score as unknown as Record<string, unknown>, rank: i + 1 })
+        .where(eq(architectureVersions.id, s.row.id));
+    }
+    await this.db
+      .update(architectureAlternativeSets)
+      .set({ priorities })
+      .where(eq(architectureAlternativeSets.id, set.id));
+    await this.decide(tenant, p.id, user, "rescore", {
+      setId: set.id,
+      details: { priorities, order: scored.map((s) => s.row.pattern) },
+    });
+    return this.overview(tenant, slug);
+  }
+
+  /** select | reject | reconsider an alternative (ALT-04, IR-03). */
+  async decideAlternative(
+    tenant: ApiTenant,
+    user: ApiUser,
+    slug: string,
+    v: number,
+    action: "select" | "reject" | "reconsider",
+    rationale: string,
+  ) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const row = await this.version(tenant, p.id, v);
+    if (row.source !== "ai_alternative")
+      throw new BadRequestException("Only generated alternatives can be selected or rejected.");
+    if (action === "select") {
+      if (row.status === "rejected")
+        throw new BadRequestException("Reconsider this alternative before selecting it.");
+      if (row.alternativeSetId) {
+        await this.db
+          .update(architectureVersions)
+          .set({ status: "proposed" })
+          .where(
+            and(
+              eq(architectureVersions.alternativeSetId, row.alternativeSetId),
+              eq(architectureVersions.status, "selected"),
+            ),
+          );
+        await this.db
+          .update(architectureAlternativeSets)
+          .set({ status: "decided" })
+          .where(eq(architectureAlternativeSets.id, row.alternativeSetId));
+      }
+      await this.db
+        .update(architectureVersions)
+        .set({ status: "selected" })
+        .where(eq(architectureVersions.id, row.id));
+      await this.setStage(tenant, p.id, "DESIGN");
+    } else if (action === "reject") {
+      if (!rationale.trim())
+        throw new BadRequestException({
+          code: "validation",
+          message: "Say why you reject this alternative; Atlas keeps it out of future proposals.",
+        });
+      await this.db
+        .update(architectureVersions)
+        .set({ status: "rejected" })
+        .where(eq(architectureVersions.id, row.id));
+    } else {
+      if (row.status !== "rejected")
+        throw new BadRequestException("Only a rejected alternative can be reconsidered.");
+      await this.db
+        .update(architectureVersions)
+        .set({ status: "proposed" })
+        .where(eq(architectureVersions.id, row.id));
+    }
+    await this.decide(tenant, p.id, user, action, {
+      version: v,
+      setId: row.alternativeSetId ?? undefined,
+      rationale,
+      details: { pattern: row.pattern },
+    });
+    return this.overview(tenant, slug);
+  }
+
+  /** Applies typed edits to a version and stores the result as a new draft version (IR-02, VIS-03). */
+  async edit(
+    tenant: ApiTenant,
+    user: ApiUser,
+    slug: string,
+    v: number,
+    edits: ArchitectureEdit[],
+    rationale = "",
+  ) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const base = await this.version(tenant, p.id, v);
+    if (base.status === "rejected")
+      throw new BadRequestException("Reconsider this alternative before editing it.");
+    const next = await this.nextVersion(p.id);
+    let result;
+    try {
+      result = applyArchitectureEdits(architectureIrSchema.parse(base.ir), edits, {
+        userId: user.id,
+        at: new Date(),
+        version: next,
+      });
+    } catch (err) {
+      if (err instanceof ArchitectureEditError)
+        throw new BadRequestException({ code: "invalid_edit", message: err.message });
+      throw err;
+    }
+    const validation = validateArchitecture(result.ir);
+    try {
+      await this.db.insert(architectureVersions).values({
+        organizationId: tenant.organizationId,
+        projectId: p.id,
+        version: next,
+        parentVersion: v,
+        alternativeSetId: base.alternativeSetId,
+        pattern: base.pattern,
+        label: base.label,
+        status: "draft",
+        source: "user_edit",
+        requirementsRevision: base.requirementsRevision,
+        ir: result.ir as unknown as Record<string, unknown>,
+        summary: base.summary,
+        score: base.score,
+        findings: validation.findings,
+        createdById: user.id,
+      });
+    } catch (err) {
+      if (isUnique(err))
+        throw new ConflictException("The architecture changed in the meantime. Reload and try again.");
+      throw err;
+    }
+    await this.decide(
+      tenant,
+      p.id,
+      user,
+      result.approved.length &&
+        edits.every((e) => e.op === "approve_all_proposed" || e.op === "approve_property")
+        ? "approve_values"
+        : "edit",
+      {
+        version: next,
+        rationale,
+        details: { parentVersion: v, operations: edits.map((e) => e.op), approved: result.approved },
+      },
+    );
+    if (p.stage === "ARCHITECTURE") await this.setStage(tenant, p.id, "DESIGN");
+    return { version: next, findings: validation.findings, generatable: validation.generatable };
+  }
+
+  /** Approves a version for generation: only when no blocking finding remains (TF-01 precondition). */
+  async approve(tenant: ApiTenant, user: ApiUser, slug: string, v: number, rationale: string) {
+    const p = await this.project(tenant, slug);
+    this.writable(p);
+    const row = await this.version(tenant, p.id, v);
+    if (row.status === "rejected")
+      throw new BadRequestException("A rejected alternative cannot be approved.");
+    const validation = validateArchitecture(architectureIrSchema.parse(row.ir));
+    if (!validation.generatable) {
+      throw new BadRequestException({
+        code: "blocking_findings",
+        message: `Resolve ${validation.findings.filter((f) => f.blocking).length} blocking findings before approving.`,
+        findings: validation.findings.filter((f) => f.blocking),
+      });
+    }
+    await this.db
+      .update(architectureVersions)
+      .set({ status: "superseded" })
+      .where(and(eq(architectureVersions.projectId, p.id), eq(architectureVersions.status, "approved")));
+    await this.db
+      .update(architectureVersions)
+      .set({ status: "approved" })
+      .where(eq(architectureVersions.id, row.id));
+    await this.decide(tenant, p.id, user, "approve", { version: v, rationale });
+    await this.setStage(tenant, p.id, "GENERATION");
+    return this.overview(tenant, slug);
+  }
+
+  // ── decision log ─────────────────────────────────────────────────────────
+  async decisions(tenant: ApiTenant, slug: string) {
+    const p = await this.project(tenant, slug);
+    const rows = await this.db
+      .select({
+        id: architectureDecisions.id,
+        kind: architectureDecisions.kind,
+        version: architectureDecisions.version,
+        rationale: architectureDecisions.rationale,
+        details: architectureDecisions.details,
+        createdAt: architectureDecisions.createdAt,
+        actorName: users.name,
+      })
+      .from(architectureDecisions)
+      .leftJoin(users, eq(users.id, architectureDecisions.actorUserId))
+      .where(
+        and(
+          eq(architectureDecisions.organizationId, tenant.organizationId),
+          eq(architectureDecisions.projectId, p.id),
+        ),
+      )
+      .orderBy(desc(architectureDecisions.createdAt))
+      .limit(200);
+    const comments = rows.length
+      ? await this.db
+          .select({
+            id: decisionComments.id,
+            decisionId: decisionComments.decisionId,
+            body: decisionComments.body,
+            createdAt: decisionComments.createdAt,
+            authorName: users.name,
+          })
+          .from(decisionComments)
+          .leftJoin(users, eq(users.id, decisionComments.authorUserId))
+          .where(
+            and(
+              eq(decisionComments.projectId, p.id),
+              inArray(
+                decisionComments.decisionId,
+                rows.map((r) => r.id),
+              ),
+            ),
+          )
+          .orderBy(asc(decisionComments.createdAt))
+      : [];
+    return {
+      decisions: rows.map((r) => ({ ...r, comments: comments.filter((c) => c.decisionId === r.id) })),
+    };
+  }
+
+  async comment(tenant: ApiTenant, user: ApiUser, slug: string, decisionId: string, body: string) {
+    const p = await this.project(tenant, slug);
+    const [d] = await this.db
+      .select({ id: architectureDecisions.id })
+      .from(architectureDecisions)
+      .where(
+        and(
+          eq(architectureDecisions.id, decisionId),
+          eq(architectureDecisions.projectId, p.id),
+          eq(architectureDecisions.organizationId, tenant.organizationId),
+        ),
+      )
+      .limit(1);
+    if (!d) throw new NotFoundException("Decision not found");
+    const [c] = await this.db
+      .insert(decisionComments)
+      .values({
+        organizationId: tenant.organizationId,
+        projectId: p.id,
+        decisionId,
+        body,
+        authorUserId: user.id,
+      })
+      .returning();
+    return { comment: c };
+  }
+
+  /** Raised by callers that need an approved version (Terraform). */
+  async approvedVersion(tenant: ApiTenant, projectId: string): Promise<VersionRow> {
+    const [row] = await this.db
+      .select()
+      .from(architectureVersions)
+      .where(
+        and(
+          eq(architectureVersions.organizationId, tenant.organizationId),
+          eq(architectureVersions.projectId, projectId),
+          eq(architectureVersions.status, "approved"),
+        ),
+      )
+      .limit(1);
+    if (!row)
+      throw new HttpException(
+        { code: "no_approved_architecture", message: "Approve an architecture version first." },
+        HttpStatus.CONFLICT,
+      );
+    return row;
+  }
+}

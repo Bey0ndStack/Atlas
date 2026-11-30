@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * E2E-02 (fixture mode): describe the e-commerce system → structured requirements with provenance → answer the
- * clarification questions → approve an inference. Requires the API started with
+ * E2E-02/E2E-03 (fixture mode): describe the e-commerce system → structured requirements with provenance → answer
+ * the clarification questions → approve an inference → approve requirements → compare alternatives → select →
+ * resolve unknown values → approve values → approve the architecture. The fixture file is consumed in order. Requires the API started with
  * ATLAS_AI_FIXTURES=apps/web/tests/e2e/fixtures/analyst.json (see docs/DEVELOPMENT.md).
  */
 const PROMPT =
@@ -19,7 +20,7 @@ async function linkFromMailbox(page: Page, to: string, pathPrefix: string) {
 
 const row = (page: Page, path: string) => page.locator(`[data-path="${path}"]`);
 
-test("describe a system, answer questions, approve an inference (E2E-02)", async ({ page }) => {
+test("describe a system, then choose and approve an architecture (E2E-02, E2E-03)", async ({ page }) => {
   const email = `req.${Date.now()}@example.com`;
   await page.goto("/register");
   await page.getByLabel("Name").fill("Rhea Requirements");
@@ -66,4 +67,45 @@ test("describe a system, answer questions, approve an inference (E2E-02)", async
   await expect(page.getByText(/I understood an e-commerce web application/)).toBeVisible();
   await expect(page.getByText("rev 3", { exact: true })).toBeVisible(); // 1 AI turn, 2 approval, 3 AI turn
   await expect(page.getByRole("list", { name: "Project progress" })).toContainText("current · 100%");
+
+  // Alternatives (E2E-03).
+  await page.getByRole("link", { name: "Continue to architecture →" }).click();
+  await page.getByRole("button", { name: "Approve revision 3" }).click();
+  await page.getByRole("button", { name: "Generate alternatives" }).click();
+  const fargate = page.getByRole("article", { name: "ECS on Fargate behind an ALB" });
+  await expect(fargate).toBeVisible();
+  await expect(fargate).toContainText("AI pick");
+  await expect(fargate).toContainText("No container hosts to patch");
+  await expect(page.getByRole("article", { name: /Kubernetes/ })).toHaveCount(0);
+  await expect(page.getByText(/narrative fixture · fixture-1/)).toBeVisible();
+
+  // Explainable scores: expand a dimension to see the rules.
+  await page.getByRole("button", { name: "Operational simplicity" }).click();
+  await expect(page.getByText(/BASE-ecs_fargate/).first()).toBeVisible();
+
+  // Reject needs a reason; the rejected alternative stays visible as rejected.
+  const ec2 = page.getByRole("article", { name: "Docker on EC2 Auto Scaling behind an ALB" });
+  await ec2.getByRole("button", { name: "Reject" }).click();
+  await ec2.getByLabel(/Reason for rejecting/).fill("We do not want to patch AMIs.");
+  await ec2.getByRole("button", { name: "Reject" }).click();
+  await expect(ec2).toContainText("rejected");
+
+  await fargate.getByRole("button", { name: "Select" }).click();
+  await expect(fargate).toContainText("selected");
+  await expect(page.getByRole("button", { name: "Approve for Terraform" })).toBeDisabled();
+
+  // Values only the user can provide are never guessed.
+  await page.getByLabel(/container_image/).fill("123456789012.dkr.ecr.eu-west-1.amazonaws.com/shop:1.0.0");
+  await page.getByLabel(/container_port/).fill("8080");
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByRole("heading", { name: /Working architecture v3/ })).toBeVisible();
+  await page.getByRole("button", { name: "Approve all" }).click();
+  await expect(page.getByRole("heading", { name: /Working architecture v4/ })).toBeVisible();
+  await page.getByRole("button", { name: "Approve for Terraform" }).click();
+  await expect(page.getByText("Approved for Terraform generation")).toBeVisible();
+
+  // Decision log keeps the rationale.
+  await page.getByRole("link", { name: "Decisions" }).click();
+  await expect(page.getByText("We do not want to patch AMIs.")).toBeVisible();
+  await expect(page.getByText("approved the architecture for Terraform")).toBeVisible();
 });

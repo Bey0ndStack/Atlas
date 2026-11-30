@@ -45,7 +45,7 @@ describe("validateArchitecture", () => {
 
   it("rejects documents that violate the schema (unsupported resource kind)", () => {
     const ir = mutate((ir) => {
-      (ir.resources[0] as { kind: string }).kind = "aws.eks_cluster";
+      (ir.resources[0] as { kind: string }).kind = "aws.lambda_function"; // not in the catalog
     });
     const result = validateArchitecture(ir);
     expect(result.valid).toBe(false);

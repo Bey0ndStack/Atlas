@@ -9,3 +9,7 @@ export * from "./authz/permissions";
 export * from "./billing/plans";
 export * from "./requirements/fields";
 export * from "./requirements/engine";
+export * from "./architecture/patterns";
+export * from "./architecture/scoring";
+export * from "./architecture/alternatives";
+export * from "./architecture/edits";

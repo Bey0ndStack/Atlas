@@ -21,10 +21,21 @@ const ACTION_TEXT: Record<string, string> = {
   "requirements.approve": "approved a requirement",
   "requirements.reject": "rejected a requirement",
   "requirements.clear": "cleared a requirement",
+  "architecture.approve_requirements": "approved the requirements",
+  "architecture.generate": "generated architecture alternatives",
+  "architecture.rescore": "re-ranked alternatives",
+  "architecture.select": "selected an architecture",
+  "architecture.reject": "rejected an architecture",
+  "architecture.reconsider": "reconsidered an architecture",
+  "architecture.edit": "edited the architecture",
+  "architecture.approve_values": "approved proposed values",
+  "architecture.approve": "approved the architecture",
 };
 
 export function describeActivity(action: string, withProject = false): string {
   const text = ACTION_TEXT[action] ?? action;
   // Requirement actions read "… in <project>" where a project name follows (overview), plain elsewhere.
-  return withProject && action.startsWith("requirements.") ? `${text} in` : text;
+  return withProject && (action.startsWith("requirements.") || action.startsWith("architecture."))
+    ? `${text} in`
+    : text;
 }

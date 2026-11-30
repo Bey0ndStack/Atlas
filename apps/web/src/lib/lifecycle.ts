@@ -24,7 +24,7 @@ export const LIFECYCLE: {
     label: "Alternatives",
     description: "Compare explainable AWS architecture alternatives against your priorities.",
     milestone: 3,
-    available: false,
+    available: true,
   },
   {
     stage: "DESIGN",
