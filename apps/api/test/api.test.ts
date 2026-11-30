@@ -81,3 +81,18 @@ describe("RBAC (RBAC-01)", () => {
     expect(res.body.projects).toHaveLength(1);
   });
 });
+
+describe("AI provider status (AI-01)", () => {
+  it("requires a session and reports unconfigured providers without secrets", async () => {
+    await http().get("/api/v1/ai/providers").expect(401);
+    const s = await seedUserWithSession("Ai");
+    const res = await http().get("/api/v1/ai/providers").set("Cookie", s.cookie).expect(200);
+    expect(res.body.providers.map((p: { id: string }) => p.id)).toEqual([
+      "anthropic",
+      "openai",
+      "gemini",
+      "xai",
+    ]);
+    for (const p of res.body.providers) expect(p).not.toHaveProperty("apiKey");
+  });
+});

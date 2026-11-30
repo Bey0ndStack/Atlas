@@ -6,3 +6,4 @@ export * from "./ir/findings";
 export * from "./ir/validate";
 export * from "./ir/examples";
 export * from "./authz/permissions";
+export * from "./billing/plans";

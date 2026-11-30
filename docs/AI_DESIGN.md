@@ -1,6 +1,8 @@
 # AI Design
 
-**Status: design only.** No model calls exist in v0.1. This document is the contract Milestones 2–3 implement.
+**Status:** provider layer implemented in `apps/api/src/ai` (ADR-0013): Anthropic, OpenAI, Gemini and xAI adapters,
+schema-validated structured output with ≤2 repairs, role-based agents with fallback, an independent architect
+panel, usage metering and monthly limits. Domain prompts (requirements extraction, alternatives) build on it.
 
 ## Principles
 

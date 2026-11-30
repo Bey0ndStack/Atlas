@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import { AiModule } from "./ai/ai.module";
 import { CsrfGuard } from "./auth/csrf.guard";
 import { SessionGuard } from "./auth/session.guard";
 import { API_ENV, loadApiEnv, type ApiEnv } from "./config/env";
@@ -19,7 +20,7 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DatabaseModule],
+      imports: [DatabaseModule, AiModule],
       controllers: [HealthController, MeController, ProjectsController],
       providers: [
         { provide: API_ENV, useValue: env },
