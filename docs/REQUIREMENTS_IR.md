@@ -1,7 +1,7 @@
 # Requirements IR (`atlas.requirements/v0`)
 
 **Status:** schema and missing-information detection implemented in
-[`src/domain/ir/requirements-ir.ts`](../src/domain/ir/requirements-ir.ts); persistence and extraction are Milestone 2.
+[`packages/domain/src/ir/requirements-ir.ts`](../packages/domain/src/ir/requirements-ir.ts); persistence and extraction are Milestone 2.
 
 The Requirements IR captures **what the user wants**, with no implementation choices. The Architecture IR
 captures **how** — they are deliberately separate ([ADR-0006](adr/0006-separate-requirements-and-architecture-ir.md)).

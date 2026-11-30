@@ -1,9 +1,12 @@
-import "dotenv/config";
+import path from "node:path";
+import { config } from "dotenv";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "../src/server/db/schema";
+import * as schema from "../src/schema";
+
+config({ path: path.resolve(__dirname, "../../../.env") });
 
 /**
  * Local demo data. Idempotent. Every project it creates is flagged isDemo and labeled "Demo data"

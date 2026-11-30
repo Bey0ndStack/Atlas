@@ -18,7 +18,7 @@ Report vulnerabilities privately to the BeyondStack maintainers; do not open pub
 ## 2. Authorization (RBAC foundation)
 
 Roles: OWNER, ADMIN, MEMBER, VIEWER. Permission matrix in
-[`permissions.ts`](../src/server/tenancy/permissions.ts). Checked server-side on every call; the UI only
+[`permissions.ts`](../apps/web/src/server/tenancy/permissions.ts). Checked server-side on every call; the UI only
 hides what the server already refuses.
 
 ## 3. Multi-tenant isolation

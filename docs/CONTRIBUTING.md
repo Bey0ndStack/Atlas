@@ -17,7 +17,7 @@
 ## Code standards
 
 TypeScript strict, no `any` without a comment explaining why. Validate inputs with Zod at service
-boundaries. Server-only code in `src/server`; pure logic in `src/domain`. Tests for every service rule and
+boundaries. Web server-only code in `apps/web/src/server`, new backend domains in `apps/api`; pure logic in `packages/domain`. Tests for every service rule and
 every validator rule (positive and negative). No secrets in code, fixtures or logs.
 
 ## Honesty rule

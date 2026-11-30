@@ -39,7 +39,8 @@ With `MAIL_TRANSPORT=outbox`, all mail is stored in `dev_mail_messages` and show
 
 ## Conventions
 
-- Server code lives in `src/server/**`; UI never imports the DB client (lint-enforced).
+- Web server code lives in `apps/web/src/server/**`; UI never imports the DB client (lint-enforced).
+- New backend domains go in `apps/api` (NestJS); shared schema/queries in `packages/db` (ADR-0012).
 - Every tenant-scoped service begins with `requireAccess`.
-- Pure domain logic in `src/domain/**` has no I/O.
+- Pure domain logic in `packages/domain` has no I/O.
 - Don't add UI for features that don't work. Planned features may be described, never faked.

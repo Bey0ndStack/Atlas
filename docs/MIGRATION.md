@@ -9,3 +9,15 @@ migration unless a step says so explicitly.
 | 2    | Add `apps/api` (NestJS) with health, session guard and tenant guard using shared queries; Next.js rewrites `/api/v1/*`. | API tests: web-created session accepted, revoked session rejected, non-member 404, role matrix; web suites unchanged.         | Remove the rewrite (`ATLAS_API_URL` unset → web serves no `/api/v1`), stop the API. No data impact.                            | planned |
 | 3    | AI provider layer + multi-agent orchestrator in API.                                                                    | Adapter contract tests (mocked HTTP), schema-failure tests, fixture-based orchestrator tests.                                 | Feature flag `ATLAS_AI_ENABLED=false`.                                                                                         | planned |
 | 4    | Requirements engine (M2): new tables (additive migration), endpoints, web UI.                                           | Integration + E2E with fixture provider; existing suites unchanged.                                                           | Flag off hides UI; additive tables can stay (no reads elsewhere) or be dropped by a down migration in `packages/db/rollback/`. | planned |
+
+## Step 1 evidence (2026-11-30)
+
+- Files moved with `git mv` (history preserved): 171 renames.
+- Migrations directory content hash unchanged: `6e42aa08be98b9cb` before and after; `db:check` clean;
+  `db:migrate` is a no-op on the existing database (no data change).
+- Tests before → after: unit 38 → 38 (23 domain + 15 web), integration 18 → 18, E2E 2 → 2; lint, typecheck,
+  production build (standalone output includes `@atlas/*` packages) green.
+- Brand scripts regenerate byte-identical logo assets from their new location.
+- Fixes needed during the step (recorded for reviewers): the root `.env` is loaded with
+  `node --env-file-if-exists` because Next.js only reads `.env` from its own directory; Playwright output moved
+  to the repo root because writes inside `apps/web` triggered dev-server recompiles mid-test.

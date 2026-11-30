@@ -1,7 +1,7 @@
 # Architecture IR (`atlas.architecture/v0`)
 
 **Status:** schema, resource catalog and structural validator implemented in
-[`src/domain/ir/`](../src/domain/ir). Persistence, approval UI and canvas sync are Milestones 3–4.
+[`packages/domain/src/ir/`](../packages/domain/src/ir). Persistence, approval UI and canvas sync are Milestones 3–4.
 
 The Architecture IR is the **single source of truth** for the diagram, the validator and the Terraform
 generator. Diagram layout is stored on resources but never affects validation or generation.
@@ -39,7 +39,7 @@ version), `decidedBy`, `decidedAt`, and `revision`.
 `aws.vpc`, `aws.subnet`, `aws.route_table`, `aws.internet_gateway`, `aws.nat_gateway`,
 `aws.security_group`, `aws.alb`, `aws.ecs_cluster`, `aws.ecs_service`, `aws.ecs_task_definition`,
 `aws.rds_postgres`, `aws.s3_bucket`, `aws.iam_role`. The catalog
-([`catalog.ts`](../src/domain/ir/catalog.ts)) is an allow-list: per kind it defines allowed parents,
+([`catalog.ts`](../packages/domain/src/ir/catalog.ts)) is an allow-list: per kind it defines allowed parents,
 properties (type, required, high-impact) and nothing else may enter an IR.
 
 ## 4. Typed relationships

@@ -1,6 +1,6 @@
 # Data Model
 
-Source of truth: [`src/server/db/schema.ts`](../src/server/db/schema.ts). Migrations: [`drizzle/`](../drizzle).
+Source of truth: [`packages/db/src/schema.ts`](../packages/db/src/schema.ts). Migrations: [`packages/db/drizzle/`](../packages/db/drizzle).
 All primary keys are UUIDs (`gen_random_uuid()`); all timestamps are `timestamptz`.
 
 ## Entities (implemented)

@@ -1,7 +1,9 @@
-.next
-node_modules
+**/.next
+**/node_modules
+**/dist
 package-lock.json
-prisma/migrations
+packages/db/drizzle
 coverage
-public
+apps/web/public
 docs/brand
+test-results

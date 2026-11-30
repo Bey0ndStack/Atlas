@@ -6,8 +6,8 @@ color appears only when it communicates meaning.** Decision record: [ADR-0010](a
 
 ## Tokens
 
-Single source: [`src/styles/tokens.css`](../src/styles/tokens.css) (`--atlas-*`), mapped to Tailwind utilities in
-[`src/app/globals.css`](../src/app/globals.css). Tailwind's default palette is disabled (`--color-*: initial`), so
+Single source: [`apps/web/src/styles/tokens.css`](../apps/web/src/styles/tokens.css) (`--atlas-*`), mapped to Tailwind utilities in
+[`apps/web/src/app/globals.css`](../apps/web/src/app/globals.css). Tailwind's default palette is disabled (`--color-*: initial`), so
 components _cannot_ use non-token colors.
 
 | Token                                          | Dark                                          | Utility                                                     |
@@ -31,19 +31,19 @@ everything respects `prefers-reduced-motion`.
 - `--atlas-brand` is the exact signal-node teal of the official BeyondStack logo (from the corporate website
   source, `Bey0ndStack/.github`). It is used **only** for: the 2px active-nav indicator, the text caret and
   selection, and one detail per screen (landing eyebrow dot). Never backgrounds, buttons, cards or gradients.
-- The official BeyondStack logo appears unmodified (`public/brand/beyondstack-logo-primary-*.svg`) in the landing
+- The official BeyondStack logo appears unmodified (`apps/web/public/brand/beyondstack-logo-primary-*.svg`) in the landing
   footer as the "A product of BeyondStack" credit.
 - **Atlas logo** — the official _Atlas Pipeline_ logo kit ([ADR-0011](adr/0011-atlas-eye-logo-kit.md)): a gold
   eye with teal pipeline/circuit traces, and an "ATLAS / BY BEYONDSTACK" serif wordmark. Text is already outlined.
-  - Kit files, unmodified: `public/brand/kit/` (color-dark, color-light, white, black, stacked and mark-only
+  - Kit files, unmodified: `apps/web/public/brand/kit/` (color-dark, color-light, white, black, stacked and mark-only
     variants; favicons; app icon; OG image). Usage notes from the kit: [`docs/brand/LOGO_KIT_USAGE.html`](brand/LOGO_KIT_USAGE.html).
   - **Wordmark font:** the "ATLAS" word is set in **Recursive Casual** (Recursive variable font, CASL=1, MONO=0,
     weight 700, OFL), outlined and fitted to the original wordmark box so "— BY BEYONDSTACK —" keeps its
-    alignment. Generated lockups (and the OG image) live in `public/brand/atlas-logo-*.svg` /
-    `atlas-og-image.svg` via `python3 scripts/brand/casual_wordmark.py`; the eye mark, tagline and fills are
-    unchanged. Kit originals in `public/brand/kit/` stay untouched.
-  - UI copies: `public/brand/atlas-*-tight.svg`, identical artwork with a viewBox that hugs it
-    (`node scripts/brand/tighten_logo_kit.mjs`, run after the wordmark script), so sizes in UI chrome are exact.
+    alignment. Generated lockups (and the OG image) live in `apps/web/public/brand/atlas-logo-*.svg` /
+    `atlas-og-image.svg` via `python3 scripts/brand/casual_wordmark.py` (from `apps/web`); the eye mark, tagline and fills are
+    unchanged. Kit originals in `apps/web/public/brand/kit/` stay untouched.
+  - UI copies: `apps/web/public/brand/atlas-*-tight.svg`, identical artwork with a viewBox that hugs it
+    (`node scripts/brand/tighten_logo_kit.mjs` from `apps/web`, run after the wordmark script), so sizes in UI chrome are exact.
   - Component: `components/brand/atlas-logo.tsx` — `variant="lockup" | "stacked" | "mark"`, `height`;
     shows color-dark on the dark theme and color-light on the light theme.
   - Placement: sidebar lockup 40px, mobile top bar 28px, landing header 32px, auth pages stacked 112px,
@@ -56,7 +56,7 @@ everything respects `prefers-reduced-motion`.
 Instrument Sans 400/500/600 for UI; JetBrains Mono 400/500 for code, identifiers, regions, milestones, ids.
 Page title 24/600 −0.02em; section 16/600; body 14/400; labels 12/500 muted. Sentence case.
 
-## Components (`src/components/ui`, `src/components/workspace`)
+## Components (`apps/web/src/components/ui`, `apps/web/src/components/workspace`)
 
 | Component                                                                                | Notes                                                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -87,7 +87,7 @@ strings `#D4D4D8`, comments `#52525B`, attributes `#A1A1AA`, numbers `#F59E0B`).
 
 ## QA
 
-`node scripts/qa/screenshots.mjs <dir> [light]` captures every implemented screen at 1440px and 390px and
+`node scripts/qa/screenshots.mjs <dir> [light]` (from `apps/web`) captures every implemented screen at 1440px and 390px and
 reports horizontal overflow. Checklist before shipping UI: no hex in components (except the
 `theme-color` meta, which can't read CSS variables), no gradients outside the logo, color only in status
 dots/demo dot/brand accent (the logo kit is the sole exception), ≤1 primary button per view, mono for identifiers, reduced-motion respected.

@@ -1,41 +1,40 @@
 # System Architecture
 
-Atlas is a **modular monolith**: one Next.js (App Router) application with strict internal module
-boundaries, one PostgreSQL database, and — from Milestone 6 — an isolated runner for Terraform tooling.
-No microservices until a real scaling or isolation need appears ([ADR-0001](adr/0001-modular-monolith-nextjs.md)).
+Atlas is a **Next.js + NestJS hybrid** in an npm-workspaces monorepo ([ADR-0012](adr/0012-nextjs-nestjs-hybrid.md),
+amending the modular-monolith [ADR-0001](adr/0001-modular-monolith-nextjs.md)). One PostgreSQL database, one schema
+and migration history, shared by every app. Terraform tooling runs in an isolated runner
+([ADR-0008](adr/0008-isolated-terraform-runner.md)). Migration progress: [MIGRATION.md](MIGRATION.md).
 
-## Layers
+## Repository layout
 
 ```
-src/app/            Routes, layouts, server actions (thin: parse FormData → call a service → map errors)
-src/components/     UI: design-system primitives (ui/), workspace shell (workspace/), brand
-src/lib/            Isomorphic helpers (no server secrets): slug, formatting, lifecycle, form state
-src/server/         Server-only application services — the only code that touches the database
-  auth/             crypto, sessions, auth service, cookie helpers (current.ts)
-  tenancy/          requireAccess() — the single tenant gate; RBAC permission matrix
-  projects/         tenant-scoped project service
-  billing/          plan definitions, entitlements, usage events
-  audit/            append-only activity events
-  mail/             mail transport abstraction
-  db/               Drizzle schema + pooled client
-src/domain/         Pure domain logic, no I/O: Requirements IR, Architecture IR, catalog, validator
-drizzle/            Committed SQL migrations
+apps/web/            Next.js App Router — product UI, auth flows, workspaces, projects (working features)
+  src/app/           routes, layouts, server actions (thin: parse → service → map errors)
+  src/components/    design system (ui/), workspace shell, brand
+  src/lib/           isomorphic helpers (no secrets)
+  src/server/        web server services: auth, tenancy, projects, billing, audit, mail, db client
+apps/api/            NestJS — new backend domains (AI orchestration, requirements, architecture, validation,
+                     generation, runner jobs, knowledge, integrations, billing webhooks)   [migration step 2+]
+packages/db/         Drizzle schema, SQL migrations (drizzle/), shared queries, migrate + seed scripts
+packages/domain/     pure domain: Requirements IR, Architecture IR, catalog, validator (no I/O)
+scripts/github/      backlog → GitHub bootstrap, roadmap generator
 ```
 
 Rules:
 
-- **UI never queries the database.** ESLint blocks importing the DB client outside `src/server/**`.
-- **Every tenant-scoped service call starts with `requireAccess(actor, orgSlug, action)`** and every
-  query filters by the resolved `organizationId`. See [SECURITY.md §3](SECURITY.md#3-multi-tenant-isolation).
-- **`src/domain` is pure.** It has no database, network or framework imports, so the IRs, validator and
-  (later) the Terraform generator are deterministic and testable in isolation.
-- Server actions rely on Next.js's built-in Origin check for CSRF protection; they re-authenticate on every call.
+- **UI never queries the database.** ESLint blocks importing the DB client outside `apps/web/src/server/**`.
+- **Every tenant-scoped call starts with an access check** (`requireAccess` in web; the equivalent guard in the
+  API uses the same shared membership query). See [SECURITY.md §3](SECURITY.md#3-multi-tenant-isolation).
+- **`packages/domain` is pure**: no database, network or framework imports, so the IRs, validator and the
+  Terraform generator are deterministic and testable in isolation.
+- **One schema, one migration history** in `packages/db`; both apps build against it.
+- Server Actions rely on Next.js's Origin check for CSRF; the API requires a matching `Origin` on unsafe methods.
 
 ## Planned domains (not yet implemented)
 
 | Domain                                            | Milestone | Placement                                                                                          |
 | ------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
-| AI orchestration (LLM abstraction, conversations) | M2        | `src/server/ai/` — server-only, provider-agnostic                                                  |
+| AI orchestration (LLM abstraction, conversations) | M2        | `apps/api/src/ai/` — multi-provider, multi-agent (ADR-0013)                                        |
 | Requirements persistence                          | M2        | `src/server/requirements/` + `src/domain/ir`                                                       |
 | Architecture reasoning, versions, approvals       | M3        | `src/server/architecture/`                                                                         |
 | Visual designer                                   | M4        | `src/components/designer/` (React Flow), IR patches via server actions                             |

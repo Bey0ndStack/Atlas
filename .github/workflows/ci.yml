@@ -57,8 +57,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build:packages
       - name: Check migrations are in sync with the schema
-        run: npx drizzle-kit check
+        run: npm run db:check
         env:
           DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
       - run: npm run test:integration

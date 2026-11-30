@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 /** E2E against a running dev server (npm run dev) with MAIL_TRANSPORT=outbox. */
 export default defineConfig({
   testDir: "tests/e2e",
+  // Keep artifacts outside apps/web: writes inside the app trigger dev-server recompiles mid-test.
+  outputDir: "../../test-results/e2e",
   timeout: 90_000,
   // The dev server compiles routes on first visit; allow for that in assertions.
   expect: { timeout: 15_000 },

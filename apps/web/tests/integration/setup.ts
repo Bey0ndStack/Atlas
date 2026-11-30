@@ -1,9 +1,13 @@
-import "dotenv/config";
+import path from "node:path";
+import { config } from "dotenv";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach } from "vitest";
+import { MIGRATIONS_DIR } from "@atlas/db";
+
+config({ path: path.resolve(__dirname, "../../../../.env") });
 
 const url = process.env.DATABASE_URL_TEST;
 if (!url) throw new Error("DATABASE_URL_TEST is required for integration tests (see .env.example)");
@@ -21,7 +25,7 @@ const { resetRateLimits } = await import("@/server/rate-limit");
 beforeAll(async () => {
   resetEnvCache();
   const pool = new Pool({ connectionString: url, max: 1 });
-  await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
+  await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS_DIR });
   await pool.end();
 });
 
