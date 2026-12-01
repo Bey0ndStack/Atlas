@@ -664,7 +664,7 @@ export const issues = [
     5,
     "M5.1: truthful lifecycle and product claims",
     ["type:bug", "priority:high", "area:frontend"],
-    "Stepper respects `available`; approval records architecture validation (not GENERATION); overview shows \"Architecture approved\" and says no Terraform exists; landing page lists M0–M5 accurately and M6–M9 as planned.",
+    'Stepper respects `available`; approval records architecture validation (not GENERATION); overview shows "Architecture approved" and says no Terraform exists; landing page lists M0–M5 accurately and M6–M9 as planned.',
     ["No unbuilt stage is shown as done or current", "Covered by unit and E2E tests"],
     DONE,
   ),
