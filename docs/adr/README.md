@@ -20,5 +20,6 @@
 | [0016](0016-knowledge-base-pgvector.md)                   | Knowledge base on PostgreSQL + pgvector with table-backed jobs          | Accepted                                           |
 | [0017](0017-official-aws-icons-and-lucide.md)             | Official AWS Architecture Icons; Lucide for interface icons             | Accepted                                           |
 | [0018](0018-contour-identity.md)                          | Contour identity — new logo, typeface and palette                       | Accepted                                           |
+| [0019](0019-ai-cost-from-operator-price-table.md)         | AI cost per call from an operator-supplied, dated price table           | Accepted                                           |
 
 Format: Context · Decision · Consequences. New ADRs are append-only; superseded ones are marked, not deleted.

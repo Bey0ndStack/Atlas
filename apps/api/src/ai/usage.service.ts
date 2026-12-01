@@ -1,11 +1,37 @@
-import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { readFileSync } from "node:fs";
+import { HttpException, HttpStatus, Inject, Injectable, Optional } from "@nestjs/common";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { usageEvents, type AtlasDatabase } from "@atlas/db";
-import { getPlan, limitFor } from "@atlas/domain";
+import {
+  aiPriceTableSchema,
+  costMicroUsd,
+  getPlan,
+  limitFor,
+  priceFor,
+  type AiPriceTable,
+} from "@atlas/domain";
 import { DB } from "../database/database.module";
 import type { ProviderId } from "./types";
 
 export const AI_CALLS = "ai.calls";
+/** Total cost of priced AI calls (chat and embeddings), in micro-dollars (1 USD = 1,000,000). */
+export const AI_COST = "ai.cost.microusd";
+export const AI_PRICING = Symbol("AI_PRICING");
+
+/**
+ * Operator-supplied price table (ADR-0019): ATLAS_AI_PRICING_FILE points to a JSON file in the aiPriceTableSchema
+ * format. Unset means no prices: calls are recorded as unpriced. An invalid file stops startup instead of
+ * silently producing wrong costs.
+ */
+export function pricingFromEnv(env: NodeJS.ProcessEnv = process.env): AiPriceTable | null {
+  if (!env.ATLAS_AI_PRICING_FILE) return null;
+  const parsed = aiPriceTableSchema.safeParse(JSON.parse(readFileSync(env.ATLAS_AI_PRICING_FILE, "utf8")));
+  if (!parsed.success)
+    throw new Error(
+      `ATLAS_AI_PRICING_FILE is invalid: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`,
+    );
+  return parsed.data;
+}
 /** Characters sent to a hosted embedding provider (the unit the monthly allowance is checked against). */
 export const EMBEDDING_CHARACTERS = "embeddings.characters";
 
@@ -20,7 +46,35 @@ export class EmbeddingAllowanceError extends HttpException {
 /** AI metering and limits (AI-04, BILL-02). Limits are checked before a model is called. */
 @Injectable()
 export class AiUsageService {
-  constructor(@Inject(DB) private readonly db: AtlasDatabase) {}
+  constructor(
+    @Inject(DB) private readonly db: AtlasDatabase,
+    @Optional() @Inject(AI_PRICING) private readonly pricing: AiPriceTable | null = null,
+  ) {}
+
+  /** Whether costs can be computed, without exposing prices to callers that only need the status. */
+  pricingStatus() {
+    return { configured: this.pricing !== null, currency: "USD", entries: this.pricing?.prices.length ?? 0 };
+  }
+
+  /** Cost rows for one call: the cost when a price is in effect, otherwise an unpriced marker (never a guess). */
+  private costRows(
+    organizationId: string,
+    userId: string | null,
+    kind: "chat" | "embedding",
+    provider: string,
+    model: string,
+    usage: { inputTokens: number | null; outputTokens?: number },
+  ): (typeof usageEvents.$inferInsert)[] {
+    const price =
+      usage.inputTokens === null ? null : priceFor(this.pricing, kind, provider, model, new Date());
+    if (!price || usage.inputTokens === null)
+      return [{ organizationId, userId, metric: `ai.unpriced.${kind}.${provider}`, quantity: 1 }];
+    const micro = costMicroUsd(price, { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
+    return [
+      { organizationId, userId, metric: AI_COST, quantity: micro },
+      { organizationId, userId, metric: `${AI_COST}.${provider}`, quantity: micro },
+    ];
+  }
 
   private monthStart(now = new Date()) {
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -60,13 +114,17 @@ export class AiUsageService {
     organizationId: string,
     userId: string,
     provider: ProviderId,
+    model: string,
     usage: { inputTokens: number; outputTokens: number },
   ) {
-    await this.db.insert(usageEvents).values([
-      { organizationId, userId, metric: AI_CALLS, quantity: 1 },
-      { organizationId, userId, metric: `ai.tokens.input.${provider}`, quantity: usage.inputTokens },
-      { organizationId, userId, metric: `ai.tokens.output.${provider}`, quantity: usage.outputTokens },
-    ]);
+    await this.db
+      .insert(usageEvents)
+      .values([
+        { organizationId, userId, metric: AI_CALLS, quantity: 1 },
+        { organizationId, userId, metric: `ai.tokens.input.${provider}`, quantity: usage.inputTokens },
+        { organizationId, userId, metric: `ai.tokens.output.${provider}`, quantity: usage.outputTokens },
+        ...this.costRows(organizationId, userId, "chat", provider, model, usage),
+      ]);
   }
 
   // ── hosted embeddings (#116) ───────────────────────────────────────────────
@@ -99,6 +157,7 @@ export class AiUsageService {
     organizationId: string,
     userId: string | null,
     provider: string,
+    model: string,
     usage: { characters: number; inputTokens: number | null },
   ) {
     const rows: (typeof usageEvents.$inferInsert)[] = [
@@ -112,6 +171,8 @@ export class AiUsageService {
         metric: `embeddings.tokens.${provider}`,
         quantity: usage.inputTokens,
       });
+    // Embedding cost needs provider-reported tokens; without them (Gemini batch) the call is unpriced.
+    rows.push(...this.costRows(organizationId, userId, "embedding", provider, model, usage));
     await this.db.insert(usageEvents).values(rows);
   }
 }

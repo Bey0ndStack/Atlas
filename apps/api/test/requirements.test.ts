@@ -127,6 +127,8 @@ describe("requirements conversation (AI-06, AI-07, AI-08, IR-02)", () => {
       "ai.calls",
       "ai.tokens.input.fixture",
       "ai.tokens.output.fixture",
+      // No operator price table in tests: the call is recorded as unpriced, never estimated (ADR-0019).
+      "ai.unpriced.chat.fixture",
     ]);
     await pool.end();
   });

@@ -541,7 +541,7 @@ export class ArchitectureService {
       attempts: r.attemptsLog,
       createdById: user.id,
     });
-    await this.usage.record(tenant.organizationId, user.id, r.provider, r.usage);
+    await this.usage.record(tenant.organizationId, user.id, r.provider, r.model, r.usage);
   }
 
   /** Deterministic re-ranking with user priorities (ALT-03). Updates scoring metadata, never IR. */

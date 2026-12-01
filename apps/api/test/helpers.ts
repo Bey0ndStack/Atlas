@@ -5,6 +5,7 @@ import "reflect-metadata";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import { createDatabase, hashToken, memberships, organizations, projects, sessions, users } from "@atlas/db";
+import type { AiPriceTable } from "@atlas/domain";
 import { loadAiConfig } from "../src/ai/config";
 import { ProviderRegistry } from "../src/ai/registry";
 import { AppModule } from "../src/app.module";
@@ -13,6 +14,7 @@ import { configureApp } from "../src/configure";
 import { LocalHashEmbeddings, type EmbeddingProvider } from "../src/knowledge/embeddings";
 import { FetchError, type DocumentFetcher } from "../src/knowledge/fetcher";
 import { DOCUMENT_FETCHER, EMBEDDINGS } from "../src/knowledge/knowledge.service";
+import { AI_PRICING } from "../src/ai/usage.service";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
 export const ORIGIN = "http://atlas.test";
@@ -22,6 +24,8 @@ export async function createApp(
     registry?: ProviderRegistry;
     fetcher?: DocumentFetcher;
     embeddings?: EmbeddingProvider | null;
+    /** Operator price table (ADR-0019); none by default, so AI calls are recorded as unpriced. */
+    pricing?: AiPriceTable | null;
   } = {},
 ): Promise<{ app: INestApplication; close: () => Promise<void> }> {
   const env = loadApiEnv({ NODE_ENV: "test", DATABASE_URL: process.env.DATABASE_URL_TEST, APP_URL: ORIGIN });
@@ -34,7 +38,9 @@ export async function createApp(
     .overrideProvider(DOCUMENT_FETCHER)
     .useValue(opts.fetcher ?? fixtureFetcher())
     .overrideProvider(EMBEDDINGS)
-    .useValue(opts.embeddings === undefined ? new LocalHashEmbeddings() : opts.embeddings);
+    .useValue(opts.embeddings === undefined ? new LocalHashEmbeddings() : opts.embeddings)
+    .overrideProvider(AI_PRICING)
+    .useValue(opts.pricing ?? null);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);

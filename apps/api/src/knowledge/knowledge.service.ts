@@ -469,10 +469,16 @@ export class KnowledgeService {
         const result = await this.embeddings.embed(batch);
         vectors.push(...result.vectors);
         if (meterOrg)
-          await this.usage.recordEmbedding(meterOrg, src.createdById ?? null, this.embeddings.id, {
-            characters: characters(batch),
-            inputTokens: result.inputTokens,
-          });
+          await this.usage.recordEmbedding(
+            meterOrg,
+            src.createdById ?? null,
+            this.embeddings.id,
+            this.embeddings.model,
+            {
+              characters: characters(batch),
+              inputTokens: result.inputTokens,
+            },
+          );
       }
       await this.stage(jobId, "store");
       const old = await this.db
@@ -572,10 +578,16 @@ export class KnowledgeService {
       await this.usage.assertEmbeddingAllowance(tenant.organizationId, tenant.planKey, query.length);
     const embedded = await this.embeddings.embed([query]);
     if (this.embeddings.live)
-      await this.usage.recordEmbedding(tenant.organizationId, null, this.embeddings.id, {
-        characters: query.length,
-        inputTokens: embedded.inputTokens,
-      });
+      await this.usage.recordEmbedding(
+        tenant.organizationId,
+        null,
+        this.embeddings.id,
+        this.embeddings.model,
+        {
+          characters: query.length,
+          inputTokens: embedded.inputTokens,
+        },
+      );
     const [vec] = embedded.vectors;
     const literal = `[${vec!.join(",")}]`;
     const kinds = (opts.kinds ?? []).filter((k) => (KNOWLEDGE_KINDS as readonly string[]).includes(k));
@@ -677,7 +689,7 @@ export class KnowledgeService {
       schemaName: "knowledge_answer",
       maxOutputTokens: 1500,
     });
-    await this.usage.record(tenant.organizationId, user.id, res.provider, res.usage);
+    await this.usage.record(tenant.organizationId, user.id, res.provider, res.model, res.usage);
     const checked = validateCitations(
       res.data,
       hits.map((h) => h.chunkId),
