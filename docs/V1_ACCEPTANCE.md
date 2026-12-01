@@ -177,11 +177,11 @@ published): until it does, PASS means the test exists and passes locally, record
 
 ## 15. Architecture migration (Next.js + NestJS)
 
-| ID     | Acceptance criterion                                                                                            | Verify | Status                                                                                                             |
-| ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | PARTIAL steps 1–7 PASS (step 7: migration 0003 applied, rolled back and re-applied on a scratch database); ongoing |
-| MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | PASS                                                                                                               |
-| MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | PASS                                                                                                               |
+| ID     | Acceptance criterion                                                                                            | Verify | Status                                                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | PARTIAL steps 1–8 PASS locally (step 7: migration 0003 applied, rolled back and re-applied on a scratch database; step 8: M5.1 stage change, no migration); CI has never run; ongoing |
+| MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | PASS                                                                                                                                                                                  |
+| MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | PASS                                                                                                                                                                                  |
 
 ## 16. Integrated end-to-end journeys (all must pass)
 
