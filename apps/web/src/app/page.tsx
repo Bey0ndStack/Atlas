@@ -85,31 +85,44 @@ export default async function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-20 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px]">
-          <div>
-            <p className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
-              <span className="atlas-dot bg-brand" aria-hidden />
-              early access · v0.2 · aws + terraform
-            </p>
-            <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
-              Design smarter.
-              <br />
-              <span className="text-fg-2">Build confidently.</span>
-            </h1>
-            <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
-              Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the
-              questions that matter, proposes AWS architectures with honest trade-offs, and checks the design
-              you approve against deterministic rules. Terraform generation is next on the roadmap.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-2">
-              <ButtonLink href={user ? "/app" : "/register"} variant="primary">
-                {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
-              </ButtonLink>
-              <ButtonLink href="#status">What works today</ButtonLink>
+        <div className="relative">
+          <div className="atlas-dot-grid pointer-events-none absolute inset-0" aria-hidden />
+          <section className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-20 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px]">
+            <div>
+              <a
+                href="#status"
+                className="group border-line bg-surface hover:border-line-strong inline-flex h-7 items-stretch overflow-hidden rounded border text-xs transition-colors"
+              >
+                <span className="bg-elevated text-fg flex items-center px-2.5 font-medium">Early access</span>
+                <span className="border-line text-fg-2 flex items-center gap-1.5 border-l px-2.5 font-mono">
+                  v0.2 · AWS + Terraform
+                  <ArrowRight
+                    size={12}
+                    className="text-fg-muted group-hover:text-fg transition-colors"
+                    aria-hidden
+                  />
+                </span>
+              </a>
+              <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
+                Design smarter.
+                <br />
+                <span className="text-fg-2">Build confidently.</span>
+              </h1>
+              <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
+                Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the
+                questions that matter, proposes AWS architectures with honest trade-offs, and checks the
+                design you approve against deterministic rules. Terraform generation is next on the roadmap.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-2">
+                <ButtonLink href={user ? "/app" : "/register"} variant="primary">
+                  {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
+                </ButtonLink>
+                <ButtonLink href="#status">What works today</ButtonLink>
+              </div>
             </div>
-          </div>
-          <HeroContour className="hidden w-full lg:block" />
-        </section>
+            <HeroContour className="hidden w-full lg:block" />
+          </section>
+        </div>
 
         <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-8" aria-labelledby="lifecycle">
           <h2 id="lifecycle" className="text-fg-muted mb-3 text-xs font-medium">

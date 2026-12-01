@@ -82,6 +82,16 @@
 }
 
 @layer components {
+  /* Dot grid behind hero areas: light dots on dark, dark dots on light; fades out downward. */
+  .atlas-dot-grid {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--atlas-text) 24%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 22px 22px;
+    background-position: 11px 11px;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  }
   .atlas-dot {
     width: 6px;
     height: 6px;
