@@ -20,7 +20,7 @@ export async function exportDiagram(
   const vp = getViewportForBounds(bounds, width, height, 0.1, 2, `${pad}px`);
   const options = {
     backgroundColor:
-      getComputedStyle(document.documentElement).getPropertyValue("--atlas-bg").trim() || "#050505",
+      getComputedStyle(document.documentElement).getPropertyValue("--atlas-bg").trim() || "#0c0d0c",
     width,
     height,
     style: {

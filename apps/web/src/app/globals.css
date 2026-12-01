@@ -24,6 +24,7 @@
   --color-btn: var(--atlas-btn-bg);
   --color-btn-fg: var(--atlas-btn-text);
   --color-btn-hover: var(--atlas-btn-bg-hover);
+  --color-btn-border: var(--atlas-btn-border);
   --color-success: var(--atlas-success);
   --color-danger: var(--atlas-danger);
   --color-warning: var(--atlas-warning);
@@ -31,8 +32,9 @@
   --color-danger-bg: var(--atlas-danger-bg);
   --color-warning-bg: var(--atlas-warning-bg);
   --color-brand: var(--atlas-brand);
+  --color-accent: var(--atlas-accent-text);
 
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 
   --radius-*: initial;

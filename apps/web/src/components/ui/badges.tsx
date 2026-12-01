@@ -79,7 +79,7 @@ export function DemoBadge() {
 export function TierBadge({ planKey, name }: { planKey: string; name: string }) {
   if (planKey === "enterprise") {
     return (
-      <span className={cn(base, "bg-btn text-btn-fg border-transparent")}>
+      <span className={cn(base, "bg-fg text-bg border-transparent")}>
         <Building2 size={13} aria-hidden />
         {name}
       </span>

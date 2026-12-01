@@ -1,6 +1,6 @@
 # ADR-0010: Monochrome design system and Atlas product identity
 
-**Status:** Accepted · 2026-11-30 · Supersedes the cyan-led styling of the v0.1 foundation · Logo decision superseded by [ADR-0011](0011-atlas-eye-logo-kit.md)
+**Status:** Accepted · 2026-11-30 · Supersedes the cyan-led styling of the v0.1 foundation · Logo decision superseded by [ADR-0011](0011-atlas-eye-logo-kit.md) · Palette and typeface superseded by [ADR-0018](0018-contour-identity.md)
 
 ## Context
 

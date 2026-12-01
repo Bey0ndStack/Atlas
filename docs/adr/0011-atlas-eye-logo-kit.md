@@ -1,6 +1,6 @@
 # ADR-0011: Official Atlas logo — the "Atlas Pipeline" eye logo kit
 
-**Status:** Accepted · 2026-11-30 · Supersedes the logo part of ADR-0010 (holographic Kalam "A")
+**Status:** Superseded by [ADR-0018](0018-contour-identity.md) (2026-12-01) · Was: accepted 2026-11-30, superseding the logo part of ADR-0010 (holographic Kalam "A")
 
 ## Context
 

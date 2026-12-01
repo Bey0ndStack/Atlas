@@ -1,48 +1,125 @@
-/* eslint-disable @next/next/no-img-element -- static brand SVGs; next/image adds nothing for vector logos */
 import { cn } from "@/lib/cn";
 
 /**
- * Official Atlas logo (Atlas Pipeline logo kit, public/brand/kit — see docs/brand/LOGO_KIT_USAGE.html).
- * The UI uses "-tight" copies whose viewBox hugs the artwork (scripts/brand/tighten_logo_kit.mjs); the
- * artwork itself is unmodified. The color-dark variant is shown on the dark theme and color-light on
- * the light theme. The logo is the only multi-color, gradient element in the product (DESIGN_SYSTEM.md).
+ * Atlas logo — Contour (ADR-0018). The mark is an "A" drawn as three map contour lines rising to a summit;
+ * the innermost line carries the lime accent. It is inline SVG on theme tokens, so it follows dark and light
+ * themes without separate files. The wordmark is set in Schibsted Grotesk (the product typeface).
+ * Static exports (favicon, app icons, OG image, public/brand/*.svg) come from scripts/brand/render-contour-assets.mjs.
  */
-const VARIANTS = {
-  lockup: { file: "atlas-logo", ratio: 353.6 / 108.6 },
-  stacked: { file: "atlas-logo-stacked", ratio: 369.0 / 459.2 },
-  mark: { file: "atlas-mark", ratio: 114.6 / 94.2 },
-} as const;
+export function ContourMark({ size = 32, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      aria-hidden
+      className={cn("shrink-0", className)}
+      style={{ display: "block" }}
+    >
+      <rect
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="8"
+        fill="var(--atlas-surface)"
+        stroke="var(--atlas-border-strong)"
+      />
+      <path
+        d="M5 25 L16 6 L27 25"
+        fill="none"
+        stroke="var(--atlas-text)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 25 L16 14.5 L22 25"
+        fill="none"
+        stroke="var(--atlas-text)"
+        strokeOpacity="0.62"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14 25 L16 21.5 L18 25"
+        fill="none"
+        stroke="var(--atlas-brand)"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export function AtlasLogo({
   variant = "lockup",
   height = 32,
   className,
 }: {
-  variant?: keyof typeof VARIANTS;
+  variant?: "lockup" | "stacked" | "mark";
   height?: number;
   className?: string;
 }) {
-  const { file, ratio } = VARIANTS[variant];
-  const width = Math.round(height * ratio);
-  const label = variant === "mark" ? "Atlas" : "Atlas by BeyondStack";
+  if (variant === "mark")
+    return (
+      <span className={cn("inline-flex shrink-0", className)} role="img" aria-label="Atlas">
+        <ContourMark size={height} />
+      </span>
+    );
+
+  if (variant === "stacked") {
+    const mark = Math.round(height * 0.5);
+    return (
+      <span
+        className={cn("inline-flex shrink-0 flex-col items-center", className)}
+        role="img"
+        aria-label="Atlas by BeyondStack"
+        style={{ gap: Math.round(height * 0.08) }}
+      >
+        <ContourMark size={mark} />
+        <span className="flex flex-col items-center" aria-hidden>
+          <span
+            className="text-fg font-semibold"
+            style={{ fontSize: Math.round(height * 0.26), lineHeight: 1, letterSpacing: "-0.035em" }}
+          >
+            Atlas
+          </span>
+          <span
+            className="text-fg-muted"
+            style={{ fontSize: Math.max(11, Math.round(height * 0.105)), marginTop: 4 }}
+          >
+            by BeyondStack
+          </span>
+        </span>
+      </span>
+    );
+  }
+
   return (
-    <span className={cn("inline-flex shrink-0", className)}>
-      <img
-        src={`/brand/${file}-color-dark-tight.svg`}
-        alt={label}
-        width={width}
-        height={height}
-        className="hidden dark:block"
-        draggable={false}
-      />
-      <img
-        src={`/brand/${file}-color-light-tight.svg`}
-        alt={label}
-        width={width}
-        height={height}
-        className="block dark:hidden"
-        draggable={false}
-      />
+    <span
+      className={cn("inline-flex shrink-0 items-center", className)}
+      role="img"
+      aria-label="Atlas by BeyondStack"
+      style={{ gap: Math.round(height * 0.3) }}
+    >
+      <ContourMark size={height} />
+      <span className="flex flex-col justify-center" aria-hidden>
+        <span
+          className="text-fg font-semibold"
+          style={{ fontSize: Math.round(height * 0.6), lineHeight: 1, letterSpacing: "-0.035em" }}
+        >
+          Atlas
+        </span>
+        <span
+          className="text-fg-muted"
+          style={{ fontSize: Math.max(10, Math.round(height * 0.31)), lineHeight: 1.2, marginTop: 1 }}
+        >
+          by BeyondStack
+        </span>
+      </span>
     </span>
   );
 }

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/brand/atlas-logo-color-dark-tight.svg">
-  <img alt="Atlas by BeyondStack" src="public/brand/atlas-logo-color-light-tight.svg" height="56">
+  <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/atlas-logo-dark.png">
+  <img alt="Atlas by BeyondStack" src="apps/web/public/brand/atlas-logo-light.png" height="56">
 </picture>
 
 # Atlas by BeyondStack
@@ -71,5 +71,5 @@ Zod · Vitest · Playwright. A modular monolith — see [`docs/ARCHITECTURE.md`]
 
 ---
 
-© BeyondStack. Proprietary — all rights reserved. Fonts: Instrument Sans, JetBrains Mono and Recursive (logo wordmark), all SIL OFL 1.1.
+© BeyondStack. Proprietary — all rights reserved. Fonts: Schibsted Grotesk and JetBrains Mono, both SIL OFL 1.1.
 AWS and Terraform are trademarks of their respective owners.

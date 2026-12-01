@@ -1,6 +1,7 @@
 import { ArrowRight, CircleDashed, GitBranch, Scale, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { AtlasLogo } from "@/components/brand/atlas-logo";
+import { HeroContour } from "@/components/brand/hero-contour";
 import { ThemeToggle } from "@/components/theme";
 import { StatusDot } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
@@ -74,7 +75,7 @@ export default async function LandingPage() {
                 <ButtonLink href="/login" variant="ghost">
                   Sign in
                 </ButtonLink>
-                <ButtonLink href="/register" variant="primary">
+                <ButtonLink href="/register" variant="secondary">
                   Get started
                 </ButtonLink>
               </>
@@ -84,27 +85,30 @@ export default async function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto max-w-[1200px] px-4 pt-20 pb-16 sm:px-8 sm:pt-28">
-          <p className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
-            <span className="atlas-dot bg-brand" aria-hidden />
-            early access · v0.2 · aws + terraform
-          </p>
-          <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
-            Design smarter.
-            <br />
-            <span className="text-fg-2">Build confidently.</span>
-          </h1>
-          <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
-            Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the questions
-            that matter, proposes AWS architectures with honest trade-offs, and checks the design you approve
-            against deterministic rules. Terraform generation is next on the roadmap.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-2">
-            <ButtonLink href={user ? "/app" : "/register"} variant="primary">
-              {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
-            </ButtonLink>
-            <ButtonLink href="#status">What works today</ButtonLink>
+        <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-20 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px]">
+          <div>
+            <p className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
+              <span className="atlas-dot bg-brand" aria-hidden />
+              early access · v0.2 · aws + terraform
+            </p>
+            <h1 className="mt-5 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">
+              Design smarter.
+              <br />
+              <span className="text-fg-2">Build confidently.</span>
+            </h1>
+            <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
+              Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the
+              questions that matter, proposes AWS architectures with honest trade-offs, and checks the design
+              you approve against deterministic rules. Terraform generation is next on the roadmap.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-2">
+              <ButtonLink href={user ? "/app" : "/register"} variant="primary">
+                {user ? "Open workspace" : "Create free account"} <ArrowRight aria-hidden />
+              </ButtonLink>
+              <ButtonLink href="#status">What works today</ButtonLink>
+            </div>
           </div>
+          <HeroContour className="hidden w-full lg:block" />
         </section>
 
         <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-8" aria-labelledby="lifecycle">

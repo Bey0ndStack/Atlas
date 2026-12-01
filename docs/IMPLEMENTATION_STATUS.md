@@ -16,9 +16,11 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 - **Architecture:** Next.js web + NestJS API in an npm-workspaces monorepo ([ADR-0012](adr/0012-nextjs-nestjs-hybrid.md)),
   multi-provider multi-agent AI ([ADR-0013](adr/0013-multi-provider-multi-agent-ai.md)). Migration steps 1–8 done,
   each with regression evidence and a rehearsed rollback ([MIGRATION.md](MIGRATION.md)).
-- **Design and brand are unchanged** from sessions 2–3: monochrome tokens (ADR-0010), official Atlas eye logo with
-  Recursive Casual wordmark (ADR-0011). Session 7 adds the official AWS Architecture Icons and Lucide for UI icons
-  (ADR-0017); cyan stays an accent only.
+- **Design and brand (session 8): Contour identity** ([ADR-0018](adr/0018-contour-identity.md)) — new contour-line
+  "A" mark, Schibsted Grotesk, warm graphite palette with one lime accent; replaces the eye logo (ADR-0011) and
+  the monochrome palette (ADR-0010). AWS Architecture Icons and Lucide stay (ADR-0017). Brand guide:
+  [docs/brand/CONTOUR.md](brand/CONTOUR.md); screenshots: `docs/screenshots/contour/`. Screenshots in
+  `docs/screenshots/m5*` predate it.
 
 ## Repository & GitHub
 
@@ -142,7 +144,7 @@ docs.aws.amazon.com pages"**, **"Semantic embeddings: live verification"** and *
 
 ## History
 
-- Session 8: post-M5 audit; M5.1 lifecycle truth and product claims; matrix reconciled (AI-04, VAL-08, RAG-03 → PARTIAL; VIS-08 added).
+- Session 8: post-M5 audit; M5.1 lifecycle truth and product claims; matrix reconciled (AI-04, VAL-08, RAG-03 → PARTIAL; VIS-08 added); Contour identity (ADR-0018).
 - Session 7: M5 rule registry, security/network/availability rules, overrides, knowledge base (ADR-0015/0016/0017).
 - Session 6: M3 closed (cost assumptions, combine, independent architects); M4 designer + draw.io import (ADR-0014).
 - Session 5: M3 alternatives slice (migration 0002, architecture API + UI, E2E-03 partial).
