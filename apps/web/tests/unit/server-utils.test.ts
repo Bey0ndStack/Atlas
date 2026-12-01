@@ -75,6 +75,7 @@ describe("plans & entitlements", () => {
       expect(Object.keys(plan.limits).sort()).toEqual([
         "activeProjects",
         "aiMessagesPerMonth",
+        "embeddingCharactersPerMonth",
         "membersPerOrganization",
         "privateDocuments",
       ]);

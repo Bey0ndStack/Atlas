@@ -6,6 +6,16 @@ import { DB } from "../database/database.module";
 import type { ProviderId } from "./types";
 
 export const AI_CALLS = "ai.calls";
+/** Characters sent to a hosted embedding provider (the unit the monthly allowance is checked against). */
+export const EMBEDDING_CHARACTERS = "embeddings.characters";
+
+/** Thrown before a hosted embedding call that would exceed the organization's monthly allowance. */
+export class EmbeddingAllowanceError extends HttpException {
+  readonly retryable = false;
+  constructor(message: string) {
+    super({ code: "entitlement", message }, HttpStatus.PAYMENT_REQUIRED);
+  }
+}
 
 /** AI metering and limits (AI-04, BILL-02). Limits are checked before a model is called. */
 @Injectable()
@@ -57,5 +67,51 @@ export class AiUsageService {
       { organizationId, userId, metric: `ai.tokens.input.${provider}`, quantity: usage.inputTokens },
       { organizationId, userId, metric: `ai.tokens.output.${provider}`, quantity: usage.outputTokens },
     ]);
+  }
+
+  // ── hosted embeddings (#116) ───────────────────────────────────────────────
+  async embeddingCharactersThisMonth(organizationId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ n: sql<string>`coalesce(sum(${usageEvents.quantity}), 0)::bigint` })
+      .from(usageEvents)
+      .where(
+        and(
+          eq(usageEvents.organizationId, organizationId),
+          eq(usageEvents.metric, EMBEDDING_CHARACTERS),
+          gte(usageEvents.createdAt, this.monthStart()),
+        ),
+      );
+    return Number(row?.n ?? 0);
+  }
+
+  /** Refuses (402) before the provider is called when the planned characters would exceed the monthly allowance. */
+  async assertEmbeddingAllowance(organizationId: string, planKey: string, plannedCharacters: number) {
+    const limit = limitFor(planKey, "embeddingCharactersPerMonth");
+    if (limit === null) return;
+    const used = await this.embeddingCharactersThisMonth(organizationId);
+    if (used + plannedCharacters > limit)
+      throw new EmbeddingAllowanceError(
+        `The ${getPlan(planKey).name} plan includes ${limit.toLocaleString("en-US")} characters of hosted embeddings per month; this workspace has used ${used.toLocaleString("en-US")} and this request needs ${plannedCharacters.toLocaleString("en-US")}. Upgrade or wait for next month.`,
+      );
+  }
+
+  async recordEmbedding(
+    organizationId: string,
+    userId: string | null,
+    provider: string,
+    usage: { characters: number; inputTokens: number | null },
+  ) {
+    const rows: (typeof usageEvents.$inferInsert)[] = [
+      { organizationId, userId, metric: EMBEDDING_CHARACTERS, quantity: usage.characters },
+      { organizationId, userId, metric: `embeddings.calls.${provider}`, quantity: 1 },
+    ];
+    if (usage.inputTokens !== null)
+      rows.push({
+        organizationId,
+        userId,
+        metric: `embeddings.tokens.${provider}`,
+        quantity: usage.inputTokens,
+      });
+    await this.db.insert(usageEvents).values(rows);
   }
 }

@@ -8,7 +8,12 @@ export type EntitlementKey =
   | "aiMessagesPerMonth"
   | "membersPerOrganization"
   /** Private knowledge documents (pasted, uploaded or URL) stored per organization; platform sources do not count. */
-  | "privateDocuments";
+  | "privateDocuments"
+  /**
+   * Characters sent to a hosted embedding provider per calendar month (UTC): document ingestion and search queries.
+   * Characters, not tokens, because not every provider reports tokens. The local embedder is free and not counted.
+   */
+  | "embeddingCharactersPerMonth";
 export type FeatureKey = "terraformExport" | "costAnalysis" | "gitIntegrations" | "customPolicies" | "sso";
 
 export type PlanDefinition = {
@@ -25,7 +30,13 @@ export const PLANS: Record<string, PlanDefinition> = {
     key: "community",
     name: "Community",
     priceHypothesis: "Free",
-    limits: { activeProjects: 3, aiMessagesPerMonth: 50, membersPerOrganization: 1, privateDocuments: 10 },
+    limits: {
+      activeProjects: 3,
+      aiMessagesPerMonth: 50,
+      membersPerOrganization: 1,
+      privateDocuments: 10,
+      embeddingCharactersPerMonth: 2_000_000,
+    },
     features: {
       terraformExport: true,
       costAnalysis: false,
@@ -43,6 +54,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       aiMessagesPerMonth: 1000,
       membersPerOrganization: 1,
       privateDocuments: 100,
+      embeddingCharactersPerMonth: 20_000_000,
     },
     features: {
       terraformExport: true,
@@ -61,6 +73,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       aiMessagesPerMonth: 10000,
       membersPerOrganization: 25,
       privateDocuments: 1000,
+      embeddingCharactersPerMonth: 200_000_000,
     },
     features: {
       terraformExport: true,
@@ -79,6 +92,7 @@ export const PLANS: Record<string, PlanDefinition> = {
       aiMessagesPerMonth: null,
       membersPerOrganization: null,
       privateDocuments: null,
+      embeddingCharactersPerMonth: null,
     },
     features: {
       terraformExport: true,

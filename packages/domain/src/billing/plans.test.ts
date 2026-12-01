@@ -11,6 +11,15 @@ describe("plan entitlements", () => {
     for (const plan of Object.values(PLANS)) expect(plan.limits).toHaveProperty("privateDocuments");
   });
 
+  it("every plan defines a monthly hosted-embedding allowance that grows with the plan (enterprise unlimited)", () => {
+    const limits = (["community", "pro", "team"] as const).map((k) =>
+      limitFor(k, "embeddingCharactersPerMonth"),
+    );
+    for (const l of limits) expect(l).toBeGreaterThan(0);
+    expect(limits).toEqual([...limits].sort((a, b) => a! - b!));
+    expect(limitFor("enterprise", "embeddingCharactersPerMonth")).toBeNull();
+  });
+
   it("isWithinLimit allows usage strictly below the limit, and anything when unlimited", () => {
     const l = limitFor("community", "privateDocuments")!;
     expect(isWithinLimit("community", "privateDocuments", l - 1)).toBe(true);

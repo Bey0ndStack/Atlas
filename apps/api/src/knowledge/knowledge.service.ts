@@ -14,6 +14,7 @@ import {
   ingestionJobs,
   knowledgeChunks,
   knowledgeSources,
+  organizations,
   type AtlasDatabase,
 } from "@atlas/db";
 import {
@@ -37,6 +38,7 @@ import { checkSourceUrl, FetchError, type DocumentFetcher } from "./fetcher";
 import { PLATFORM_SOURCES } from "./seed-sources";
 
 export const EMBEDDINGS = Symbol("EMBEDDINGS");
+const characters = (texts: string[]) => texts.reduce((n, t) => n + t.length, 0);
 export const EMBEDDINGS_STATUS = Symbol("EMBEDDINGS_STATUS");
 export const DOCUMENT_FETCHER = Symbol("DOCUMENT_FETCHER");
 
@@ -105,6 +107,15 @@ export class KnowledgeService {
   // ── sources ────────────────────────────────────────────────────────────────
   private visible(orgId: string) {
     return or(isNull(knowledgeSources.organizationId), eq(knowledgeSources.organizationId, orgId));
+  }
+
+  private async planKeyOf(organizationId: string): Promise<string> {
+    const [org] = await this.db
+      .select({ planKey: organizations.planKey })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+      .limit(1);
+    return org?.planKey ?? "community";
   }
 
   /** Private documents stored by an organization (every source with its organization id; platform sources have none). */
@@ -442,13 +453,27 @@ export class KnowledgeService {
       const chunks = chunkMarkdown(text, { title: src.name });
       if (!chunks.length) throw new FetchError("The document produced no chunks.", false);
       await this.stage(jobId, "embed");
-      const vectors: number[][] = [];
-      for (let i = 0; i < chunks.length; i += BATCH)
-        vectors.push(
-          ...(await this.embeddings.embed(
-            chunks.slice(i, i + BATCH).map((c) => `${c.heading}\n${c.content}`),
-          )),
+      const texts = chunks.map((c) => `${c.heading}\n${c.content}`);
+      // Hosted embeddings for an organization's document are metered and checked against its monthly allowance
+      // before any call. Platform sources (no organization) are operator-ingested from the allowlisted seed list.
+      const meterOrg = this.embeddings.live ? src.organizationId : null;
+      if (meterOrg)
+        await this.usage.assertEmbeddingAllowance(
+          meterOrg,
+          await this.planKeyOf(meterOrg),
+          characters(texts),
         );
+      const vectors: number[][] = [];
+      for (let i = 0; i < texts.length; i += BATCH) {
+        const batch = texts.slice(i, i + BATCH);
+        const result = await this.embeddings.embed(batch);
+        vectors.push(...result.vectors);
+        if (meterOrg)
+          await this.usage.recordEmbedding(meterOrg, src.createdById ?? null, this.embeddings.id, {
+            characters: characters(batch),
+            inputTokens: result.inputTokens,
+          });
+      }
       await this.stage(jobId, "store");
       const old = await this.db
         .select({ h: knowledgeChunks.contentHash })
@@ -543,7 +568,15 @@ export class KnowledgeService {
     opts: { limit?: number; kinds?: string[]; sourceId?: string; minScore?: number } = {},
   ): Promise<{ hits: SearchHit[]; model: string | null }> {
     if (!this.embeddings) return { hits: [], model: null };
-    const [vec] = await this.embeddings.embed([query]);
+    if (this.embeddings.live)
+      await this.usage.assertEmbeddingAllowance(tenant.organizationId, tenant.planKey, query.length);
+    const embedded = await this.embeddings.embed([query]);
+    if (this.embeddings.live)
+      await this.usage.recordEmbedding(tenant.organizationId, null, this.embeddings.id, {
+        characters: query.length,
+        inputTokens: embedded.inputTokens,
+      });
+    const [vec] = embedded.vectors;
     const literal = `[${vec!.join(",")}]`;
     const kinds = (opts.kinds ?? []).filter((k) => (KNOWLEDGE_KINDS as readonly string[]).includes(k));
     const limit = Math.min(Math.max(opts.limit ?? 8, 1), 25);
