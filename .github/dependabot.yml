@@ -1,9 +1,33 @@
 version: 2
+
+# Version updates: patch and minor only, grouped into one weekly PR per ecosystem.
+# Major upgrades are planned as separate engineering tasks ("Upgrade: …" issues in .github/backlog/backlog.mjs).
+#
+# Security updates are not affected: `update-types` in an ignore rule applies only to version updates, so
+# Dependabot still opens security PRs to the minimum patched version, including major versions.
+# Do NOT add ignore rules that name a dependency without `update-types`: those would also block security fixes.
+# Groups below set `applies-to: version-updates`, so security PRs stay separate and are never batched.
+
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
