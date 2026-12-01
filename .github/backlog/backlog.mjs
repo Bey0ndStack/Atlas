@@ -855,4 +855,47 @@ export const issues = [
     "Strangler step: evaluate moving project writes from web server actions to the API, with regression tests and rollback.",
     ["Behavior identical; web E2E unchanged"],
   ),
+  // ── Dependency major upgrades (Dependabot version updates skip semver-major; see .github/dependabot.yml) ──
+  i(
+    9,
+    "Upgrade: Next.js 15 → 16",
+    ["type:engineering", "priority:medium", "area:frontend"],
+    "Proposed by Dependabot in PR #25 (next 15.5.29 → 16.4.6; its CI passed lint, typecheck, unit, integration and build, but E2E was not in CI yet). Review the Next.js 16 upgrade guide against apps/web: middleware (src/middleware.ts), the default bundler for build/dev, caching and request-API changes, eslint-config-next and React 19 peer versions. Upgrade next and eslint-config-next together in one PR.",
+    [
+      "All CI jobs pass, including the E2E journeys",
+      "Landing, auth, workspace, designer and findings screens re-inspected in dark and light",
+      "No product behaviour change",
+    ],
+  ),
+  i(
+    9,
+    "Upgrade: @types/bcryptjs 2 → 3 (or remove it)",
+    ["type:engineering", "priority:low", "area:backend"],
+    "Proposed by Dependabot in PR #21 (its CI passed). bcryptjs 3 (already used by apps/web and packages/db) ships its own type definitions, so the separate @types package may no longer be needed. Prefer removing @types/bcryptjs if typecheck passes without it; otherwise take the major bump.",
+    ["Typecheck passes in apps/web and packages/db", "Auth integration tests (hashing, login, reset) pass"],
+  ),
+  i(
+    9,
+    "Upgrade: TypeScript 5.9 → 7",
+    ["type:engineering", "priority:medium", "area:devops"],
+    "Proposed by Dependabot in PR #19, which failed: TS5108 'moduleResolution=node10 has been removed' in the tsconfig.build.json files (packages/domain, packages/db). Requires moving to node16/nodenext (may need explicit .js extensions in relative imports) or bundler resolution, and confirming support in typescript-eslint, Next.js, the Nest CLI, Vitest and drizzle-kit before upgrading all workspaces together.",
+    ["Every workspace builds and typechecks on the new version", "All CI jobs pass, including E2E"],
+  ),
+  i(
+    9,
+    "Upgrade: NestJS 11 → 12",
+    ["type:engineering", "priority:medium", "area:backend"],
+    "Proposed by Dependabot in PR #14 (@nestjs/cli 11 → 12; it passed CI) and earlier for @nestjs/core and @nestjs/testing. Upgrade all @nestjs/* packages together (common, core, platform-express, testing, cli). Review the NestJS 12 migration notes for Node version, Express adapter, guards, pipes and the global prefix used by the web proxy.",
+    [
+      "API unit and integration tests pass (CSRF → session → tenant guards unchanged)",
+      "E2E journeys pass through the /api/v1 proxy",
+    ],
+  ),
+  i(
+    9,
+    "Upgrade: Vitest 4 → 5",
+    ["type:engineering", "priority:medium", "area:devops"],
+    "Proposed by Dependabot in PR #10, which failed at startup: ERR_MODULE_NOT_FOUND 'vite' from vitest. Vitest 5 needs a matching vite peer; .npmrc sets legacy-peer-deps=true, so peers are not installed automatically. Add vite as an explicit devDependency (or remove legacy-peer-deps once the npm resolver issue is gone), upgrade all workspaces together and re-check apps/web/vitest.config.mts (oxc JSX runtime, projects).",
+    ["Unit and integration suites run with the same test counts as before", "All CI jobs pass"],
+  ),
 ];
