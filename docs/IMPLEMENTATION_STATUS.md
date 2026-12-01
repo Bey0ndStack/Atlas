@@ -24,15 +24,15 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 
 ## Repository & GitHub
 
-| Item                                                  | Status                                                                                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| GitHub organization                                   | **`Bey0ndStack`** (zero). `BeyondStack` does not resolve.                                                                |
-| Repository `Bey0ndStack/beyondstack-atlas`            | **Not created yet** — the build sessions cannot create repos or push to the org.                                         |
-| Milestones M0–M9, 16 labels, 92 issues (54 delivered) | Defined in `.github/backlog/backlog.mjs`; apply with `npm run github:bootstrap -- --repo Bey0ndStack/beyondstack-atlas`. |
+| Item                                                  | Status                                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| GitHub organization                                   | **`Bey0ndStack`** (zero). `BeyondStack` does not resolve.                                                    |
+| Repository `Bey0ndStack/Atlas`                        | Created by the owner on 2026-12-01. Not pushed from a build session yet; CI has never run.                   |
+| Milestones M0–M9, 16 labels, 92 issues (54 delivered) | Defined in `.github/backlog/backlog.mjs`; apply with `npm run github:bootstrap -- --repo Bey0ndStack/Atlas`. |
 
 ```bash
-gh repo create Bey0ndStack/beyondstack-atlas --private --source . --push
-node scripts/github/bootstrap.mjs --repo Bey0ndStack/beyondstack-atlas
+git remote add origin https://github.com/Bey0ndStack/Atlas.git && git push -u origin main
+node scripts/github/bootstrap.mjs --repo Bey0ndStack/Atlas
 ```
 
 ## Layout

@@ -4,14 +4,14 @@
 // name/title) are left untouched.
 //
 //   node scripts/github/bootstrap.mjs --dry-run
-//   node scripts/github/bootstrap.mjs --repo Bey0ndStack/beyondstack-atlas [--create-repo]
+//   node scripts/github/bootstrap.mjs --repo Bey0ndStack/Atlas [--create-repo]
 import { execFileSync } from "node:child_process";
 import { issues, labels, milestones } from "../../.github/backlog/backlog.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(`--${n}`);
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
-const repo = opt("repo", "Bey0ndStack/beyondstack-atlas");
+const repo = opt("repo", "Bey0ndStack/Atlas");
 const dry = flag("dry-run");
 const DESCRIPTION =
   "AI-powered cloud architecture engineering platform that transforms user requirements into intelligent, visual, validated cloud architectures and Infrastructure as Code.";
