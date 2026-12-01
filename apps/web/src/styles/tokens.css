@@ -1,0 +1,97 @@
+/*
+ * Atlas design tokens — Contour (ADR-0018): warm graphite, off-white text, one lime accent.
+ * Single source of truth for color, shape, motion and type.
+ * Components use these via the Tailwind theme mapping in globals.css; never hardcode hex in components
+ * (the only exception is the logo, which ships as the official kit SVGs in public/brand).
+ *
+ * Dark is the default product theme (html.dark). Light is a supported alternative.
+ */
+:root,
+.dark {
+  /* surfaces: warm graphite, darkest → lightest */
+  --atlas-bg: #0c0d0c;
+  --atlas-sidebar: #101110;
+  --atlas-surface: #151715;
+  --atlas-elevated: #1b1e1b;
+  --atlas-hover: #232723;
+
+  /* borders */
+  --atlas-border: #262a25;
+  --atlas-border-strong: #3a3f38;
+  --atlas-border-focus: #c6f432;
+  --atlas-focus-halo: rgba(198, 244, 50, 0.18);
+
+  /* text */
+  --atlas-text: #edeee9;
+  --atlas-text-2: #a6aa9f;
+  --atlas-text-muted: #7c8176;
+  --atlas-text-disabled: #545950;
+
+  /* primary action: Contour lime. One per view. */
+  --atlas-btn-bg: #c6f432;
+  --atlas-btn-text: #141a03;
+  --atlas-btn-bg-hover: #d5fb5e;
+  /* edge of the primary button; on light it keeps 3:1 against the page (WCAG 1.4.11) */
+  --atlas-btn-border: transparent;
+
+  /* semantic status — ONLY for real status. Success is mint, kept clearly apart from the lime accent. */
+  --atlas-success: #3dd68c;
+  --atlas-danger: #f2555a;
+  --atlas-warning: #f5a524;
+  --atlas-success-bg: rgba(61, 214, 140, 0.1);
+  --atlas-danger-bg: rgba(242, 85, 90, 0.1);
+  --atlas-warning-bg: rgba(245, 165, 36, 0.1);
+
+  /* brand accent: Contour lime — active navigation, focus, selection, primary action. Never large areas. */
+  --atlas-brand: #c6f432;
+  /* accent as text/lines (links, highlights); same as brand on dark, darker on light for contrast */
+  --atlas-accent-text: #c6f432;
+
+  /* overlays */
+  --atlas-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  /* shape & motion */
+  --atlas-radius-sm: 4px;
+  --atlas-radius: 6px;
+  --atlas-radius-lg: 8px;
+  --atlas-ease: cubic-bezier(0.2, 0, 0, 1);
+  --atlas-dur: 150ms;
+
+  /* canvas (architecture designer) */
+  --atlas-grid-dot: #1f231e;
+  --atlas-edge: #3f453d;
+
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  --atlas-bg: #fafaf7;
+  --atlas-sidebar: #f3f4ef;
+  --atlas-surface: #eff0ea;
+  --atlas-elevated: #e8eae2;
+  --atlas-hover: #e1e3da;
+  --atlas-border: #dcded5;
+  --atlas-border-strong: #c3c6ba;
+  --atlas-border-focus: #4f7a00;
+  --atlas-focus-halo: rgba(79, 122, 0, 0.16);
+  --atlas-text: #121411;
+  --atlas-text-2: #4b4f45;
+  --atlas-text-muted: #666b5f;
+  --atlas-text-disabled: #a5a99d;
+  --atlas-btn-bg: #c6f432;
+  --atlas-btn-text: #141a03;
+  --atlas-btn-bg-hover: #b6e620;
+  --atlas-btn-border: #5f8f00;
+  --atlas-success: #12804b;
+  --atlas-danger: #d02b30;
+  --atlas-warning: #9a5b00;
+  --atlas-success-bg: rgba(18, 128, 75, 0.1);
+  --atlas-danger-bg: rgba(208, 43, 48, 0.08);
+  --atlas-warning-bg: rgba(154, 91, 0, 0.1);
+  --atlas-brand: #5f8f00;
+  --atlas-accent-text: #4f7a00;
+  --atlas-shadow-overlay: 0 8px 24px rgba(18, 20, 17, 0.08);
+  --atlas-grid-dot: #d8dacf;
+  --atlas-edge: #b9bcaf;
+  color-scheme: light;
+}

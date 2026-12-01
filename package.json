@@ -1,0 +1,42 @@
+{
+  "name": "beyondstack-atlas",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Atlas by BeyondStack \u2014 AI-powered cloud architecture engineering platform.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build -w @atlas/domain -w @atlas/db",
+    "dev": "npm run build:packages && (npm run dev -w @atlas/api & npm run dev -w @atlas/web & wait)",
+    "build": "npm run build:packages && npm run build -w @atlas/api && npm run build -w @atlas/web",
+    "lint": "npm run lint -w @atlas/web -w @atlas/api",
+    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build:packages && npm run test -w @atlas/domain -w @atlas/web -w @atlas/api",
+    "test:integration": "npm run build:packages && npm run test:integration -w @atlas/web -w @atlas/api",
+    "test:e2e": "npm run test:e2e -w @atlas/web",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test",
+    "db:generate": "npm run generate -w @atlas/db",
+    "db:check": "npm run check -w @atlas/db",
+    "db:migrate": "npm run migrate -w @atlas/db",
+    "db:seed": "npm run seed -w @atlas/db",
+    "db:studio": "npm run studio -w @atlas/db",
+    "roadmap": "node scripts/github/roadmap.mjs > docs/ROADMAP.md",
+    "github:bootstrap": "node scripts/github/bootstrap.mjs",
+    "rules:check-links": "node scripts/rules/check-links.mjs",
+    "kb": "npm run kb -w @atlas/api --"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "prettier-plugin-tailwindcss": "^0.7.1"
+  },
+  "overrides": {
+    "postcss": "^8.5.29"
+  }
+}

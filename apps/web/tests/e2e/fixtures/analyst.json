@@ -1,0 +1,113 @@
+[
+  {
+    "reply": "Thanks! I understood an e-commerce web application on AWS for about 50,000 users that must be highly available, with a balanced cost focus and containers. I still need a few details.",
+    "updates": [
+      {
+        "path": "workload.summary",
+        "value": "E-commerce application",
+        "basis": "user_stated",
+        "quote": "an e-commerce application"
+      },
+      {
+        "path": "workload.type",
+        "value": "web_application",
+        "basis": "user_stated",
+        "quote": "an e-commerce application"
+      },
+      {
+        "path": "cloud.provider",
+        "value": "aws",
+        "basis": "user_stated",
+        "quote": "on AWS"
+      },
+      {
+        "path": "traffic.expectedUsers",
+        "value": 50000,
+        "basis": "user_stated",
+        "quote": "approximately 50,000 users"
+      },
+      {
+        "path": "availability.target",
+        "value": "high",
+        "basis": "user_stated",
+        "quote": "highly available"
+      },
+      {
+        "path": "budget.priority",
+        "value": "balanced",
+        "basis": "user_stated",
+        "quote": "reasonable costs"
+      },
+      {
+        "path": "preferences.compute",
+        "value": "containers",
+        "basis": "user_stated",
+        "quote": "use containers"
+      },
+      {
+        "path": "data.stores",
+        "value": ["relational"],
+        "basis": "inferred",
+        "rationale": "Orders, carts and inventory are relational data."
+      }
+    ],
+    "questions": [
+      {
+        "path": "cloud.regions",
+        "question": "Which AWS region should host the store, close to most of your customers?"
+      },
+      {
+        "path": "data.classification",
+        "question": "Will you store payment or other sensitive customer data?"
+      }
+    ]
+  },
+  {
+    "reply": "Great \u2014 eu-west-1, confidential customer data, and a public storefront. The critical requirements are now complete.",
+    "updates": [
+      {
+        "path": "cloud.regions",
+        "value": ["eu-west-1"],
+        "basis": "user_stated",
+        "quote": "eu-west-1"
+      },
+      {
+        "path": "data.classification",
+        "value": "confidential",
+        "basis": "user_stated",
+        "quote": "confidential customer data"
+      },
+      {
+        "path": "security.publicExposure",
+        "value": "internet_facing",
+        "basis": "user_stated",
+        "quote": "public storefront"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "alternatives": [
+      {
+        "pattern": "ecs_fargate",
+        "overview": "Fargate tasks in private subnets across two AZs behind an internet-facing ALB, with a Multi-AZ PostgreSQL database and KMS-encrypted storage for confidential data.",
+        "pros": ["No container hosts to patch", "Scales per task with the 50,000-user load"],
+        "cons": ["Higher unit price than EC2 at steady load"],
+        "openQuestions": ["Which container image and port does the storefront use?"],
+        "confidence": 0.8
+      },
+      {
+        "pattern": "ec2_autoscaling",
+        "overview": "Docker on an EC2 Auto Scaling group behind the same ALB, trading patching effort for lower steady-state cost.",
+        "pros": ["Lower cost at steady load"],
+        "cons": ["You own AMI patching and capacity planning"],
+        "openQuestions": [],
+        "confidence": 0.7
+      }
+    ],
+    "recommendation": {
+      "pattern": "ecs_fargate",
+      "reason": "Least operational effort for a team that wants containers at 50,000 users with high availability."
+    }
+  }
+]

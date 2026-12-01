@@ -1,0 +1,9 @@
+**/.next
+**/node_modules
+**/dist
+package-lock.json
+packages/db/drizzle
+coverage
+apps/web/public
+docs/brand
+test-results

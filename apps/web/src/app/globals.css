@@ -1,0 +1,144 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Dark is the default; the user's choice persists via components/theme.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind theme mapped onto --atlas-* tokens. Utilities: bg-surface, text-fg-2, border-line, … */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--atlas-bg);
+  --color-sidebar: var(--atlas-sidebar);
+  --color-surface: var(--atlas-surface);
+  --color-elevated: var(--atlas-elevated);
+  --color-hover: var(--atlas-hover);
+  --color-line: var(--atlas-border);
+  --color-line-strong: var(--atlas-border-strong);
+  --color-focus: var(--atlas-border-focus);
+  --color-fg: var(--atlas-text);
+  --color-fg-2: var(--atlas-text-2);
+  --color-fg-muted: var(--atlas-text-muted);
+  --color-fg-disabled: var(--atlas-text-disabled);
+  --color-btn: var(--atlas-btn-bg);
+  --color-btn-fg: var(--atlas-btn-text);
+  --color-btn-hover: var(--atlas-btn-bg-hover);
+  --color-btn-border: var(--atlas-btn-border);
+  --color-success: var(--atlas-success);
+  --color-danger: var(--atlas-danger);
+  --color-warning: var(--atlas-warning);
+  --color-success-bg: var(--atlas-success-bg);
+  --color-danger-bg: var(--atlas-danger-bg);
+  --color-warning-bg: var(--atlas-warning-bg);
+  --color-brand: var(--atlas-brand);
+  --color-accent: var(--atlas-accent-text);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-sm: var(--atlas-radius-sm);
+  --radius: var(--atlas-radius);
+  --radius-md: var(--atlas-radius);
+  --radius-lg: var(--atlas-radius-lg);
+  --radius-full: 9999px; /* status dots only */
+
+  --shadow-*: initial;
+  --shadow-overlay: var(--atlas-shadow-overlay);
+
+  --ease-atlas: var(--atlas-ease);
+  --default-transition-duration: var(--atlas-dur);
+  --default-transition-timing-function: var(--atlas-ease);
+}
+
+@layer base {
+  * {
+    border-color: var(--atlas-border);
+  }
+  body {
+    background: var(--atlas-bg);
+    color: var(--atlas-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--atlas-brand) 30%, transparent);
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 1px var(--atlas-border-focus),
+      0 0 0 3px var(--atlas-focus-halo);
+  }
+  input,
+  textarea {
+    caret-color: var(--atlas-brand);
+  }
+}
+
+@layer components {
+  /* Dot grid behind hero areas: light dots on dark, dark dots on light; fades out downward. */
+  .atlas-dot-grid {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--atlas-text) 24%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 22px 22px;
+    background-position: 11px 11px;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  }
+  .atlas-dot-grid--soft {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--atlas-text) 14%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 18px 18px;
+    mask-image: none;
+  }
+  .atlas-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .atlas-dot.live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: inherit;
+    animation: atlas-pulse 2s var(--atlas-ease) infinite;
+  }
+}
+
+@keyframes atlas-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-dot.live::after {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}
+
+/* Theme-specific official assets (e.g. the AWS logo has separate light and dark variants). */
+html.dark .light-only,
+html:not(.dark) .dark-only {
+  display: none;
+}

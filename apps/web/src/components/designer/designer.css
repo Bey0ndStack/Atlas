@@ -1,0 +1,93 @@
+/* React Flow structural styles, then the Atlas monochrome canvas (design system §7). */
+@import "@xyflow/react/dist/base.css";
+
+.atlas-canvas .react-flow {
+  --xy-background-color: var(--atlas-bg);
+  background: var(--atlas-bg);
+}
+.atlas-canvas .react-flow__node {
+  font-family: var(--atlas-font);
+}
+.atlas-canvas .react-flow__node:focus-visible {
+  outline: 1px solid var(--atlas-border-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.atlas-canvas .atlas-handle {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--atlas-elevated);
+  border: 1px solid var(--atlas-border-strong);
+  opacity: 0;
+  transition: opacity var(--atlas-dur) var(--atlas-ease);
+}
+.atlas-canvas .react-flow__node:hover .atlas-handle,
+.atlas-canvas .react-flow__node.selected .atlas-handle,
+.atlas-canvas .react-flow.connecting .atlas-handle {
+  opacity: 1;
+}
+.atlas-canvas .react-flow__edge-path {
+  stroke: #3f3f46;
+}
+.atlas-canvas .react-flow__edge.selected .react-flow__edge-path,
+.atlas-canvas .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--atlas-text-2);
+}
+.atlas-canvas .react-flow__connection-path {
+  stroke: var(--atlas-text-2);
+  stroke-width: 1;
+}
+.atlas-canvas .react-flow__controls {
+  border: 1px solid var(--atlas-border);
+  border-radius: var(--atlas-radius);
+  overflow: hidden;
+  box-shadow: none;
+}
+.atlas-canvas .react-flow__controls-button {
+  background: var(--atlas-surface);
+  border-bottom: 1px solid var(--atlas-border);
+  color: var(--atlas-text-2);
+  fill: var(--atlas-text-2);
+  width: 28px;
+  height: 28px;
+}
+.atlas-canvas .react-flow__controls-button:hover {
+  background: var(--atlas-elevated);
+}
+.atlas-canvas .react-flow__controls-button svg {
+  fill: currentColor;
+}
+.atlas-canvas .react-flow__minimap {
+  border: 1px solid var(--atlas-border);
+  border-radius: var(--atlas-radius);
+  overflow: hidden;
+}
+.atlas-canvas .react-flow__attribution {
+  background: transparent;
+  color: var(--atlas-text-disabled);
+  font-size: 10px;
+}
+.atlas-canvas .react-flow__attribution a {
+  color: var(--atlas-text-disabled);
+}
+
+/* Containers are click-through; only their header and handles take pointer input. */
+.atlas-canvas .react-flow__node-group .atlas-group-header,
+.atlas-canvas .react-flow__node-group .react-flow__handle {
+  pointer-events: all;
+  cursor: grab;
+}
+.atlas-canvas .react-flow__node-group[data-id^="az:"] .atlas-group-header {
+  pointer-events: none;
+}
+
+/* Marker arrowheads follow the edge colour in both themes. */
+.atlas-canvas .react-flow__arrowhead polyline {
+  stroke: var(--atlas-edge);
+  fill: var(--atlas-edge);
+}
+.atlas-canvas .react-flow__edge.selected .react-flow__arrowhead polyline {
+  stroke: var(--atlas-text-2);
+  fill: var(--atlas-text-2);
+}
