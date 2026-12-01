@@ -135,7 +135,12 @@ Legend: ✅ delivered · ⬜ open
 | ⬜  | Accessibility audit of designer, findings, rules and knowledge screens | `type:engineering` `priority:medium` `area:frontend`            |
 | ✅  | M5.1: truthful lifecycle and product claims                            | `type:bug` `priority:high` `area:frontend`                      |
 | ⬜  | M5.1: close post-M5 audit gaps                                         | `type:engineering` `priority:high` `area:ai`                    |
-| ⬜  | M5.1: publish the repository and get CI green                          | `type:engineering` `priority:critical` `area:devops`            |
+| ✅  | M5.1: publish the repository and get CI green                          | `type:engineering` `priority:critical` `area:devops`            |
+| ⬜  | M5.1: test stored-findings and rule-change staleness (VAL-08)          | `type:engineering` `priority:high` `area:architecture`          |
+| ⬜  | M5.1: per-organization private document limit                          | `type:engineering` `priority:high` `area:backend`               |
+| ⬜  | M5.1: meter hosted embedding usage and enforce a limit                 | `type:engineering` `priority:high` `area:ai`                    |
+| ⬜  | M5.1: monetary cost accounting for AI usage (AI-04)                    | `type:engineering` `priority:high` `area:billing`               |
+| ⬜  | M5.1: independently authored RAG evaluation set (RAG-03)               | `type:engineering` `priority:high` `area:ai`                    |
 
 ## M6 — Terraform Generation Engine
 
@@ -197,3 +202,8 @@ Legend: ✅ delivered · ⬜ open
 | ⬜  | Onboarding flow and product analytics                                     | `type:feature` `priority:medium` `area:frontend`       |
 | ⬜  | Deployment guide and release process                                      | `type:documentation` `priority:high` `area:devops`     |
 | ⬜  | Move remaining domain writes behind the API where it simplifies ownership | `type:engineering` `priority:low` `area:backend`       |
+| ⬜  | Upgrade: Next.js 15 → 16                                                  | `type:engineering` `priority:medium` `area:frontend`   |
+| ⬜  | Upgrade: @types/bcryptjs 2 → 3 (or remove it)                             | `type:engineering` `priority:low` `area:backend`       |
+| ⬜  | Upgrade: TypeScript 5.9 → 7                                               | `type:engineering` `priority:medium` `area:devops`     |
+| ⬜  | Upgrade: NestJS 11 → 12                                                   | `type:engineering` `priority:medium` `area:backend`    |
+| ⬜  | Upgrade: Vitest 4 → 5                                                     | `type:engineering` `priority:medium` `area:devops`     |

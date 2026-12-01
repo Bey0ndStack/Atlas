@@ -40,3 +40,25 @@ export function sortFindings(findings: Finding[]): Finding[] {
     (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.id.localeCompare(b.id),
   );
 }
+
+/** The parts of a finding that decide whether a stored copy still matches today's validation. */
+export type FindingSignatureInput = { id: string; ruleVersion?: number; blocking: boolean };
+
+const signature = (f: FindingSignatureInput) => `${f.id}@${f.ruleVersion ?? 1}:${f.blocking}`;
+
+/**
+ * Compares the findings stored with an architecture version against the findings validation produces today.
+ * They drift when a rule was added, removed, disabled or re-enabled for the organization, when a rule's version
+ * changed, when requirements changed what a rule decides, or when a finding's blocking state changed (for example
+ * an override that became stale). Order does not matter. Pure: the UI flags drift, it never rewrites stored data.
+ */
+export function compareStoredFindings(
+  stored: readonly FindingSignatureInput[],
+  current: readonly FindingSignatureInput[],
+): { stale: boolean; added: string[]; removed: string[] } {
+  const was = new Set(stored.map(signature));
+  const now = new Set(current.map(signature));
+  const added = [...now].filter((s) => !was.has(s)).sort();
+  const removed = [...was].filter((s) => !now.has(s)).sort();
+  return { stale: added.length > 0 || removed.length > 0, added, removed };
+}

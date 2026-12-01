@@ -681,6 +681,51 @@ export const issues = [
     ["type:engineering", "priority:critical", "area:devops"],
     "Create the private repository (owner approval required), push, and fix whatever CI finds; PASS in the acceptance matrix is local until then.",
     ["`ci.yml` green on main with the pgvector image"],
+    DONE,
+  ),
+  i(
+    5,
+    "M5.1: test stored-findings and rule-change staleness (VAL-08)",
+    ["type:engineering", "priority:high", "area:architecture"],
+    "Meaningful tests for `storedFindingsStale` and approval staleness after organization rule settings, rule versions and requirements change; tenant isolation of rule settings; the banner in the UI.",
+    ["Domain unit, API integration and E2E coverage", "VAL-08 meets its acceptance condition"],
+  ),
+  i(
+    5,
+    "M5.1: per-organization private document limit",
+    ["type:engineering", "priority:high", "area:backend"],
+    "A plan entitlement caps private knowledge documents per organization, enforced server-side before a source is stored, with a clear message and usage shown.",
+    [
+      "Over-limit additions are refused by the API (not just hidden in the UI)",
+      "Other organizations are unaffected",
+    ],
+  ),
+  i(
+    5,
+    "M5.1: meter hosted embedding usage and enforce a limit",
+    ["type:engineering", "priority:high", "area:ai"],
+    "Hosted embedding calls (OpenAI, Gemini) are recorded in usage_events per organization and checked against a monthly allowance before the call; the local embedder is not metered as paid usage.",
+    [
+      "Usage recorded per call with tokens",
+      "Calls beyond the allowance are refused before reaching the provider",
+    ],
+  ),
+  i(
+    5,
+    "M5.1: monetary cost accounting for AI usage (AI-04)",
+    ["type:engineering", "priority:high", "area:billing"],
+    "Decide how cost per call is computed without inventing prices: operator-supplied, dated price table per provider and model; cost recorded only when a price is configured, otherwise marked unpriced.",
+    [
+      "ADR records the decision and pricing assumptions",
+      "AI-04 meets its acceptance condition or states precisely what remains",
+    ],
+  ),
+  i(
+    5,
+    "M5.1: independently authored RAG evaluation set (RAG-03)",
+    ["type:engineering", "priority:high", "area:ai"],
+    "A retrieval question set not written by the implementer against the indexed corpus, with measured Recall@5 and MRR reported as they are.",
+    ["Set provenance documented", "Results reported without claiming improvement unless measured"],
   ),
 
   // ── M6 ──────────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * M5 journeys against the real API (no AI provider, local embeddings, in-process ingestion worker):
  * findings filters + navigation to the canvas, the rule registry (search, detail, disable with a reason, enable),
+ * the stale-findings banner after a rule setting change (VAL-08),
  * a private knowledge source added, indexed by the worker and retrieved with its citation metadata, and the
  * same screens in the light theme.
  */
@@ -33,6 +34,8 @@ async function signUpWithProject(page: Page, name: string) {
 test("findings, public-DB fix on the canvas, rules, knowledge base and light theme (VAL-02…09, E2E-04, RAG-01…05)", async ({
   page,
 }) => {
+  // The longest journey (findings, rules, staleness, knowledge, light theme); the dev server compiles each route once.
+  test.setTimeout(180_000);
   const { workspace, project } = await signUpWithProject(page, "Rae Rules");
 
   // An imported diagram gives a real architecture with deterministic findings.
@@ -114,6 +117,30 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   await page.getByPlaceholder("Search rules…").fill("ARCH-001");
   await page.getByRole("button", { name: /ARCH-001/ }).click();
   await expect(detail).toContainText("always on");
+
+  // VAL-08: disabling a rule that fired when the version was saved flags the stored findings as stale; enabling it
+  // again clears the flag. NET-006 (private egress) fires on the imported diagram and can be disabled.
+  const staleBanner = page.getByText("Findings changed since this version was saved");
+  await page.goto(`${project}/findings`);
+  await expect(page.getByRole("list", { name: "Findings" })).toContainText("NET-006");
+  await expect(staleBanner).toHaveCount(0);
+  await page.goto(`${workspace}/rules`);
+  await page.getByPlaceholder("Search rules…").fill("NET-006");
+  await page.getByRole("button", { name: /NET-006/ }).click();
+  await detail.getByLabel(/Why disable it/).fill("Egress is routed through the shared inspection VPC.");
+  await detail.getByRole("button", { name: "Disable rule" }).click();
+  await expect(detail).toContainText("Disabled in this workspace");
+  await page.goto(`${project}/findings`);
+  await expect(staleBanner).toBeVisible();
+  await expect(page.getByRole("list", { name: "Findings" })).not.toContainText("NET-006");
+  await page.goto(`${workspace}/rules`);
+  await page.getByPlaceholder("Search rules…").fill("NET-006");
+  await page.getByRole("button", { name: /NET-006/ }).click();
+  await detail.getByRole("button", { name: "Enable rule" }).click();
+  await expect(detail).toContainText("Enabled in this workspace");
+  await page.goto(`${project}/findings`);
+  await expect(page.getByRole("list", { name: "Findings" })).toContainText("NET-006");
+  await expect(staleBanner).toHaveCount(0);
 
   // Knowledge base: a private document is indexed by the worker and retrieved with source metadata.
   await page.goto(`${workspace}/knowledge`);

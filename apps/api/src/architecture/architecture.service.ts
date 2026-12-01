@@ -26,7 +26,9 @@ import {
   CombineError,
   DrawioImportError,
   combineArchitectures,
+  compareStoredFindings,
   costProfile,
+  type FindingSignatureInput,
   importDrawio,
   type ArchitectureIR,
   requirementFacts,
@@ -310,20 +312,14 @@ export class ArchitectureService {
     const validation = validateArchitecture(ir, validationContext);
     // Findings stored when the version was saved can differ from today's (new rules, changed requirements or
     // rule settings); the UI shows current findings and flags that the saved ones are stale.
-    const key = (f: { id: string; ruleVersion?: number; blocking: boolean }) =>
-      `${f.id}@${f.ruleVersion ?? 1}:${f.blocking}`;
-    const stored = (row.findings as { id: string; ruleVersion?: number; blocking: boolean }[])
-      .map(key)
-      .sort()
-      .join("|");
-    const current = validation.findings.map(key).sort().join("|");
+    const drift = compareStoredFindings(row.findings as FindingSignatureInput[], validation.findings);
     return {
       ...row,
       ir,
       findings: validation.findings,
       generatable: validation.generatable,
       validationContext,
-      storedFindingsStale: stored !== current,
+      storedFindingsStale: drift.stale,
     };
   }
 
