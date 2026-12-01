@@ -1,0 +1,471 @@
+import type { ReactNode } from "react";
+import { TechLogo } from "@/components/brand/tech-logo";
+import { cn } from "@/lib/cn";
+import { LIFECYCLE } from "@/lib/lifecycle";
+import type { ProjectStageValue } from "@/server/db/schema";
+
+/**
+ * Landing "lifecycle" showcase (ADR-0018): one card per stage with an illustration. Names, descriptions and
+ * availability come from lib/lifecycle.ts, so a planned stage can never be shown as working. Illustrations use
+ * theme tokens, isometric (3D) projection, and the official AWS Architecture Icons / Terraform mark. They depict
+ * what each stage does; they are not screenshots, and the planned stages show placeholders, not output.
+ */
+
+// ── isometric helpers ────────────────────────────────────────────────────────
+const C = 0.866;
+const S = 0.5;
+type Pt = [number, number];
+const iso =
+  (ox: number, oy: number) =>
+  (x: number, y: number, z = 0): Pt => [ox + (x - y) * C, oy + (x + y) * S - z];
+const poly = (pts: Pt[]) => pts.map((p) => p.join(",")).join(" ");
+
+/** An isometric box with three shaded faces. `accent` lights the top face. */
+function IsoBox({
+  P,
+  x,
+  y,
+  w,
+  d,
+  h,
+  z = 0,
+  accent,
+  faded,
+}: {
+  P: ReturnType<typeof iso>;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+  z?: number;
+  accent?: boolean;
+  faded?: boolean;
+}) {
+  const t = z + h;
+  const top = [P(x, y, t), P(x + w, y, t), P(x + w, y + d, t), P(x, y + d, t)];
+  const right = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, t), P(x + w, y, t)];
+  const left = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, t), P(x, y + d, t)];
+  const stroke = "var(--atlas-border-strong)";
+  return (
+    <g opacity={faded ? 0.55 : 1}>
+      <polygon points={poly(left)} fill="var(--atlas-surface)" stroke={stroke} strokeWidth={0.75} />
+      <polygon points={poly(right)} fill="var(--atlas-sidebar)" stroke={stroke} strokeWidth={0.75} />
+      <polygon
+        points={poly(top)}
+        fill={
+          accent
+            ? "color-mix(in srgb, var(--atlas-brand) 22%, var(--atlas-elevated))"
+            : "var(--atlas-elevated)"
+        }
+        stroke={accent ? "var(--atlas-brand)" : stroke}
+        strokeWidth={accent ? 1.25 : 0.75}
+      />
+    </g>
+  );
+}
+
+/** An official icon lying flat on an isometric surface at world (x, y, z). */
+function FlatIcon({
+  ox,
+  oy,
+  x,
+  y,
+  z,
+  size,
+  file,
+}: {
+  ox: number;
+  oy: number;
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  file: string;
+}) {
+  return (
+    <image
+      href={`/icons/aws/${file}.svg`}
+      x={x}
+      y={y}
+      width={size}
+      height={size}
+      transform={`matrix(${C},${S},${-C},${S},${ox},${oy - z})`}
+    />
+  );
+}
+
+const text = { fill: "var(--atlas-text)", fontSize: 11, fontFamily: "var(--font-sans)" } as const;
+const mono = { fill: "var(--atlas-text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" } as const;
+
+// ── illustrations (viewBox 360 × 200) ────────────────────────────────────────
+function Requirements() {
+  const rows: [string, string, string, string][] = [
+    ["users", "50,000", "you said", "var(--atlas-success)"],
+    ["availability", "high", "you said", "var(--atlas-success)"],
+    ["region", "eu-west-1", "inferred", "var(--atlas-warning)"],
+    ["classification", "—", "unknown", "var(--atlas-text-muted)"],
+  ];
+  return (
+    <>
+      <rect
+        x={20}
+        y={34}
+        width={140}
+        height={56}
+        rx={10}
+        fill="var(--atlas-elevated)"
+        stroke="var(--atlas-border-strong)"
+      />
+      <text x={32} y={56} {...text}>
+        A shop for 50k users,
+      </text>
+      <text x={32} y={72} {...text}>
+        highly available…
+      </text>
+      <rect
+        x={44}
+        y={102}
+        width={116}
+        height={40}
+        rx={10}
+        fill="var(--atlas-surface)"
+        stroke="var(--atlas-border)"
+      />
+      <text x={56} y={126} {...mono}>
+        Which region? ›
+      </text>
+      <path d="M166 100 C182 100 182 100 196 100" stroke="var(--atlas-edge)" fill="none" />
+      <path d="M192 96 L198 100 L192 104" stroke="var(--atlas-edge)" fill="none" />
+      <rect
+        x={202}
+        y={28}
+        width={140}
+        height={146}
+        rx={8}
+        fill="var(--atlas-surface)"
+        stroke="var(--atlas-border-strong)"
+      />
+      <text x={214} y={48} {...mono}>
+        requirements · rev 3
+      </text>
+      {rows.map(([k, v, tag, color], i) => (
+        <g key={k} transform={`translate(214 ${62 + i * 28})`}>
+          <text x={0} y={10} {...mono}>
+            {k}
+          </text>
+          <text x={0} y={23} {...text} fontSize={11.5}>
+            {v}
+          </text>
+          <circle cx={84} cy={19} r={3} fill={color} />
+          <text x={90} y={22} {...mono} fontSize={9.5}>
+            {tag}
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
+function Alternatives() {
+  const ox = 124;
+  const oy = 92;
+  const P = iso(ox, oy);
+  // Drawn back to front: a larger x sits further forward in this projection.
+  const bars: { x: number; h: number; icon: string; name: string; score: string; best?: boolean }[] = [
+    { x: 0, h: 62, icon: "AmazonElasticContainerService", name: "ECS Fargate", score: "86", best: true },
+    { x: 56, h: 48, icon: "AmazonEC2AutoScaling", name: "EC2 ASG", score: "71" },
+    { x: 112, h: 36, icon: "AmazonElasticKubernetesService", name: "EKS", score: "58" },
+  ];
+  return (
+    <>
+      <polygon
+        points={poly([P(-12, -12), P(152, -12), P(152, 40), P(-12, 40)])}
+        fill="none"
+        stroke="var(--atlas-border)"
+        strokeDasharray="3 4"
+      />
+      {bars.map((b) => {
+        const [sx, sy] = P(b.x + 14, 14, b.h);
+        const [lx, ly] = P(b.x + 28, 28, 0);
+        return (
+          <g key={b.name}>
+            <IsoBox P={P} x={b.x} y={0} w={28} d={28} h={b.h} accent={b.best} />
+            <FlatIcon ox={ox} oy={oy} x={b.x + 4} y={4} z={b.h} size={20} file={b.icon} />
+            <text
+              x={sx}
+              y={sy - 22}
+              textAnchor="middle"
+              {...mono}
+              fill={b.best ? "var(--atlas-accent-text)" : mono.fill}
+            >
+              {b.score}
+            </text>
+            <text x={lx - 12} y={ly + 16} {...text} fontSize={10.5} textAnchor="middle">
+              {b.name}
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+function VisualDesign() {
+  const ox = 180;
+  const oy = 40;
+  const P = iso(ox, oy);
+  const grid: ReactNode[] = [];
+  for (let i = 0; i <= 120; i += 20) {
+    grid.push(<line key={`a${i}`} x1={P(i, 0)[0]} y1={P(i, 0)[1]} x2={P(i, 120)[0]} y2={P(i, 120)[1]} />);
+    grid.push(<line key={`b${i}`} x1={P(0, i)[0]} y1={P(0, i)[1]} x2={P(120, i)[0]} y2={P(120, i)[1]} />);
+  }
+  const tiles: { x: number; y: number; icon: string; label: string; accent?: boolean }[] = [
+    { x: 8, y: 8, icon: "ElasticLoadBalancingApplicationLoadBalancer", label: "alb" },
+    { x: 8, y: 74, icon: "AmazonElasticContainerServiceService", label: "ecs" },
+    { x: 74, y: 74, icon: "AmazonRDS", label: "rds", accent: true },
+  ];
+  const link = (a: Pt, b: Pt) => (
+    <path
+      d={`M${a.join(" ")} L${b.join(" ")}`}
+      stroke="var(--atlas-brand)"
+      strokeWidth={1.5}
+      strokeDasharray="4 3"
+      fill="none"
+    />
+  );
+  return (
+    <>
+      <polygon
+        points={poly([P(0, 0), P(120, 0), P(120, 120), P(0, 120)])}
+        fill="var(--atlas-surface)"
+        stroke="var(--atlas-border-strong)"
+      />
+      <g stroke="var(--atlas-border)" strokeWidth={0.75}>
+        {grid}
+      </g>
+      {link(P(27, 46, 10), P(27, 74, 10))}
+      {link(P(46, 93, 10), P(74, 93, 10))}
+      {tiles.map((t) => (
+        <g key={t.label}>
+          <IsoBox P={P} x={t.x} y={t.y} w={38} d={38} h={10} accent={t.accent} />
+          <FlatIcon ox={ox} oy={oy} x={t.x + 7} y={t.y + 7} z={10} size={24} file={t.icon} />
+        </g>
+      ))}
+      <g transform="translate(18 34)">
+        <rect
+          width={92}
+          height={42}
+          rx={6}
+          fill="var(--atlas-elevated)"
+          stroke="var(--atlas-border-strong)"
+        />
+        <text x={10} y={17} {...mono}>
+          inspector
+        </text>
+        <text x={10} y={32} {...text} fontSize={10.5}>
+          multi_az: true
+        </text>
+      </g>
+    </>
+  );
+}
+
+function Validation() {
+  const ox = 128;
+  const oy = 84;
+  const P = iso(ox, oy);
+  const layers = [
+    { z: 0, label: "data" },
+    { z: 20, label: "compute" },
+    { z: 40, label: "network" },
+  ];
+  const findings: [string, string, boolean][] = [
+    ["SEC-001", "var(--atlas-danger)", true],
+    ["AV-002", "var(--atlas-warning)", true],
+    ["NET-001", "var(--atlas-success)", false],
+  ];
+  return (
+    <>
+      {layers.map((l, i) => {
+        const [lx, ly] = P(0, 78, l.z + 4);
+        return (
+          <g key={l.label}>
+            <IsoBox P={P} x={0} y={0} w={78} d={78} h={8} z={l.z} accent={i === 2} />
+            <text x={lx - 8} y={ly + 4} {...mono} textAnchor="end">
+              {l.label}
+            </text>
+          </g>
+        );
+      })}
+      <FlatIcon ox={ox} oy={oy} x={27} y={27} z={48} size={24} file="SecurityIdentity" />
+      <g transform="translate(216 44)">
+        {findings.map(([id, color, resolved], i) => (
+          <g key={id} transform={`translate(0 ${i * 30})`}>
+            <rect width={128} height={24} rx={5} fill="var(--atlas-surface)" stroke="var(--atlas-border)" />
+            <circle cx={12} cy={12} r={3} fill={color} />
+            <text
+              x={22}
+              y={15.5}
+              {...mono}
+              fill="var(--atlas-text-2)"
+              textDecoration={resolved ? "line-through" : undefined}
+            >
+              {id}
+            </text>
+            <text x={118} y={15.5} {...mono} textAnchor="end">
+              {resolved ? "fixed" : "passes"}
+            </text>
+          </g>
+        ))}
+        <g transform="translate(0 96)">
+          <rect width={128} height={26} rx={6} fill="var(--atlas-btn-bg)" stroke="var(--atlas-btn-border)" />
+          <text
+            x={64}
+            y={17}
+            textAnchor="middle"
+            fontSize={11}
+            fontWeight={600}
+            fill="var(--atlas-btn-text)"
+            fontFamily="var(--font-sans)"
+          >
+            0 blocking · approved
+          </text>
+        </g>
+      </g>
+    </>
+  );
+}
+
+function Terraform() {
+  const widths = [120, 168, 96, 150, 132, 80, 156];
+  return (
+    <>
+      <g transform="translate(36 52)">
+        <TechLogo name="terraform" size={56} />
+      </g>
+      <rect
+        x={116}
+        y={30}
+        width={224}
+        height={140}
+        rx={8}
+        fill="var(--atlas-surface)"
+        stroke="var(--atlas-border-strong)"
+        strokeDasharray="4 4"
+      />
+      <text x={130} y={50} {...mono}>
+        main.tf — planned
+      </text>
+      {widths.map((w, i) => (
+        <rect
+          key={i}
+          x={130 + (i % 3 === 1 ? 14 : 0)}
+          y={62 + i * 14}
+          width={w * 0.95}
+          height={6}
+          rx={3}
+          fill="var(--atlas-elevated)"
+        />
+      ))}
+    </>
+  );
+}
+
+function Review() {
+  const ox = 150;
+  const oy = 56;
+  const P = iso(ox, oy);
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <IsoBox key={i} P={P} x={i * 6} y={0} w={70} d={92} h={4} z={i * 14} accent={i === 2} faded={i < 2} />
+      ))}
+      <g transform={`matrix(${C},${S},${-C},${S},${ox},${oy - 32})`}>
+        {[0, 1, 2, 3].map((i) => (
+          <rect
+            key={i}
+            x={24}
+            y={16 + i * 16}
+            width={i % 2 ? 26 : 38}
+            height={4}
+            rx={2}
+            fill="var(--atlas-border-strong)"
+          />
+        ))}
+      </g>
+      <g transform="translate(262 128)">
+        <rect
+          width={72}
+          height={40}
+          rx={6}
+          fill="var(--atlas-surface)"
+          stroke="var(--atlas-border-strong)"
+          strokeDasharray="4 4"
+        />
+        <text x={36} y={25} textAnchor="middle" {...mono}>
+          .zip
+        </text>
+      </g>
+    </>
+  );
+}
+
+const ART: Record<ProjectStageValue, () => ReactNode> = {
+  REQUIREMENTS: Requirements,
+  ARCHITECTURE: Alternatives,
+  DESIGN: VisualDesign,
+  VALIDATION: Validation,
+  GENERATION: Terraform,
+  REVIEW: Review,
+};
+
+export function LifecycleShowcase() {
+  return (
+    <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {LIFECYCLE.map((s, i) => {
+        const Art = ART[s.stage];
+        return (
+          <li
+            key={s.stage}
+            className={cn(
+              "bg-sidebar flex flex-col overflow-hidden rounded-lg border",
+              s.available ? "border-line" : "border-line border-dashed",
+            )}
+          >
+            <div className={cn("border-line bg-bg relative border-b", !s.available && "opacity-70")}>
+              <div
+                className="atlas-dot-grid atlas-dot-grid--soft pointer-events-none absolute inset-0"
+                aria-hidden
+              />
+              <svg
+                viewBox="0 0 360 200"
+                className="relative block w-full"
+                role="img"
+                aria-label={`${s.label} illustration`}
+              >
+                <Art />
+              </svg>
+            </div>
+            <div className="flex flex-1 flex-col gap-2 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-fg-muted font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
+                <span
+                  className={cn(
+                    "inline-flex h-6 items-center gap-1.5 rounded border px-2 font-mono text-[11px]",
+                    s.available ? "border-line text-fg-2" : "border-line text-fg-muted border-dashed",
+                  )}
+                >
+                  <span className={cn("atlas-dot", s.available ? "bg-success" : "bg-fg-muted")} aria-hidden />
+                  {s.available ? "available" : `planned · M${s.milestone}`}
+                </span>
+              </div>
+              <h3 className="text-base font-semibold tracking-[-0.01em]">{s.label}</h3>
+              <p className="text-fg-2 text-[13px] leading-relaxed">{s.description}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

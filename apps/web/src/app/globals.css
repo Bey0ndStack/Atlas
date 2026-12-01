@@ -92,6 +92,14 @@
     background-position: 11px 11px;
     mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
   }
+  .atlas-dot-grid--soft {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--atlas-text) 14%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 18px 18px;
+    mask-image: none;
+  }
   .atlas-dot {
     width: 6px;
     height: 6px;

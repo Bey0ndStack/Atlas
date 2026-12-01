@@ -2,11 +2,11 @@ import { ArrowRight, CircleDashed, GitBranch, Scale, ShieldCheck } from "lucide-
 import Link from "next/link";
 import { AtlasLogo } from "@/components/brand/atlas-logo";
 import { HeroContour } from "@/components/brand/hero-contour";
+import { LifecycleShowcase } from "@/components/brand/lifecycle-showcase";
+import { AwsLogo, TechLogo } from "@/components/brand/tech-logo";
 import { ThemeToggle } from "@/components/theme";
 import { StatusDot } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import { LIFECYCLE } from "@/lib/lifecycle";
 import { getCurrentUser } from "@/server/auth/current";
 
 const PRINCIPLES = [
@@ -125,34 +125,21 @@ export default async function LandingPage() {
         </div>
 
         <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-8" aria-labelledby="lifecycle">
-          <h2 id="lifecycle" className="text-fg-muted mb-3 text-xs font-medium">
-            The Atlas lifecycle
-          </h2>
-          <Table>
-            <THead>
-              <tr>
-                <TH className="w-14">#</TH>
-                <TH>Stage</TH>
-                <TH className="hidden md:table-cell">What happens</TH>
-                <TH className="text-right">Status</TH>
-              </tr>
-            </THead>
-            <tbody>
-              {LIFECYCLE.map((s, i) => (
-                <TR key={s.stage}>
-                  <TD className="text-fg-muted font-mono text-xs">{String(i + 1).padStart(2, "0")}</TD>
-                  <TD className="font-medium whitespace-nowrap">{s.label}</TD>
-                  <TD className="text-fg-2 hidden text-[13px] md:table-cell">{s.description}</TD>
-                  <TD className="text-right whitespace-nowrap">
-                    <span className="text-fg-muted inline-flex items-center gap-2 font-mono text-xs">
-                      <StatusDot status={s.available ? "success" : "idle"} />
-                      {s.available ? "available" : `planned · M${s.milestone}`}
-                    </span>
-                  </TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="lifecycle" className="text-2xl font-semibold tracking-[-0.02em]">
+                The Atlas lifecycle
+              </h2>
+              <p className="text-fg-2 mt-1">
+                Four stages work today. Terraform generation and review are planned for M6.
+              </p>
+            </div>
+            <span className="text-fg-muted inline-flex items-center gap-2 text-xs">
+              <AwsLogo size={22} /> AWS Architecture Icons
+              <TechLogo name="terraform" size={14} /> Terraform
+            </span>
+          </div>
+          <LifecycleShowcase />
         </section>
 
         <section className="border-line border-y">
