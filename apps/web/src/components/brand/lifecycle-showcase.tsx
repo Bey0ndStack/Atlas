@@ -513,6 +513,10 @@ export function LifecycleShowcase() {
             )}
           >
             <div className="border-line bg-bg relative border-b">
+              <div
+                className="atlas-dot-grid atlas-dot-grid--soft pointer-events-none absolute inset-0"
+                aria-hidden
+              />
               <svg
                 viewBox="0 0 360 200"
                 className="relative block w-full"
