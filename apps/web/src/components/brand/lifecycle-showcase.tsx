@@ -158,11 +158,11 @@ function Bubble({
 function Requirements() {
   // A short conversation with the agent; what it captured appears as saved chips.
   const chips: [string, number][] = [
-    ["50k users", 84],
-    ["high availability", 136],
-    ["eu-west-1", 84],
+    ["50k users", 76],
+    ["high availability", 124],
+    ["eu-west-1", 74],
   ];
-  let cx = 32;
+  let cx = 48;
   return (
     <>
       <Bubble x={186} y={14} w={154} lines={["A shop for 50k users,", "highly available"]} user />
@@ -183,8 +183,14 @@ function Requirements() {
               fill="var(--atlas-elevated)"
               stroke="var(--atlas-border)"
             />
-            <circle cx={x + 11} cy={169} r={3} fill="var(--atlas-success)" />
-            <text x={x + 20} y={172.5} {...mono} fontSize={9.5} fill="var(--atlas-text-2)">
+            <text
+              x={x + w / 2}
+              y={172.5}
+              textAnchor="middle"
+              {...mono}
+              fontSize={9.5}
+              fill="var(--atlas-text-2)"
+            >
               {label}
             </text>
           </g>
@@ -307,10 +313,10 @@ function Validation() {
     { z: 20, label: "compute" },
     { z: 40, label: "network" },
   ];
-  const findings: [string, string, boolean][] = [
-    ["SEC-001", "var(--atlas-danger)", true],
-    ["AV-002", "var(--atlas-warning)", true],
-    ["NET-001", "var(--atlas-success)", false],
+  const findings: [string, boolean][] = [
+    ["SEC-001", true],
+    ["AV-002", true],
+    ["NET-001", false],
   ];
   return (
     <>
@@ -327,12 +333,11 @@ function Validation() {
       })}
       <FlatIcon ox={ox} oy={oy} x={27} y={27} z={48} size={24} file="SecurityIdentity" />
       <g transform="translate(216 44)">
-        {findings.map(([id, color, resolved], i) => (
+        {findings.map(([id, resolved], i) => (
           <g key={id} transform={`translate(0 ${i * 30})`}>
             <rect width={128} height={24} rx={5} fill="var(--atlas-surface)" stroke="var(--atlas-border)" />
-            <circle cx={12} cy={12} r={3} fill={color} />
             <text
-              x={22}
+              x={10}
               y={15.5}
               {...mono}
               fill="var(--atlas-text-2)"
@@ -365,35 +370,82 @@ function Validation() {
 }
 
 function Terraform() {
-  const widths = [120, 168, 96, 150, 132, 80, 156];
+  // An illustrative sample of the kind of code M6 will generate. It is labelled as an example and is not output.
+  const kw = "var(--atlas-accent-text)";
+  const str = "var(--atlas-text)";
+  const attr = "var(--atlas-text-2)";
+  const num = "var(--atlas-warning)";
+  const punct = "var(--atlas-text-muted)";
+  const lines: [string, string][][] = [
+    [
+      ["resource ", kw],
+      ['"aws_ecs_service" "web" ', str],
+      ["{", punct],
+    ],
+    [
+      ["  name          ", attr],
+      ["= ", punct],
+      ['"shop-web"', str],
+    ],
+    [
+      ["  launch_type   ", attr],
+      ["= ", punct],
+      ['"FARGATE"', str],
+    ],
+    [
+      ["  desired_count ", attr],
+      ["= ", punct],
+      ["3", num],
+    ],
+    [
+      ["  network_configuration ", attr],
+      ["{", punct],
+    ],
+    [
+      ["    subnets ", attr],
+      ["= ", punct],
+      ["var.private_subnets", str],
+    ],
+    [
+      ["  ", punct],
+      ["}", punct],
+    ],
+    [["}", punct]],
+  ];
   return (
     <>
-      <g transform="translate(36 52)">
-        <TechLogo name="terraform" size={56} />
+      <g transform="translate(22 64)">
+        <TechLogo name="terraform" size={52} />
       </g>
       <rect
-        x={116}
-        y={30}
-        width={224}
-        height={140}
+        x={92}
+        y={22}
+        width={252}
+        height={158}
         rx={8}
         fill="var(--atlas-surface)"
         stroke="var(--atlas-border-strong)"
         strokeDasharray="4 4"
       />
-      <text x={130} y={50} {...mono}>
-        main.tf — planned
+      <text x={106} y={42} {...mono} fontSize={9.5}>
+        main.tf · example
       </text>
-      {widths.map((w, i) => (
-        <rect
+      <line x1={92} x2={344} y1={52} y2={52} stroke="var(--atlas-border)" />
+      {lines.map((parts, i) => (
+        <text
           key={i}
-          x={130 + (i % 3 === 1 ? 14 : 0)}
-          y={62 + i * 14}
-          width={w * 0.95}
-          height={6}
-          rx={3}
-          fill="var(--atlas-elevated)"
-        />
+          x={106}
+          y={70 + i * 13.5}
+          fontFamily="var(--font-mono)"
+          fontSize={9.5}
+          xmlSpace="preserve"
+        >
+          {parts.map(([t, fill], j) => (
+            <tspan key={j} fill={fill}>
+              {t}
+            </tspan>
+          ))}
+        </text>
       ))}
     </>
   );
@@ -460,11 +512,7 @@ export function LifecycleShowcase() {
               s.available ? "border-line" : "border-line border-dashed",
             )}
           >
-            <div className={cn("border-line bg-bg relative border-b", !s.available && "opacity-70")}>
-              <div
-                className="atlas-dot-grid atlas-dot-grid--soft pointer-events-none absolute inset-0"
-                aria-hidden
-              />
+            <div className="border-line bg-bg relative border-b">
               <svg
                 viewBox="0 0 360 200"
                 className="relative block w-full"
