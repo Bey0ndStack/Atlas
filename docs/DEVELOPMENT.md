@@ -68,6 +68,23 @@ holds port 4000 (`pkill -f apps/api/dist/main`): a stale fixture-mode process re
 
 Restart the API before each run: the fixture queue is consumed in order (two analyst turns, then the architect narrative; the reviewer is skipped because only one provider is configured).
 
+### As CI runs them
+
+The `e2e` job in `.github/workflows/ci.yml` runs all five journeys against a fresh PostgreSQL + pgvector database.
+To reproduce it locally (fresh database, no `.env` overrides), build the API and let Playwright start both servers;
+it waits for `/api/v1/health` (API) and `/api/health` (web) before the first test, and stops them afterwards:
+
+```bash
+export DATABASE_URL=postgresql://…/atlas_e2e AUTH_SECRET=<32+ chars> MAIL_TRANSPORT=outbox \
+  ATLAS_API_URL=http://localhost:4000 ATLAS_AI_FIXTURES=$PWD/apps/web/tests/e2e/fixtures/analyst.json \
+  E2E_START_SERVERS=1
+npm run build:packages && npm run db:migrate && npm run db:seed && npm run build -w @atlas/api
+cd apps/web && npx playwright test
+```
+
+Tests run on one worker because the scripted AI responses are a single ordered queue. On failure, CI uploads the
+HTML report, traces and screenshots as the `playwright-artifacts` artifact.
+
 ## Dev mailbox
 
 With `MAIL_TRANSPORT=outbox`, all mail is stored in `dev_mail_messages` and shown at `/dev/mailbox`

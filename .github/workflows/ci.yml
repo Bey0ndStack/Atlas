@@ -65,6 +65,67 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
       - run: npm run test:integration
 
+  e2e:
+    name: E2E (Playwright, 5 journeys)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # pgvector is required by migration 0003 (knowledge base embeddings).
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas-ci-only
+          POSTGRES_DB: atlas_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      # CI-only values; no real credentials. No AI provider keys: the API serves scripted responses.
+      CI: "true"
+      DATABASE_URL: postgresql://atlas:atlas-ci-only@localhost:5432/atlas_e2e
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      APP_URL: http://localhost:3000
+      ATLAS_API_URL: http://localhost:4000
+      API_PORT: "4000"
+      MAIL_TRANSPORT: outbox
+      ATLAS_AI_ENABLED: "true"
+      ATLAS_AI_FIXTURES: ${{ github.workspace }}/apps/web/tests/e2e/fixtures/analyst.json
+      SEED_DEMO_EMAIL: demo@atlas.local
+      SEED_DEMO_PASSWORD: Atlas-Demo-Local-2026!
+      E2E_START_SERVERS: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      - name: Migrate and seed the database
+        run: npm run db:migrate && npm run db:seed
+      - name: Build the API
+        run: npm run build -w @atlas/api
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      # Playwright starts the API (AI fixture mode) and the web dev server, and waits for both health endpoints.
+      - name: Run E2E journeys
+        run: npx playwright test
+        working-directory: apps/web
+      - name: Upload Playwright report, traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14
+          if-no-files-found: ignore
+
   dependency-review:
     name: Dependency audit
     runs-on: ubuntu-latest
