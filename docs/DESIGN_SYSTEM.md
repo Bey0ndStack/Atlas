@@ -43,7 +43,7 @@ everything respects `prefers-reduced-motion`.
 - The BeyondStack corporate logo appears unmodified in the landing footer as the "A product of BeyondStack" credit.
 - Landing lifecycle showcase (`components/brand/lifecycle-showcase.tsx`): one card per stage with an isometric
   illustration on theme tokens, using the official AWS Architecture Icons and the Terraform mark. Stage names,
-  descriptions and availability come from `lib/lifecycle.ts`; planned stages use dashed borders and show
+  descriptions and availability come from `lib/lifecycle.ts`; there are no status badges, so planned stages say so in their description, use dashed borders and show
   placeholders only (no generated code).
 - Landing illustration (`components/brand/hero-contour.tsx`): contour lines under a small architecture with the
   official AWS icons and a "0 blocking · approved" result. It illustrates the idea; it is not a screenshot.

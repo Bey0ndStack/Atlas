@@ -99,70 +99,97 @@ const text = { fill: "var(--atlas-text)", fontSize: 11, fontFamily: "var(--font-
 const mono = { fill: "var(--atlas-text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" } as const;
 
 // ── illustrations (viewBox 360 × 200) ────────────────────────────────────────
+/** Atlas avatar: the Contour mark in a small circle, as it appears beside agent messages. */
+function AgentAvatar({ cx, cy }: { cx: number; cy: number }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={11} fill="var(--atlas-elevated)" stroke="var(--atlas-border-strong)" />
+      <g
+        transform={`translate(${cx - 8} ${cy - 8.5}) scale(0.5)`}
+        fill="none"
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M5 25 L16 6 L27 25" stroke="var(--atlas-text)" />
+        <path d="M10 25 L16 14.5 L22 25" stroke="var(--atlas-text)" opacity={0.62} />
+        <path d="M14 25 L16 21.5 L18 25" stroke="var(--atlas-brand)" />
+      </g>
+    </g>
+  );
+}
+
+function Bubble({
+  x,
+  y,
+  w,
+  lines,
+  user,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  lines: string[];
+  user?: boolean;
+}) {
+  const h = 14 + lines.length * 15;
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={11}
+        fill={
+          user ? "color-mix(in srgb, var(--atlas-brand) 20%, var(--atlas-elevated))" : "var(--atlas-surface)"
+        }
+        stroke={user ? "color-mix(in srgb, var(--atlas-brand) 55%, transparent)" : "var(--atlas-border)"}
+      />
+      {lines.map((l, i) => (
+        <text key={l} x={x + 12} y={y + 19 + i * 15} {...text}>
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+
 function Requirements() {
-  const rows: [string, string, string, string][] = [
-    ["users", "50,000", "you said", "var(--atlas-success)"],
-    ["availability", "high", "you said", "var(--atlas-success)"],
-    ["region", "eu-west-1", "inferred", "var(--atlas-warning)"],
-    ["classification", "—", "unknown", "var(--atlas-text-muted)"],
+  // A short conversation with the agent; what it captured appears as saved chips.
+  const chips: [string, number][] = [
+    ["50k users", 84],
+    ["high availability", 136],
+    ["eu-west-1", 84],
   ];
+  let cx = 32;
   return (
     <>
-      <rect
-        x={20}
-        y={34}
-        width={140}
-        height={56}
-        rx={10}
-        fill="var(--atlas-elevated)"
-        stroke="var(--atlas-border-strong)"
-      />
-      <text x={32} y={56} {...text}>
-        A shop for 50k users,
-      </text>
-      <text x={32} y={72} {...text}>
-        highly available…
-      </text>
-      <rect
-        x={44}
-        y={102}
-        width={116}
-        height={40}
-        rx={10}
-        fill="var(--atlas-surface)"
-        stroke="var(--atlas-border)"
-      />
-      <text x={56} y={126} {...mono}>
-        Which region? ›
-      </text>
-      <path d="M166 100 C182 100 182 100 196 100" stroke="var(--atlas-edge)" fill="none" />
-      <path d="M192 96 L198 100 L192 104" stroke="var(--atlas-edge)" fill="none" />
-      <rect
-        x={202}
-        y={28}
-        width={140}
-        height={146}
-        rx={8}
-        fill="var(--atlas-surface)"
-        stroke="var(--atlas-border-strong)"
-      />
-      <text x={214} y={48} {...mono}>
-        requirements · rev 3
-      </text>
-      {rows.map(([k, v, tag, color], i) => (
-        <g key={k} transform={`translate(214 ${62 + i * 28})`}>
-          <text x={0} y={10} {...mono}>
-            {k}
-          </text>
-          <text x={0} y={23} {...text} fontSize={11.5}>
-            {v}
-          </text>
-          <circle cx={84} cy={19} r={3} fill={color} />
-          <text x={90} y={22} {...mono} fontSize={9.5}>
-            {tag}
-          </text>
-        </g>
-      ))}
+      <Bubble x={186} y={14} w={154} lines={["A shop for 50k users,", "highly available"]} user />
+      <AgentAvatar cx={30} cy={78} />
+      <Bubble x={48} y={64} w={168} lines={["Got it. Which AWS region", "should this run in?"]} />
+      <Bubble x={250} y={114} w={90} lines={["eu-west-1"]} user />
+      {chips.map(([label, w]) => {
+        const x = cx;
+        cx += w + 8;
+        return (
+          <g key={label}>
+            <rect
+              x={x}
+              y={158}
+              width={w}
+              height={22}
+              rx={6}
+              fill="var(--atlas-elevated)"
+              stroke="var(--atlas-border)"
+            />
+            <circle cx={x + 11} cy={169} r={3} fill="var(--atlas-success)" />
+            <text x={x + 20} y={172.5} {...mono} fontSize={9.5} fill="var(--atlas-text-2)">
+              {label}
+            </text>
+          </g>
+        );
+      })}
     </>
   );
 }
@@ -448,18 +475,7 @@ export function LifecycleShowcase() {
               </svg>
             </div>
             <div className="flex flex-1 flex-col gap-2 p-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-fg-muted font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
-                <span
-                  className={cn(
-                    "inline-flex h-6 items-center gap-1.5 rounded border px-2 font-mono text-[11px]",
-                    s.available ? "border-line text-fg-2" : "border-line text-fg-muted border-dashed",
-                  )}
-                >
-                  <span className={cn("atlas-dot", s.available ? "bg-success" : "bg-fg-muted")} aria-hidden />
-                  {s.available ? "available" : `planned · M${s.milestone}`}
-                </span>
-              </div>
+              <span className="text-fg-muted font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
               <h3 className="text-base font-semibold tracking-[-0.01em]">{s.label}</h3>
               <p className="text-fg-2 text-[13px] leading-relaxed">{s.description}</p>
             </div>
