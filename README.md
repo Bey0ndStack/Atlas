@@ -15,8 +15,8 @@ once the user approves — turns the approved architecture into validated Terraf
 > OpenAI, Gemini, Grok), the requirements engine, architecture alternatives, the visual designer, validation rules
 > and the knowledge base work today. The real workflow ends at an approved architecture: Terraform generation, plan,
 > AWS pricing, Git, payments and teams are not built yet. Live AI calls have not been verified (no provider keys).
-> CI: GitHub Actions is green on `main` for unit, integration, build and audit; the Playwright E2E job is in review
-> (#105). Definition of done: [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md); current state:
+> CI: GitHub Actions runs lint, typecheck, unit, integration, build, audit and the Playwright E2E journeys on every
+> push; all green on `main`. Definition of done: [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md); current state:
 > [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
 ## What works today

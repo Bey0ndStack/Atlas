@@ -16,15 +16,13 @@ X = test against a real external sandbox (provider API, GitHub test org, payment
 check with recorded evidence. `Status`: **PASS** implemented and tested · **UNTESTED** implemented, not yet tested · **PARTIAL** partially implemented · **BLOCKED** implemented as far as possible, blocked by missing credentials or external access · **NOT BUILT** not implemented. A cell may give a status for a part ("… PASS; live smoke blocked"); the leading word is the criterion's status. Status is updated in the same PR
 that changes it; a criterion is PASS only when its test exists and passes in CI.
 
-**CI evidence (2026-12-01).** The repository is published as `Bey0ndStack/Atlas` (private). GitHub Actions passed
-on `main` at `ea79bff` ([run 46607405839](https://github.com/Bey0ndStack/Atlas/actions/runs/46607405839)): lint,
-typecheck, format, unit tests, build, integration tests against PostgreSQL 17 + pgvector, and the dependency audit.
-So the **U**, **I** and **A** evidence behind every PASS below is CI-verified on `main`. Playwright **E** tests
-are **not yet part of `main`'s CI**: the new `e2e` job passed 5/5 on PR #105 (`7094c48`,
-[run 46612404764](https://github.com/Bey0ndStack/Atlas/actions/runs/46612404764)) and becomes `main` evidence
-when that PR is merged. Until then, the E part of a criterion is verified locally and in PR CI only. That affects
-the four PASS rows that rest on E alone (ALT-02, VIS-04, E2E-04, E2E-10) and the E part of 17 others. No status
-was raised on the strength of the PR run.
+**CI evidence (2026-12-01).** The repository is published as `Bey0ndStack/Atlas` (private). Every push to `main`
+runs lint, typecheck, format, unit tests, build, integration tests against PostgreSQL 17 + pgvector, the dependency
+audit and the five Playwright journeys. All passed on `main` at `5ef68ac`
+([run 46692201997](https://github.com/Bey0ndStack/Atlas/actions/runs/46692201997), E2E 5/5) after PR #105 added
+the `e2e` job. So the **U**, **I**, **A** and **E** evidence behind every PASS below is CI-verified on `main`.
+**X** (live provider, GitHub, payment) and **M** (manual) evidence is not produced by CI. No status was raised by
+recording this.
 
 ---
 
@@ -188,7 +186,7 @@ was raised on the strength of the PR run.
 
 | ID     | Acceptance criterion                                                                                            | Verify | Status                                                                                                                                                                                                                                                               |
 | ------ | --------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | PARTIAL steps 1–8: unit, integration and build green in CI on `main` at `ea79bff` (step 7: migration 0003 applied, rolled back and re-applied on a scratch database; step 8: M5.1 stage change, no migration); E2E green in PR CI (#105), not yet on `main`; ongoing |
+| MIG-01 | Each migration step keeps every existing test green and has a written rollback in [MIGRATION.md](MIGRATION.md). | CI     | PARTIAL steps 1–8: unit, integration and build green in CI on `main` since `ea79bff` (step 7: migration 0003 applied, rolled back and re-applied on a scratch database; step 8: M5.1 stage change, no migration); E2E green in CI on `main` since `5ef68ac`; ongoing |
 | MIG-02 | Web and API share one database schema and migration history; no step changes existing data.                     | I      | PASS                                                                                                                                                                                                                                                                 |
 | MIG-03 | A session created by the web app is accepted by the API, and revoking it revokes both.                          | A      | PASS                                                                                                                                                                                                                                                                 |
 
@@ -209,4 +207,4 @@ was raised on the strength of the PR run.
 
 ---
 
-**Totals at this revision:** 99 criteria · 37 PASS · 0 UNTESTED · 22 PARTIAL · 7 BLOCKED · 33 NOT BUILT (repository published, CI evidence recorded; no status changed). Counted by script from the leading status word of each row. U/I/A evidence is CI-verified on `main`; E evidence is local and PR-CI only until #105 is merged. Live-provider status (BLOCKED) is kept separate from fixture-based results.
+**Totals at this revision:** 99 criteria · 37 PASS · 0 UNTESTED · 22 PARTIAL · 7 BLOCKED · 33 NOT BUILT (repository published, CI evidence recorded; no status changed). Counted by script from the leading status word of each row. U/I/A/E evidence is CI-verified on `main` (`5ef68ac`). Live-provider status (BLOCKED) is kept separate from fixture-based results.

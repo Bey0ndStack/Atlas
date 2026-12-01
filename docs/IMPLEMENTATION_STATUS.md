@@ -9,8 +9,7 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 
 - **V1 definition:** [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) — the full product (teams, billing, RAG, Git, plan, cost),
   AWS + Terraform only. Current totals (99 criteria): 37 PASS · 22 PARTIAL · 7 BLOCKED by credentials or network · 33 NOT BUILT.
-  CI: GitHub Actions passed on `main` at `ea79bff` (unit, integration, build, audit); Playwright E2E passed in CI on
-  PR #105 only, so E2E evidence is not yet `main`-verified. See [CI status](#ci-status).
+  CI: every job is green on `main` at `5ef68ac`, including the five Playwright journeys. See [CI status](#ci-status).
 - **Where the real workflow stops:** at an approved, finding-free architecture version. Terraform generation,
   Terraform validation, plan, AWS pricing and GitHub delivery are not implemented, and the product now says so
   (M5.1). M6 has not started.
@@ -25,12 +24,12 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 
 ## Repository & GitHub
 
-| Item                                                                   | Status                                                                                                                                                        |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub organization                                                    | **`Bey0ndStack`** (zero). `BeyondStack` does not resolve.                                                                                                     |
-| Repository [`Bey0ndStack/Atlas`](https://github.com/Bey0ndStack/Atlas) | **Published, private** (2026-12-01). Full history pushed (24 commits to `ea79bff`). The Claude GitHub App has access to this repository.                      |
-| Milestones M0–M9, 16 labels, 97 issues (54 delivered)                  | Applied with `node scripts/github/bootstrap.mjs --repo Bey0ndStack/Atlas` (idempotent). Five `Upgrade:` issues #106–#110 added for major dependency upgrades. |
-| Pull requests in review                                                | #105 E2E job in CI · #111 Dependabot policy · this docs PR. Work goes through feature branches; nothing is pushed directly to `main`.                         |
+| Item                                                                   | Status                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub organization                                                    | **`Bey0ndStack`** (zero). `BeyondStack` does not resolve.                                                                                                                                                                                                                                                                                                                  |
+| Repository [`Bey0ndStack/Atlas`](https://github.com/Bey0ndStack/Atlas) | **Published, private** (2026-12-01). Full history pushed (24 commits to `ea79bff`). The Claude GitHub App has access to this repository.                                                                                                                                                                                                                                   |
+| Milestones M0–M9, 16 labels, 97 issues (54 delivered)                  | Applied with `node scripts/github/bootstrap.mjs --repo Bey0ndStack/Atlas` (idempotent). Five `Upgrade:` issues #106–#110 added for major dependency upgrades.                                                                                                                                                                                                              |
+| Pull requests                                                          | Merged: #105 E2E job (`5ef68ac`), #111 Dependabot policy (`0a77314`), this docs PR. Work goes through feature branches and PRs; nothing is pushed directly to `main`. **No branch protection:** GitHub offers it for private repositories only on paid plans (API: HTTP 403), so required checks and reviews are not enforced; merges are gated by convention on green CI. |
 
 ```bash
 git clone https://github.com/Bey0ndStack/Atlas.git atlas
@@ -78,8 +77,7 @@ packages/domain IR schemas, catalog, rule registry + validator, requirements eng
 
 ## Not implemented yet (V1 gaps, in recommended order)
 
-1. **M5.1 remainders:** merge #105 so the E2E journeys run on `main` (repository published and CI green on `main`
-   for unit, integration, build and audit since 2026-12-01); close the audit gaps —
+1. **M5.1 remainders:** close the audit gaps —
    cost per AI call and embedding metering (AI-04), a test for the stored-findings staleness banner (VAL-08), a
    per-organization private-document cap, an independent retrieval question set (RAG-03).
 2. **M5 remainders:** Well-Architected and docs.aws.amazon.com ingestion (host unreachable here), provider schemas,
@@ -95,19 +93,17 @@ packages/domain IR schemas, catalog, rule registry + validator, requirements eng
 
 GitHub Actions workflow `.github/workflows/ci.yml`, on every push to `main` and every pull request.
 
-| Job                                                                               | On `main` (`ea79bff`, [run 46607405839](https://github.com/Bey0ndStack/Atlas/actions/runs/46607405839)) | Notes                                                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint · Typecheck · Unit tests · Build (incl. `format:check`)                      | **PASS**                                                                                                |                                                                                                                                                                                                                                                                        |
-| Integration tests (PostgreSQL 17 + pgvector), incl. `db:check` migrations-in-sync | **PASS**                                                                                                |                                                                                                                                                                                                                                                                        |
-| Dependency audit (`npm audit --omit=dev --audit-level=high`)                      | **PASS**                                                                                                |                                                                                                                                                                                                                                                                        |
-| E2E (Playwright, 5 journeys)                                                      | **not on `main` yet**                                                                                   | Added in PR #105: **PASS 5/5 on GitHub** ([run 46612404764](https://github.com/Bey0ndStack/Atlas/actions/runs/46612404764), `7094c48`, 3.5 min). Becomes `main` evidence when #105 is merged. The failure-artifact upload has not been exercised yet (the run passed). |
+| Job                                                                               | On `main` (first green run: `ea79bff`, [run 46607405839](https://github.com/Bey0ndStack/Atlas/actions/runs/46607405839); with E2E: `5ef68ac`) | Notes                                                                                                                    |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Lint · Typecheck · Unit tests · Build (incl. `format:check`)                      | **PASS**                                                                                                                                      |                                                                                                                          |
+| Integration tests (PostgreSQL 17 + pgvector), incl. `db:check` migrations-in-sync | **PASS**                                                                                                                                      |                                                                                                                          |
+| Dependency audit (`npm audit --omit=dev --audit-level=high`)                      | **PASS**                                                                                                                                      |                                                                                                                          |
+| E2E (Playwright, 5 journeys)                                                      | **PASS** on `5ef68ac` ([run 46692201997](https://github.com/Bey0ndStack/Atlas/actions/runs/46692201997), 5/5, 2.4 min)                        | Added by PR #105 (PR run 46612404764 also 5/5). The failure-artifact upload has not been exercised yet (no failing run). |
 
-**Which evidence is where.** Unit, integration and API tests are **CI-verified on `main`**. Playwright journeys
-(designer, register → … → reset password, cross-workspace 404, M5 findings/rules/knowledge, requirements →
-architecture approval) are **verified locally and in PR CI** until #105 is merged. Live AI providers and hosted
-embeddings are not tested anywhere (no keys). Docker images are not built in CI.
+**Which evidence is where.** Unit, integration, API and Playwright E2E tests are **CI-verified on `main`**. Live
+AI providers and hosted embeddings are not tested anywhere (no keys). Docker images are not built in CI.
 
-**Dependabot (PR #111).** Version updates propose minor and patch releases only, grouped per ecosystem. Major
+**Dependabot (PR #111, merged).** Version updates propose minor and patch releases only, grouped per ecosystem. Major
 upgrades are backlog issues #106–#110 (Next.js 16, @types/bcryptjs 3, TypeScript 7, NestJS 12, Vitest 5). The
 Dependabot PRs proposing them (#25, #21, #19, #14, #10) were closed unmerged with links to these issues. The ignore
 rules are scoped to `version-update:semver-major`, which does not affect security updates. Whether **Dependabot
@@ -127,7 +123,7 @@ the owner should confirm it.
 | `npx playwright test` (Chrome; fixture-mode API, real knowledge worker)                                                        | PASS 5/5, incl. new post-approval overview, project-list and landing-page checks                    |
 | Screenshots inspected: overview after approval (1440, 390), a project approved before M5.1 (stored `GENERATION`), landing page | `docs/screenshots/m5.1/`; fixed during review: duplicated "M6" in unavailable status, wrapping link |
 | Live AI providers, hosted embeddings                                                                                           | BLOCKED: no keys (scripted providers only)                                                          |
-| GitHub Actions                                                                                                                 | See [CI status](#ci-status): green on `main` at `ea79bff`; E2E job green on PR #105                 |
+| GitHub Actions                                                                                                                 | See [CI status](#ci-status): all jobs green on `main` at `5ef68ac`, incl. E2E                       |
 | Playwright E2E with CI settings, run locally (fresh `atlas_e2e` DB, no `.env`, `E2E_START_SERVERS=1`)                          | PASS 5/5 (3.2m) before opening #105                                                                 |
 | Docker images                                                                                                                  | Not built: no Docker daemon in the build session, no image job in CI                                |
 
@@ -169,8 +165,7 @@ E2E with scripted AI responses: see [DEVELOPMENT.md](DEVELOPMENT.md#e2e-tests).
 
 ## Next recommended issue
 
-1. **Review and merge #105** (E2E in CI), then confirm the `e2e` job is green on `main`. Merge #111 (Dependabot) and
-   this docs PR.
+1. Owner: confirm Dependabot alerts and security updates are enabled (Settings → Code security).
 2. **"Close post-M5 audit gaps"**: AI cost per call and embedding metering (AI-04), the stored-findings staleness
    banner test (VAL-08), a per-organization private-document cap, an independent retrieval question set (RAG-03).
 3. Then M6 ("Template-based HCL generator for the MVP catalog"), which has not started. In parallel, where hosts and
@@ -179,7 +174,7 @@ E2E with scripted AI responses: see [DEVELOPMENT.md](DEVELOPMENT.md#e2e-tests).
 
 ## History
 
-- Session 8: post-M5 audit; M5.1 lifecycle truth and product claims; matrix reconciled (AI-04, VAL-08, RAG-03 → PARTIAL; VIS-08 added); Contour identity (ADR-0018); landing lifecycle showcase with official icons (design only, no product capability changed); repository published as `Bey0ndStack/Atlas`, first CI run green on `main`, E2E job (#105), Dependabot major-upgrade policy (#111, issues #106–#110).
+- Session 8: post-M5 audit; M5.1 lifecycle truth and product claims; matrix reconciled (AI-04, VAL-08, RAG-03 → PARTIAL; VIS-08 added); Contour identity (ADR-0018); landing lifecycle showcase with official icons (design only, no product capability changed); repository published as `Bey0ndStack/Atlas`, first CI run green on `main`, E2E job in CI (#105, green on `main`), Dependabot major-upgrade policy (#111, issues #106–#110).
 - Session 7: M5 rule registry, security/network/availability rules, overrides, knowledge base (ADR-0015/0016/0017).
 - Session 6: M3 closed (cost assumptions, combine, independent architects); M4 designer + draw.io import (ADR-0014).
 - Session 5: M3 alternatives slice (migration 0002, architecture API + UI, E2E-03 partial).
