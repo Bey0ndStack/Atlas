@@ -157,6 +157,8 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   const row = page.getByRole("row").filter({ hasText: "Payments runbook" });
   await expect(row).toContainText("Indexed", { timeout: 30_000 });
   await expect(row).toContainText(/private/i);
+  // #115: the workspace's private document usage against its plan limit (Community: 10).
+  await expect(page.getByText("1 of 10 on your plan")).toBeVisible();
   await page.getByPlaceholder(/RDS database/).fill("quartzline payments ledger failover");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const hits = page.getByRole("list", { name: "Retrieved passages" });

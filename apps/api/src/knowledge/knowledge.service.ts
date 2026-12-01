@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import {
   activityEvents,
@@ -10,9 +18,11 @@ import {
 } from "@atlas/db";
 import {
   chunkMarkdown,
+  getPlan,
   injectionFlags,
   KNOWLEDGE_KINDS,
   knowledgeAnswerSchema,
+  limitFor,
   normalizeDocument,
   validateCitations,
   type KnowledgeKind,
@@ -97,6 +107,15 @@ export class KnowledgeService {
     return or(isNull(knowledgeSources.organizationId), eq(knowledgeSources.organizationId, orgId));
   }
 
+  /** Private documents stored by an organization (every source with its organization id; platform sources have none). */
+  private async privateDocumentCount(organizationId: string, db: Pick<AtlasDatabase, "select"> = this.db) {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(knowledgeSources)
+      .where(eq(knowledgeSources.organizationId, organizationId));
+    return row?.n ?? 0;
+  }
+
   async status(tenant: ApiTenant) {
     const [counts] = await this.db
       .select({
@@ -111,6 +130,10 @@ export class KnowledgeService {
       embeddings: this.embeddingStatus,
       answering: this.registry.forRole("explainer").length > 0,
       ...counts,
+      privateDocuments: {
+        used: await this.privateDocumentCount(tenant.organizationId),
+        limit: limitFor(tenant.planKey, "privateDocuments"),
+      },
     };
   }
 
@@ -195,28 +218,45 @@ export class KnowledgeService {
     }
     const documentId = body.url ? `url:${body.url}` : `upload:${sha256(body.content!).slice(0, 16)}`;
     try {
-      const [src] = await this.db
-        .insert(knowledgeSources)
-        .values({
-          organizationId: tenant.organizationId,
-          name: body.name,
-          publisher: body.publisher ?? (body.url ? new URL(body.url).hostname : "Your organization"),
-          kind: body.kind ?? "org_private",
-          docType: body.docType ?? (body.url ? "web page" : "uploaded document"),
-          documentId,
-          url: body.url ?? null,
-          license: body.url ? "" : "Private to your organization",
-          version: body.version ?? null,
-          inlineContent: body.content ?? null,
-          createdById: user.id,
-        })
-        .returning();
-      await this.enqueue(src!, user.id);
+      const src = await this.db.transaction(async (tx) => {
+        // One writer per organization at a time, so concurrent additions cannot overshoot the plan limit.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`knowledge:${tenant.organizationId}`}, 0))`,
+        );
+        const used = await this.privateDocumentCount(tenant.organizationId, tx);
+        const limit = limitFor(tenant.planKey, "privateDocuments");
+        if (limit !== null && used >= limit)
+          throw new HttpException(
+            {
+              code: "entitlement",
+              message: `The ${getPlan(tenant.planKey).name} plan allows ${limit} private documents and this workspace has ${used}. Remove one or upgrade to add another.`,
+            },
+            HttpStatus.PAYMENT_REQUIRED,
+          );
+        const [row] = await tx
+          .insert(knowledgeSources)
+          .values({
+            organizationId: tenant.organizationId,
+            name: body.name,
+            publisher: body.publisher ?? (body.url ? new URL(body.url).hostname : "Your organization"),
+            kind: body.kind ?? "org_private",
+            docType: body.docType ?? (body.url ? "web page" : "uploaded document"),
+            documentId,
+            url: body.url ?? null,
+            license: body.url ? "" : "Private to your organization",
+            version: body.version ?? null,
+            inlineContent: body.content ?? null,
+            createdById: user.id,
+          })
+          .returning();
+        return row!;
+      });
+      await this.enqueue(src, user.id);
       await this.db.insert(activityEvents).values({
         organizationId: tenant.organizationId,
         actorUserId: user.id,
         action: "knowledge.source_added",
-        metadata: { sourceId: src!.id, name: src!.name },
+        metadata: { sourceId: src.id, name: src.name },
       });
       return { source: src };
     } catch (err) {

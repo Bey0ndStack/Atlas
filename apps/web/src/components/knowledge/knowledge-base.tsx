@@ -55,6 +55,8 @@ type Status_ = {
   ready: number;
   failed: number;
   chunks: number;
+  /** Private documents stored by this workspace against its plan limit (null = unlimited). */
+  privateDocuments: { used: number; limit: number | null };
 };
 type Hit = {
   chunkId: string;
@@ -195,13 +197,19 @@ export function KnowledgeBase({ org, canManage }: { org: string; canManage: bool
 function StatusBar({ status }: { status: Status_ }) {
   const e = status.embeddings;
   return (
-    <dl className="border-line grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="border-line grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-5">
       {[
         [
           "Indexed sources",
           `${status.ready} of ${status.sources}${status.failed ? ` · ${status.failed} failed` : ""}`,
         ],
         ["Passages", String(status.chunks)],
+        [
+          "Private documents",
+          status.privateDocuments.limit === null
+            ? `${status.privateDocuments.used} (no plan limit)`
+            : `${status.privateDocuments.used} of ${status.privateDocuments.limit} on your plan`,
+        ],
         [
           "Embeddings",
           e.configured

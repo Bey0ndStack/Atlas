@@ -76,6 +76,7 @@ describe("plans & entitlements", () => {
         "activeProjects",
         "aiMessagesPerMonth",
         "membersPerOrganization",
+        "privateDocuments",
       ]);
   });
 });
