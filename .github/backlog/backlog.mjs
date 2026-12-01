@@ -179,9 +179,8 @@ export const issues = [
     0,
     "CI pipeline",
     ["type:engineering", "priority:high", "area:devops"],
-    "GitHub Actions: lint, typecheck, format, unit, build, integration with Postgres service, migration drift check, npm audit; Dependabot.",
+    "GitHub Actions: lint, typecheck, format, unit, build, integration with Postgres service, migration drift check, npm audit; Dependabot. Workflow written; it has never run because the repository is not published (post-M5 audit).",
     ["CI runs on PRs and main"],
-    DONE,
   ),
   i(
     0,
@@ -660,6 +659,28 @@ export const issues = [
     ["type:engineering", "priority:medium", "area:frontend"],
     "axe in Playwright for both themes; contrast measurement of severity and status colors.",
     ["No serious or critical axe violations"],
+  ),
+  i(
+    5,
+    "M5.1: truthful lifecycle and product claims",
+    ["type:bug", "priority:high", "area:frontend"],
+    "Stepper respects `available`; approval records architecture validation (not GENERATION); overview shows \"Architecture approved\" and says no Terraform exists; landing page lists M0–M5 accurately and M6–M9 as planned.",
+    ["No unbuilt stage is shown as done or current", "Covered by unit and E2E tests"],
+    DONE,
+  ),
+  i(
+    5,
+    "M5.1: close post-M5 audit gaps",
+    ["type:engineering", "priority:high", "area:ai"],
+    "Cost per AI call (or reword AI-04), metering for hosted embeddings, a per-organization private-document cap, and a test for the stored-findings staleness banner (VAL-08).",
+    ["AI-04 and VAL-08 meet their acceptance conditions"],
+  ),
+  i(
+    5,
+    "M5.1: publish the repository and get CI green",
+    ["type:engineering", "priority:critical", "area:devops"],
+    "Create the private repository (owner approval required), push, and fix whatever CI finds; PASS in the acceptance matrix is local until then.",
+    ["`ci.yml` green on main with the pgvector image"],
   ),
 
   // ── M6 ──────────────────────────────────────────────────────────────────

@@ -74,7 +74,7 @@ export default async function OverviewPage({
               <EmptyState
                 icon={<Folders />}
                 title="No projects yet"
-                description="A project holds one system's requirements, architecture decisions and generated Terraform."
+                description="A project holds one system's requirements and architecture decisions; Terraform generation is planned for M6."
                 action={
                   <ButtonLink href={`${base}/projects/new`} variant="secondary">
                     Create your first project

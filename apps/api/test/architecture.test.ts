@@ -327,7 +327,10 @@ describe("decisions, rescoring and versions (ALT-03, ALT-04, IR-02, IR-04, IR-05
       a,
     ).expect(201);
     expect(ap.body.working).toMatchObject({ version: e2.body.version, status: "approved" });
-    expect(ap.body.project.stage).toBe("GENERATION");
+    // Approval completes architecture validation; no Terraform exists yet, so the project never claims the
+    // generation stage (M5.1).
+    expect(ap.body.project.stage).toBe("VALIDATION");
+    expect(ap.body.project.stage).not.toBe("GENERATION");
 
     // A later approval supersedes, never silently overwrites: the earlier version is kept as superseded.
     const e3 = await post(

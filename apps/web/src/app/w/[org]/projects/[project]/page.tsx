@@ -1,8 +1,7 @@
 import { Alert, Section } from "@/components/ui/primitives";
 import { RequirementsWorkspace } from "@/components/requirements/requirements-workspace";
-import { LifecycleStepper } from "@/components/workspace/lifecycle-stepper";
+import { ProjectLifecycle } from "@/components/workspace/project-lifecycle";
 import { describeActivity, timeAgo } from "@/lib/format";
-import { LIFECYCLE } from "@/lib/lifecycle";
 import { actorFrom, requireUser } from "@/server/auth/current";
 import { orNotFound } from "@/server/pages";
 import { getProject, getProjectActivity } from "@/server/projects/service";
@@ -26,14 +25,17 @@ export default async function ProjectWorkspacePage({
     getProjectActivity(ctx, project.id),
     project.stage === "REQUIREMENTS" ? getRequirementsProgress(ctx, project.id) : Promise.resolve(0),
   ]);
-  const stage = LIFECYCLE.find((s) => s.stage === project.stage)!;
   const archived = Boolean(project.archivedAt);
 
   return (
     <>
-      <LifecycleStepper current={project.stage} progress={progress} />
-
-      <Section title={`Current stage · ${stage.label}`} description={stage.description}>
+      <ProjectLifecycle
+        stage={project.stage}
+        progress={progress}
+        org={ctx.organizationSlug}
+        project={project.slug}
+        apiEnabled={Boolean(process.env.ATLAS_API_URL)}
+      >
         {process.env.ATLAS_API_URL ? (
           <RequirementsWorkspace
             org={ctx.organizationSlug}
@@ -46,7 +48,7 @@ export default async function ProjectWorkspacePage({
             it.
           </Alert>
         )}
-      </Section>
+      </ProjectLifecycle>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-10">

@@ -176,7 +176,7 @@ export class ArchitectureService {
   private async setStage(
     tenant: ApiTenant,
     projectId: string,
-    stage: "ARCHITECTURE" | "DESIGN" | "VALIDATION" | "GENERATION",
+    stage: "ARCHITECTURE" | "DESIGN" | "VALIDATION",
   ) {
     await this.db
       .update(projects)
@@ -1016,7 +1016,9 @@ export class ArchitectureService {
       .set({ status: "approved" })
       .where(eq(architectureVersions.id, row.id));
     await this.decide(tenant, p.id, user, "approve", { version: v, rationale });
-    await this.setStage(tenant, p.id, "GENERATION");
+    // Approval completes architecture validation (M5). GENERATION is reserved for when Terraform has actually
+    // been generated (M6); writing it here would show an unbuilt stage as the project's current stage.
+    await this.setStage(tenant, p.id, "VALIDATION");
     return this.overview(tenant, slug);
   }
 

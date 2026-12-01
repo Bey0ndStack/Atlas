@@ -544,7 +544,7 @@ function AlternativeCard({
           <StatusDot status={blocking ? "warning" : "success"} />
           <span className="text-fg-2">
             {blocking
-              ? `${blocking} item${blocking === 1 ? "" : "s"} to resolve before Terraform`
+              ? `${blocking} item${blocking === 1 ? "" : "s"} to resolve before approval`
               : "No blocking findings"}
           </span>
           <span className="text-fg-muted">· confidence {Math.round(s.confidence * 100)}%</span>
@@ -1010,7 +1010,8 @@ function WorkingVersion({
       ) : null}
       {detail.status === "approved" ? (
         <Alert tone="success" title="Approved for Terraform generation">
-          Changing it later creates a new version that needs its own approval.
+          Changing it later creates a new version that needs its own approval. Terraform generation is not
+          available yet (planned for M6), so no Terraform has been generated or validated.
         </Alert>
       ) : null}
 

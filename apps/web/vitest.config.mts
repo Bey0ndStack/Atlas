@@ -7,12 +7,18 @@ const alias = {
   "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
 };
 
+// Next.js keeps JSX untransformed (tsconfig "jsx": "preserve"); unit tests render components with React's
+// automatic runtime.
+const oxc = { jsx: { runtime: "automatic" as const } };
+
 export default defineConfig({
   resolve: { alias },
+  oxc,
   test: {
     projects: [
       {
         resolve: { alias },
+        oxc,
         test: { name: "unit", include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"], environment: "node" },
       },
       {

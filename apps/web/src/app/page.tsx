@@ -22,21 +22,36 @@ const PRINCIPLES = [
   {
     icon: GitBranch,
     title: "One source of truth.",
-    text: "A versioned Architecture IR drives the diagram, the validator and the Terraform generator, so they can't drift.",
+    text: "A versioned Architecture IR drives the diagram and the validator today, and will drive the Terraform generator (M6), so they can't drift.",
   },
   {
     icon: ShieldCheck,
     title: "Deterministic where it matters.",
-    text: "Terraform comes from typed templates, not free-form model output, and is checked with fmt, validate, TFLint and Checkov.",
+    text: "Findings come from versioned rules, never from a model. Planned for M6: Terraform from typed templates, checked with fmt, validate, TFLint and Checkov.",
   },
 ];
 
 const NOW = [
   "Accounts with email verification and password reset",
-  "Personal workspace with role-based access",
+  "Personal workspace with role-based access and tenant isolation",
   "Projects with history, archive and restore",
-  "AI requirements analyst with Claude, OpenAI, Gemini or Grok",
-  "Requirements & Architecture IR v0 with a deterministic validator",
+  "Structured requirements you can edit and approve, with an AI analyst for Claude, OpenAI, Gemini or Grok (live provider tests not yet run)",
+  "Two to three AWS architecture alternatives, scored by explainable rules against your priorities",
+  "Visual designer with versions, compare, restore and draw.io import",
+  "30 deterministic security, network and availability rules, with evidence, findings and reasoned overrides",
+  "Approval of a finding-free architecture version",
+  "Knowledge base of AWS and Terraform documentation plus your private documents, with citations (keyword-based retrieval, not semantic)",
+];
+
+/** Built after M6: shown as planned, never as working. */
+const LATER = [
+  { label: "Terraform generation and review", milestone: 6 },
+  { label: "fmt, validate, TFLint and Checkov in an isolated runner", milestone: 6 },
+  { label: "Terraform plan with temporary AWS credentials", milestone: 6 },
+  { label: "Cost estimates from AWS pricing", milestone: 6 },
+  { label: "GitHub pull requests", milestone: 7 },
+  { label: "Team workspaces, invitations and billing", milestone: 8 },
+  { label: "Production hardening and operations", milestone: 9 },
 ];
 
 export default async function LandingPage() {
@@ -81,8 +96,8 @@ export default async function LandingPage() {
           </h1>
           <p className="text-fg-2 mt-5 max-w-xl text-base leading-relaxed">
             Atlas is an AI cloud architecture engineer. Explain what you’re building; Atlas asks the questions
-            that matter, proposes AWS architectures with honest trade-offs, and turns the design you approve
-            into validated Terraform.
+            that matter, proposes AWS architectures with honest trade-offs, and checks the design you approve
+            against deterministic rules. Terraform generation is next on the roadmap.
           </p>
           <div className="mt-8 flex flex-wrap gap-2">
             <ButtonLink href={user ? "/app" : "/register"} variant="primary">
@@ -152,10 +167,10 @@ export default async function LandingPage() {
               </ul>
             </div>
             <div>
-              <h3 className="text-fg-muted text-xs font-medium">Next on the roadmap</h3>
+              <h3 className="text-fg-muted text-xs font-medium">Next on the roadmap (not built yet)</h3>
               <ul className="divide-line border-line mt-3 divide-y border-y">
-                {LIFECYCLE.map((s) => (
-                  <li key={s.stage} className="text-fg-2 flex min-h-10 items-center gap-3 py-2 text-[13px]">
+                {LATER.map((s) => (
+                  <li key={s.label} className="text-fg-2 flex min-h-10 items-center gap-3 py-2 text-[13px]">
                     <StatusDot status="idle" /> {s.label}
                     <span className="text-fg-muted ml-auto font-mono text-xs">M{s.milestone}</span>
                   </li>

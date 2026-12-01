@@ -114,6 +114,16 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved as v5. v4 is unchanged.")).toBeVisible();
   await expect(page.getByText("Approval of v4 is out of date")).toBeVisible();
+
+  // M5.1: the overview says the approval needs review; it never shows Terraform as current or done.
+  const projectUrl = page.url().split("/design")[0]!;
+  await page.goto(projectUrl);
+  const progress = page.getByRole("list", { name: "Project progress" });
+  await expect(page.getByRole("heading", { name: "Architecture approved · review needed" })).toBeVisible();
+  await expect(page.getByText(/v5 has changes that are not approved/)).toBeVisible();
+  await expect(progress.locator('[data-state="unavailable"]')).toHaveCount(2);
+  await page.goto(`${projectUrl}/design`);
+  await expect(page.getByTestId("node-web_alb")).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByText("v5 approved for Terraform generation.")).toBeVisible();
   await expect(page.getByText("Approval of v4 is out of date")).toHaveCount(0);
@@ -122,4 +132,41 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.getByRole("link", { name: "Decisions" }).click();
   await expect(page.getByText("We do not want to patch AMIs.")).toBeVisible();
   await expect(page.getByText("approved the architecture for Terraform")).toHaveCount(2);
+
+  // M5.1: after approval the overview shows a truthful terminal state. Architecture validation is complete;
+  // Terraform stages are not available and nothing claims Terraform was generated or validated.
+  await page.goto(projectUrl);
+  await expect(page.getByRole("heading", { name: "Architecture approved", exact: true })).toBeVisible();
+  await expect(page.getByText(/Version v5 passed Atlas's deterministic architecture rules/)).toBeVisible();
+  await expect(page.getByText(/no Terraform has been generated, validated or planned/)).toBeVisible();
+  await expect(progress.locator('[data-state="done"]')).toHaveCount(4);
+  await expect(progress.locator('[data-state="active"]')).toHaveCount(0);
+  await expect(progress.locator('[data-state="unavailable"]')).toHaveCount(2);
+  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("Terraform");
+  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("not available");
+  await expect(progress.locator('[data-state="done"]').last()).toContainText("Architecture validation");
+  await expect(progress.locator('[data-state="done"]').last()).toContainText("approved");
+  await expect(page.getByText("Current stage · Terraform")).toHaveCount(0);
+  await expect(page.getByText(/TFLint|Checkov/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open the approved architecture" })).toBeVisible();
+
+  // The project list uses the same truthful label.
+  await page.goto(`${workspace}/projects`);
+  await expect(page.getByRole("row").filter({ hasText: "Shop on AWS" })).toContainText(
+    "Architecture approved",
+  );
+
+  // Landing page: what works today is listed; Terraform is planned, not claimed.
+  await page.goto("/");
+  await expect(
+    page.getByText("Visual designer with versions, compare, restore and draw.io import"),
+  ).toBeVisible();
+  await expect(page.getByText(/live provider tests not yet run/)).toBeVisible();
+  await expect(page.getByText(/keyword-based retrieval, not semantic/)).toBeVisible();
+  await expect(
+    page.getByText(/Terraform comes from typed templates, not free-form model output, and is checked/),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Planned for M6: Terraform generated from the approved architecture. Not available yet."),
+  ).toBeVisible();
 });

@@ -50,7 +50,7 @@ export function ProjectsTable({
             ) : null}
             <TD className="hidden w-40 sm:table-cell">
               <span className="text-fg-2 inline-flex items-center gap-2 text-[13px]">
-                {/* Nothing is in progress until stage features exist (M2+), so stages read as idle. */}
+                {/* Stage names come from lib/lifecycle.ts, which never labels an unbuilt stage as reached. */}
                 <StatusDot status="idle" />
                 {p.archivedAt ? "Archived" : stageLabel(p.stage)}
               </span>
