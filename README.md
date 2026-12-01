@@ -12,28 +12,35 @@ build; Atlas asks the questions that matter, proposes AWS architectures with exp
 once the user approves — turns the approved architecture into validated Terraform.
 
 > **Status: building toward V1.** Accounts, workspaces, projects, the NestJS API, multi-provider AI (Claude,
-> OpenAI, Gemini, Grok) and the AI requirements engine work today. Alternatives, the visual designer, validation
-> rules, Terraform, Git, billing and teams are in progress. Definition of done: [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md);
-> current state: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
+> OpenAI, Gemini, Grok), the requirements engine, architecture alternatives, the visual designer, validation rules
+> and the knowledge base work today. The real workflow ends at an approved architecture: Terraform generation, plan,
+> AWS pricing, Git, payments and teams are not built yet. Live AI calls have not been verified (no provider keys).
+> CI: GitHub Actions runs lint, typecheck, unit, integration, build, audit and the Playwright E2E journeys on every
+> push; all green on `main`. Definition of done: [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md); current state:
+> [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
 ## What works today
 
-| Area                                                                                                   | Status                                                                |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Registration, login, logout, server-side sessions                                                      | ✅ implemented                                                        |
-| Email verification, password reset, change password                                                    | ✅ implemented (dev "outbox" mail transport only)                     |
-| Personal workspace (organization), RBAC foundation, tenant isolation                                   | ✅ implemented, integration-tested                                    |
-| Projects: create, list, edit, archive/restore, history                                                 | ✅ implemented                                                        |
-| Dashboard and settings, dark/light themes                                                              | ✅ implemented                                                        |
-| Plan definitions + active-project entitlement                                                          | ✅ implemented (no payments)                                          |
-| Requirements IR v0, Architecture IR v0, resource catalog, structural validator                         | ✅ implemented as a library (not yet wired to UI)                     |
-| NestJS API sharing sessions and tenant rules with the web app                                          | ✅ implemented                                                        |
-| AI requirements analyst: conversation, structured extraction with provenance, clarification, revisions | ✅ implemented (needs a provider key + model)                         |
-| Alternatives, visual designer, validation rules, RAG, Terraform, plan, cost, Git, billing, teams       | ⏳ in progress — see [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md) |
+| Area                                                                                                                                            | Status                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Registration, login, logout, server-side sessions                                                                                               | ✅ implemented                                                                     |
+| Email verification, password reset, change password                                                                                             | ✅ implemented (dev "outbox" mail transport only)                                  |
+| Personal workspace (organization), RBAC foundation, tenant isolation                                                                            | ✅ implemented, integration-tested                                                 |
+| Projects: create, list, edit, archive/restore, history                                                                                          | ✅ implemented                                                                     |
+| Dashboard and settings, dark/light themes                                                                                                       | ✅ implemented                                                                     |
+| Plan definitions + active-project entitlement                                                                                                   | ✅ implemented (no payments)                                                       |
+| Requirements IR, Architecture IR, resource catalog, structural validator                                                                        | ✅ implemented and used by the API and UI                                          |
+| NestJS API sharing sessions and tenant rules with the web app                                                                                   | ✅ implemented                                                                     |
+| AI requirements analyst: conversation, structured extraction with provenance, clarification, revisions                                          | ✅ implemented (needs a provider key + model; tested with scripted responses only) |
+| Architecture alternatives (ECS Fargate, EC2 Auto Scaling, EKS when justified), explained scores, rough cost assumptions, approval, decision log | ✅ implemented (M3)                                                                |
+| Visual designer with versions, compare, restore and draw.io import                                                                              | ✅ implemented (M4)                                                                |
+| 30 validation rules (security, network, availability, dependencies), findings, overrides                                                        | ✅ implemented (M5)                                                                |
+| Knowledge base with citations (keyword-based retrieval, not semantic)                                                                           | ✅ implemented (M5)                                                                |
+| Terraform generation, plan, AWS pricing, Git, payments, teams                                                                                   | ⏳ not built yet: see [`docs/V1_ACCEPTANCE.md`](docs/V1_ACCEPTANCE.md)             |
 
 ## Quick start
 
-Requirements: Node.js 22, PostgreSQL 16+ (or Docker).
+Requirements: Node.js 22, PostgreSQL 16+ with the pgvector extension (or Docker: `docker compose up -d db`).
 
 ```bash
 cp .env.example .env            # then set AUTH_SECRET: openssl rand -base64 48
