@@ -36,11 +36,9 @@ describe("Anthropic adapter", () => {
     expect(s.url).toBe("https://api.anthropic.com/v1/messages");
     expect(s.headers["x-api-key"]).toBe("k-secret");
     expect(s.headers["anthropic-version"]).toBe("2023-06-01");
-    expect(s.body).toMatchObject({
-      model: "claude-x",
-      system: "SYSTEM",
-      tool_choice: { type: "tool", name: "result" },
-    });
+    expect(s.body).toMatchObject({ model: "claude-x", tool_choice: { type: "auto" } });
+    expect(s.body.system).toContain("SYSTEM");
+    expect(s.body.system).toContain("calling the `result` tool");
     expect(s.body.tools[0].input_schema).toEqual(req.jsonSchema);
     expect(res).toEqual({
       text: '{"ok":true}',
@@ -48,6 +46,20 @@ describe("Anthropic adapter", () => {
       model: "m",
       usage: { inputTokens: 5, outputTokens: 7 },
     });
+  });
+
+  it("does not send temperature unless the request sets one (current Claude models reject it)", async () => {
+    const ok = {
+      model: "m",
+      content: [{ type: "tool_use", name: "result", input: { ok: true } }],
+      usage: {},
+    };
+    const plain = mockFetch(ok);
+    await new AnthropicProvider("k", "claude-sonnet-5-5", undefined, plain).complete(req);
+    expect(sent(plain).body).not.toHaveProperty("temperature");
+    const explicit = mockFetch(ok);
+    await new AnthropicProvider("k", "claude-x", undefined, explicit).complete({ ...req, temperature: 0.5 });
+    expect(sent(explicit).body.temperature).toBe(0.5);
   });
 });
 

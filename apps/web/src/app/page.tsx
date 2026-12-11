@@ -84,7 +84,7 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main id="main-content">
         <div className="relative">
           <div className="atlas-dot-grid pointer-events-none absolute inset-0" aria-hidden />
           <section className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-20 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px]">

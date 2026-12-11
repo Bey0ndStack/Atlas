@@ -138,12 +138,12 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.goto(projectUrl);
   await expect(page.getByRole("heading", { name: "Architecture approved", exact: true })).toBeVisible();
   await expect(page.getByText(/Version v5 passed Atlas's deterministic architecture rules/)).toBeVisible();
-  await expect(page.getByText(/no Terraform has been generated, validated or planned/)).toBeVisible();
+  await expect(page.getByText(/generated code has not been validated or planned yet/)).toBeVisible();
   await expect(progress.locator('[data-state="done"]')).toHaveCount(4);
   await expect(progress.locator('[data-state="active"]')).toHaveCount(0);
   await expect(progress.locator('[data-state="unavailable"]')).toHaveCount(2);
   await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("Terraform");
-  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("not available");
+  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("generator only");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("Architecture validation");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("approved");
   await expect(page.getByText("Current stage · Terraform")).toHaveCount(0);
@@ -156,7 +156,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
     "Architecture approved",
   );
 
-  // Landing page: what works today is listed; Terraform is planned, not claimed.
+  // Landing page: what works today is listed; generated Terraform is described as not validated.
   await page.goto("/");
   await expect(
     page.getByText("Visual designer with versions, compare, restore and draw.io import"),
@@ -166,7 +166,12 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await expect(
     page.getByText(/Terraform comes from typed templates, not free-form model output, and is checked/),
   ).toHaveCount(0);
+  // The landing lifecycle says what exists (generation for supported kinds) and what does not (validation, plan).
   await expect(
-    page.getByText("Planned for M6: Terraform generated from the approved architecture. Not available yet."),
+    page
+      .getByText(
+        "Terraform for the supported AWS resource kinds can be generated from an approved architecture in the Terraform tab. The code is not validated or planned yet.",
+      )
+      .first(),
   ).toBeVisible();
 });

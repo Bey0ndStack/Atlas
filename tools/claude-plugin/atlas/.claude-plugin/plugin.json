@@ -1,0 +1,9 @@
+{
+  "name": "atlas",
+  "version": "0.1.0",
+  "description": "Living knowledge base for Atlas by BeyondStack: current project state, architecture, decisions, known defects, AI/Terraform evaluation results, a research section (competitors, UI/UX, AI architecture, frontend/backend performance) and a refresh protocol that keeps all of it current.",
+  "author": {
+    "name": "BeyondStack"
+  },
+  "keywords": ["atlas", "beyondstack", "terraform", "architecture", "project-state", "research"]
+}

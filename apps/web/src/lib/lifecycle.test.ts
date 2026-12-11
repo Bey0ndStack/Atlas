@@ -21,9 +21,8 @@ describe("lifecycle availability (M5.1)", () => {
 
   it("never describes Terraform checks or results for a stage that is not built", () => {
     for (const s of LIFECYCLE.filter((x) => !x.available)) {
-      expect(s.description).toMatch(/Planned for M6/);
-      expect(s.description).toMatch(/Not available yet/);
-      expect(s.description).not.toMatch(/fmt|validate|TFLint|Checkov/);
+      expect(s.description).toMatch(/validated or planned yet|Not available yet/);
+      expect(s.description).not.toMatch(/fmt|TFLint|Checkov|passed|verified/);
     }
     // Architecture validation is explicitly not Terraform validation.
     expect(LIFECYCLE.find((s) => s.stage === "VALIDATION")!.description).toMatch(/not Terraform/);
@@ -41,7 +40,9 @@ describe("lifecycle availability (M5.1)", () => {
         const v = lifecycleView(stage, { approval, progress: 40 });
         for (const u of UNAVAILABLE) {
           expect(stateOf(v, u).state).toBe("unavailable");
-          expect(stateOf(v, u).status).toBe("not available");
+          expect(stateOf(v, u).status).toBe(
+            LIFECYCLE.find((s) => s.stage === u)!.unavailableStatus ?? "not available",
+          );
         }
         expect(v.segments.filter((s) => s.state === "active").length).toBeLessThanOrEqual(1);
       }
@@ -72,12 +73,12 @@ describe("lifecycle availability (M5.1)", () => {
 });
 
 describe("after architecture approval", () => {
-  it("is a terminal 'Architecture approved' state that says no Terraform exists", () => {
+  it("is a terminal 'Architecture approved' state that says generated Terraform is not validated", () => {
     const v = lifecycleView("VALIDATION", { approval: { version: 5, stale: false, reasons: [] } });
     expect(v.approved).toBe(true);
     expect(v.title).toBe("Architecture approved");
     expect(v.description).toMatch(/^Version v5 passed Atlas's deterministic architecture rules/);
-    expect(v.description).toMatch(/no Terraform has been generated, validated or planned/);
+    expect(v.description).toMatch(/generated code has not been validated or planned yet/);
     expect(v.segments.map((s) => s.state)).toEqual([
       "done",
       "done",
@@ -128,7 +129,8 @@ describe("LifecycleStepper markup", () => {
 
   it("renders unavailable Terraform stages as not available, never current or done", () => {
     const out = html("GENERATION");
-    expect(out).toMatch(/data-state="unavailable"[^]*?Terraform[^]*?not available/);
+    expect(out).toMatch(/data-state="unavailable"[^]*?Terraform[^]*?generator only/);
+    expect(out).not.toMatch(/>M[0-9]</); // internal milestone tags are not shown to users
     expect(out.match(/data-state="unavailable"/g)).toHaveLength(2);
     expect(out).not.toMatch(/>[^<]*current[^<]*</); // no visible "current" text (icons use currentColor)
     expect(out).not.toMatch(/aria-current/);

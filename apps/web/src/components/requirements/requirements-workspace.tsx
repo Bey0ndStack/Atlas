@@ -21,6 +21,10 @@ const STATE: Record<string, { status: Status; label: string }> = {
   unknown: { status: "idle", label: "unknown" },
 };
 
+const MAX_MESSAGE = 8000;
+const draftKey = (org: string, project: string) => `atlas:requirements-draft:${org}:${project}`;
+const fieldLabel = (path: string) => REQUIREMENT_FIELDS.find((f) => f.path === path)?.label ?? path;
+
 const SECTIONS: { id: RequirementField["section"]; label: string }[] = [
   { id: "workload", label: "Workload" },
   { id: "cloud", label: "Cloud" },
@@ -70,6 +74,8 @@ export function RequirementsWorkspace({
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const wasSending = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -88,6 +94,30 @@ export function RequirementsWorkspace({
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
   }, [state?.messages.length, sending]);
 
+  // An unsent draft survives a reload (per tab; storage can be unavailable, so every access is guarded).
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(draftKey(org, project));
+      if (saved) setDraft(saved.slice(0, MAX_MESSAGE));
+    } catch {
+      /* storage unavailable: the draft just stays in memory */
+    }
+  }, [org, project]);
+  useEffect(() => {
+    try {
+      if (draft) window.sessionStorage.setItem(draftKey(org, project), draft);
+      else window.sessionStorage.removeItem(draftKey(org, project));
+    } catch {
+      /* ignore */
+    }
+  }, [draft, org, project]);
+
+  // Return focus to the composer when a send or retry finishes, so keyboard users can keep typing.
+  useEffect(() => {
+    if (wasSending.current && !sending) inputRef.current?.focus();
+    wasSending.current = sending;
+  }, [sending]);
+
   async function send(e?: FormEvent) {
     e?.preventDefault();
     const content = draft.trim();
@@ -98,9 +128,26 @@ export function RequirementsWorkspace({
       await api.send(content);
       setDraft("");
     } catch (err) {
+      // When the AI failed the server already stored the message: it is shown in the thread with a Retry, so the
+      // draft is cleared instead of inviting a second send that would duplicate it.
+      if (err instanceof ApiError && err.code === "ai_unavailable") setDraft("");
       setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
     } finally {
       await load(); // the user message is saved even when the AI fails
+      setSending(false);
+    }
+  }
+
+  async function retry() {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await api.retry();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+    } finally {
+      await load();
       setSending(false);
     }
   }
@@ -150,6 +197,7 @@ export function RequirementsWorkspace({
 
   const editable = canEdit && !state.project.archived;
   const confirmed = 8 - state.missing.length;
+  const unanswered = state.messages.at(-1)?.role === "user";
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -168,6 +216,10 @@ export function RequirementsWorkspace({
 
         <div
           ref={threadRef}
+          role="log"
+          aria-live="polite"
+          aria-label="Conversation"
+          tabIndex={0}
           className="max-h-[32rem] min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 xl:max-h-none"
         >
           {state.messages.length === 0 ? (
@@ -188,12 +240,16 @@ export function RequirementsWorkspace({
                     m.role === "user" ? "bg-elevated text-fg" : "border-line text-fg-2 border",
                   )}
                 >
-                  {m.content}
+                  {/* dir="auto": Arabic and other right-to-left text lays out correctly, mixed with Latin terms. */}
+                  <div dir="auto">{m.content}</div>
                   {m.role === "assistant" && typeof m.meta.provider === "string" ? (
-                    <p className="text-fg-muted mt-1.5 font-mono text-[11px]">
-                      {String(m.meta.provider)} · {String(m.meta.model)} · rev {String(m.meta.revision)}
+                    <p
+                      className="text-fg-muted mt-1.5 font-mono text-[11px]"
+                      title={`${String(m.meta.provider)} · ${String(m.meta.model)}`}
+                    >
+                      rev {String(m.meta.revision)}
                       {Array.isArray(m.meta.applied)
-                        ? ` · ${(m.meta.applied as unknown[]).length} updated`
+                        ? ` · ${(m.meta.applied as unknown[]).length} field${(m.meta.applied as unknown[]).length === 1 ? "" : "s"} updated`
                         : ""}
                     </p>
                   ) : null}
@@ -214,7 +270,9 @@ export function RequirementsWorkspace({
             <ol className="mt-1.5 space-y-1">
               {state.openQuestions.map((q) => (
                 <li key={q.id} className="text-fg-2 flex gap-2 text-[13px]">
-                  <span className="text-fg-muted font-mono text-xs">{q.field}</span>
+                  <span className="text-fg-muted shrink-0 text-xs font-medium" title={q.field}>
+                    {fieldLabel(q.field)}
+                  </span>
                   <span>{q.question}</span>
                 </li>
               ))}
@@ -228,6 +286,20 @@ export function RequirementsWorkspace({
               {error}
             </Alert>
           ) : null}
+          {unanswered && !sending && editable && state.ai.analystAvailable ? (
+            <Alert
+              tone="warning"
+              title="Your last message has no answer yet"
+              className="mb-3"
+              action={
+                <Button size="sm" onClick={() => void retry()}>
+                  Retry analysis
+                </Button>
+              }
+            >
+              It is saved. Retrying analyses it again without sending it twice.
+            </Alert>
+          ) : null}
           {!state.ai.analystAvailable ? (
             <Alert tone="warning" title="AI analyst not configured" className="mb-3">
               No AI provider is configured on the server. You can still fill in requirements manually on the
@@ -235,28 +307,50 @@ export function RequirementsWorkspace({
             </Alert>
           ) : null}
           {editable ? (
-            <form onSubmit={send} className="flex items-end gap-2">
-              <Textarea
-                aria-label="Message"
-                placeholder={
-                  state.messages.length ? "Answer the questions or add details…" : "Describe your system…"
-                }
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onKey}
-                disabled={sending || !state.ai.analystAvailable}
-                className="min-h-16 resize-none"
-                maxLength={8000}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="icon"
-                aria-label="Send"
-                disabled={!draft.trim() || sending || !state.ai.analystAvailable}
+            <form onSubmit={send} aria-label="Reply composer">
+              <div className="flex items-end gap-2">
+                <Textarea
+                  ref={inputRef}
+                  dir="auto"
+                  aria-label="Message"
+                  aria-describedby="draft-hint"
+                  placeholder={
+                    state.messages.length ? "Answer the questions or add details…" : "Describe your system…"
+                  }
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKey}
+                  disabled={sending || !state.ai.analystAvailable}
+                  // 16px on phones stops iOS from zooming the page on focus; the box grows with its content.
+                  className="field-sizing-content max-h-48 min-h-16 resize-none overflow-y-auto text-base sm:text-sm"
+                  maxLength={MAX_MESSAGE}
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="icon"
+                  className="size-11 sm:size-8"
+                  aria-label="Send"
+                  disabled={!draft.trim() || sending || !state.ai.analystAvailable}
+                >
+                  {sending ? <LoaderCircle className="animate-spin" aria-hidden /> : <ArrowUp aria-hidden />}
+                </Button>
+              </div>
+              <p
+                id="draft-hint"
+                className={cn(
+                  "mt-1.5 flex justify-between gap-3 text-[11px]",
+                  draft.length >= MAX_MESSAGE ? "text-danger" : "text-fg-muted",
+                )}
               >
-                {sending ? <LoaderCircle className="animate-spin" aria-hidden /> : <ArrowUp aria-hidden />}
-              </Button>
+                <span>Ctrl or ⌘ + Enter sends. Enter adds a new line.</span>
+                {draft.length >= MAX_MESSAGE * 0.8 ? (
+                  <span aria-live="polite">
+                    {draft.length.toLocaleString("en")} / {MAX_MESSAGE.toLocaleString("en")}
+                    {draft.length >= MAX_MESSAGE ? " · limit reached, shorten or split your message" : ""}
+                  </span>
+                ) : null}
+              </p>
             </form>
           ) : (
             <p className="text-fg-muted text-[13px]">

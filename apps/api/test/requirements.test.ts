@@ -175,6 +175,27 @@ describe("invalid model output and outages (AI-02, scenario 12)", () => {
     await pool.end();
   });
 
+  it("retries the unanswered message without storing a duplicate", async () => {
+    const s = await seedUserWithSession("Retry");
+    fixture.enqueue("garbage", { reply: "" }, { updates: "nope" });
+    await post(`${base(s)}/messages`, s.cookie, { content: PROMPT }).expect(502);
+    fixture.enqueue(PRD_EXTRACTION);
+    const res = await post(`${base(s)}/messages/retry`, s.cookie, {}).expect(201);
+    expect(res.body.revision).toBe(1);
+    const state = await http().get(base(s)).set("Cookie", s.cookie).expect(200);
+    expect(state.body.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant"]);
+    // The analyst saw the original message, once.
+    const sent = JSON.stringify(fixture.requests.at(-1));
+    expect(sent.split("approximately 50,000 users").length - 1).toBe(1);
+    // Nothing left to retry now.
+    await post(`${base(s)}/messages/retry`, s.cookie, {}).expect(400);
+  });
+
+  it("refuses to retry when there is no message at all", async () => {
+    const s = await seedUserWithSession("RetryEmpty");
+    await post(`${base(s)}/messages/retry`, s.cookie, {}).expect(400);
+  });
+
   it("returns 503 ai_not_configured when no provider exists", async () => {
     const bare = await createApp();
     const s = await seedUserWithSession("NoAi");

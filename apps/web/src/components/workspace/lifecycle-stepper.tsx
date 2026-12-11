@@ -34,7 +34,6 @@ export function LifecycleStepper({ segments }: { segments: LifecycleView["segmen
               >
                 {s.label}
               </span>
-              <span className="text-fg-muted ml-auto font-mono text-[11px]">M{s.milestone}</span>
             </div>
             <p
               className={cn(
