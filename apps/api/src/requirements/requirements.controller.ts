@@ -30,6 +30,14 @@ export class RequirementsController {
     return this.service.postMessage(tenant, user, project, body.content);
   }
 
+  /** Re-runs the analyst on the latest unanswered message (e.g. after ai_unavailable) without storing a duplicate. */
+  @Post("messages/retry")
+  @HttpCode(201)
+  @RequirePermission("project:update")
+  retry(@CurrentTenant() tenant: ApiTenant, @CurrentUser() user: ApiUser, @Param("project") project: string) {
+    return this.service.postMessage(tenant, user, project, "", { retry: true });
+  }
+
   @Post("decisions")
   @HttpCode(201)
   @RequirePermission("project:update")

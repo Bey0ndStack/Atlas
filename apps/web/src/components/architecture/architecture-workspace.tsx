@@ -1003,8 +1003,9 @@ function WorkingVersion({
       ) : null}
       {detail.status === "approved" ? (
         <Alert tone="success" title="Approved for Terraform generation">
-          Changing it later creates a new version that needs its own approval. Terraform generation is not
-          available yet (planned for M6), so no Terraform has been generated or validated.
+          Changing it later creates a new version that needs its own approval. You can generate Terraform for
+          the supported resource kinds in the Terraform tab; the generated code has not been validated or
+          planned yet.
         </Alert>
       ) : null}
 

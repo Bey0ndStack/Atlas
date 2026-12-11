@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <header className="flex justify-end px-4 py-3">
         <ThemeToggle />
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-20 sm:pt-14">
+      <main id="main-content" className="flex flex-1 items-start justify-center px-4 pt-6 pb-20 sm:pt-14">
         <div className="w-full max-w-[360px]">
           <Link href="/" aria-label="Atlas home" className="mb-10 flex justify-center">
             <AtlasLogo variant="stacked" height={112} />

@@ -138,12 +138,12 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.goto(projectUrl);
   await expect(page.getByRole("heading", { name: "Architecture approved", exact: true })).toBeVisible();
   await expect(page.getByText(/Version v5 passed Atlas's deterministic architecture rules/)).toBeVisible();
-  await expect(page.getByText(/no Terraform has been generated, validated or planned/)).toBeVisible();
+  await expect(page.getByText(/generated code has not been validated or planned yet/)).toBeVisible();
   await expect(progress.locator('[data-state="done"]')).toHaveCount(4);
   await expect(progress.locator('[data-state="active"]')).toHaveCount(0);
   await expect(progress.locator('[data-state="unavailable"]')).toHaveCount(2);
   await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("Terraform");
-  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("not available");
+  await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("generator only");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("Architecture validation");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("approved");
   await expect(page.getByText("Current stage · Terraform")).toHaveCount(0);

@@ -57,6 +57,8 @@ export const requirementsApi = (org: string, project: string) => {
     state: () => call<RequirementsState>(base),
     send: (content: string) =>
       call<RequirementsState>(`${base}/messages`, { method: "POST", body: JSON.stringify({ content }) }),
+    /** Re-runs the analyst on the latest unanswered message; the server stores no duplicate. */
+    retry: () => call<RequirementsState>(`${base}/messages/retry`, { method: "POST", body: "{}" }),
     decide: (d: { action: "set" | "approve" | "reject" | "clear"; path: string; value?: unknown }) =>
       call<RequirementsState>(`${base}/decisions`, { method: "POST", body: JSON.stringify(d) }),
   };

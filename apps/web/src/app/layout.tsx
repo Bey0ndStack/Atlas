@@ -61,7 +61,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <ThemeScript />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {/* First tab stop: lets keyboard users skip the navigation (WCAG 2.4.1). Visible only on focus. */}
+        <a
+          href="#main-content"
+          className="bg-surface text-fg border-control sr-only rounded border px-3 py-2 text-[13px] font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        >
+          Skip to main content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }
