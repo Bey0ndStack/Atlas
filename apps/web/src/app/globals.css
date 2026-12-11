@@ -16,6 +16,9 @@
   --color-hover: var(--atlas-hover);
   --color-line: var(--atlas-border);
   --color-line-strong: var(--atlas-border-strong);
+  --color-control: var(--atlas-control-border);
+  --color-node-tint: var(--atlas-node-tint);
+  --color-node-tint-2: var(--atlas-node-tint-2);
   --color-focus: var(--atlas-border-focus);
   --color-fg: var(--atlas-text);
   --color-fg-2: var(--atlas-text-2);
@@ -69,8 +72,11 @@
   ::selection {
     background: color-mix(in srgb, var(--atlas-brand) 30%, transparent);
   }
+  /* Visible keyboard focus everywhere. The transparent outline is what forced-colors (Windows high
+     contrast) mode paints, since it ignores box-shadow. */
   :focus-visible {
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow:
       0 0 0 1px var(--atlas-border-focus),
       0 0 0 3px var(--atlas-focus-halo);
@@ -132,8 +138,13 @@
   .atlas-dot.live::after {
     animation: none;
   }
-  * {
+  *,
+  *::before,
+  *::after {
     transition-duration: 0ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
 

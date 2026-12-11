@@ -798,7 +798,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Start from</span>
               <select
-                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
                 value={base}
                 onChange={(e) => setBase(Number(e.target.value))}
               >
@@ -812,7 +812,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Take layers from</span>
               <select
-                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
                 value={donor}
                 onChange={(e) => setDonor(Number(e.target.value))}
               >

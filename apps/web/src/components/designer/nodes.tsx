@@ -76,12 +76,12 @@ export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps) 
       data-testid={d.resource ? `node-${d.resource.id}` : `az-${d.label}`}
       className={cn(
         "h-full w-full rounded-lg border transition-colors",
-        d.kind === "vpc" && "border-line-strong bg-[rgba(255,255,255,0.012)]",
+        d.kind === "vpc" && "border-line-strong bg-node-tint",
         d.kind === "az" && "border-line border-dashed",
         d.kind === "subnet" &&
           (d.tier === "public"
-            ? "border-line-strong border-dashed bg-[rgba(255,255,255,0.02)]"
-            : "border-line bg-[rgba(255,255,255,0.025)]"),
+            ? "border-line-strong border-dashed bg-node-tint-2"
+            : "border-line bg-node-tint-2"),
         selected && "border-fg",
         d.dimmed && "opacity-50",
       )}

@@ -103,7 +103,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
   const blockingCount = findings.filter((f) => f.blocking).length;
   const filtered = shown.length !== findings.length;
   const select =
-    "border-line bg-surface text-fg focus-visible:border-fg h-8 rounded border px-2 text-[13px] outline-none";
+    "border-control bg-surface text-fg focus-visible:border-fg h-8 rounded border px-2 text-[13px] outline-none";
 
   return (
     <div className="space-y-3">
@@ -261,9 +261,9 @@ function FindingRow({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; rul
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="mt-[5px] flex w-24 shrink-0 items-center gap-1.5 max-sm:w-auto">
+        <span className="mt-[5px] flex w-24 shrink-0 items-center gap-1.5 max-sm:w-[4.25rem]">
           <StatusDot status={SEVERITY_STATUS[f.severity]} />
-          <span className="text-fg-2 text-xs max-sm:sr-only">{SEVERITY_LABEL[f.severity]}</span>
+          <span className="text-fg-2 text-xs">{SEVERITY_LABEL[f.severity]}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="text-fg block">{f.message}</span>

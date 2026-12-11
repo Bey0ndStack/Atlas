@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { ThemeScript } from "@/components/theme";
+import { ThemeScript } from "@/components/theme-script";
 import "./globals.css";
 
 const schibsted = localFont({

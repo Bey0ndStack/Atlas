@@ -27,6 +27,8 @@ export default defineConfig({
     ? [["list"], ["html", { outputFolder: "../../playwright-report", open: "never" }]]
     : [["list"]],
   use: {
+    // The app follows the OS theme by default; the specs were written against the dark default.
+    colorScheme: "dark",
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

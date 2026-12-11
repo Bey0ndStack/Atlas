@@ -351,7 +351,7 @@ function FieldRow({
             {field.values && field.kind === "enum" ? (
               <select
                 aria-label={field.label}
-                className="border-line bg-surface text-fg h-8 flex-1 rounded border px-2 text-[13px]"
+                className="border-control bg-surface text-fg h-8 flex-1 rounded border px-2 text-[13px]"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               >

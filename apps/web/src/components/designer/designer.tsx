@@ -883,7 +883,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
             {pendingConnection ? (
               <Panel position="top-center">
                 <div
-                  className="border-line bg-elevated flex flex-wrap items-center gap-1.5 rounded-lg border p-2 text-xs shadow-[0_8px_24px_rgba(0,0,0,.5)]"
+                  className="border-line bg-elevated flex flex-wrap items-center gap-1.5 rounded-lg border p-2 text-xs shadow-overlay"
                   role="dialog"
                   aria-label="Choose connection type"
                 >
