@@ -1,0 +1,55 @@
+#!/bin/bash
+# Atlas instance bootstrap (cloud-init, runs once). Log: /var/log/atlas-bootstrap.log
+set -euo pipefail
+exec > >(tee -a /var/log/atlas-bootstrap.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+
+# 2 GiB swap as a safety net on a 2 GiB machine; rarely used when the stack is idle.
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+echo 'vm.swappiness=10' > /etc/sysctl.d/99-atlas.conf
+sysctl --system > /dev/null
+
+apt-get update
+apt-get install -y docker.io docker-compose-v2 jq unzip curl
+snap install aws-cli --classic
+ln -sf /snap/bin/aws /usr/local/bin/aws
+systemctl enable --now docker
+
+install -d -m 755 /opt/atlas /opt/atlas/bin
+cat > /etc/atlas.conf <<'CONF'
+AWS_REGION=${region}
+ATLAS_SSM_PREFIX=${ssm_prefix}
+CONF
+
+cat > /etc/systemd/system/atlas-backup.service <<'UNIT'
+[Unit]
+Description=Atlas database backup to S3
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/atlas/bin/backup.sh scheduled
+UNIT
+
+cat > /etc/systemd/system/atlas-backup.timer <<'UNIT'
+[Unit]
+Description=Nightly Atlas database backup
+
+[Timer]
+OnCalendar=*-*-* 01:15:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now atlas-backup.timer
+echo "atlas bootstrap finished"
