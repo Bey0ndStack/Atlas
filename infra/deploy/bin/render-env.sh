@@ -3,6 +3,8 @@
 #   config/*  non-secret values written by Terraform (domain, backup_bucket, ecr_registry)
 #   env/*     one SecureString parameter per environment variable (SMTP_*, MAIL_FROM, ANTHROPIC_API_KEY, ...)
 # AUTH_SECRET and POSTGRES_PASSWORD are generated on first use and stored under env/. Secrets are never printed.
+# Amazon SES: instead of SMTP_PASSWORD you may store the IAM user's secret access key as SMTP_SECRET_ACCESS_KEY; the SMTP
+# password is then derived from it (AWS Signature V4, region taken from SMTP_HOST) and the raw secret never reaches a container.
 # Usage: render-env.sh [output-file]   (default /opt/atlas/.env, mode 0600)
 set -euo pipefail
 # shellcheck source=/dev/null
@@ -50,9 +52,12 @@ for pair in "domain:$domain" "ecr_registry:$registry" "backup_bucket:$bucket"; d
 done
 
 missing=()
-for name in SMTP_HOST SMTP_USER SMTP_PASSWORD MAIL_FROM; do
+for name in SMTP_HOST SMTP_USER MAIL_FROM; do
   [ -n "$(param "$env_json" "$name")" ] || missing+=("$name")
 done
+if [ -z "$(param "$env_json" SMTP_PASSWORD)" ] && [ -z "$(param "$env_json" SMTP_SECRET_ACCESS_KEY)" ]; then
+  missing+=("SMTP_PASSWORD")
+fi
 if [ "${#missing[@]}" -gt 0 ]; then
   echo "error: production needs real mail settings; missing SSM parameters under $prefix/env/: ${missing[*]}" >&2
   echo "example: aws ssm put-parameter --type SecureString --name $prefix/env/SMTP_HOST --value <host>" >&2
@@ -62,6 +67,16 @@ fi
 reserved=" NODE_ENV MAIL_TRANSPORT ATLAS_API_URL API_PORT APP_URL ATLAS_DOMAIN ATLAS_ECR_REGISTRY ATLAS_BACKUP_BUCKET DATABASE_URL IMAGE_TAG "
 tmp=$(umask 077 && mktemp "$out.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
+
+smtp_password_from_secret() { # <iam-secret-access-key> <region>: SES SMTP password (Signature V4 derivation, version 4)
+  SES_SECRET="$1" SES_REGION="$2" python3 -c '
+import base64, hashlib, hmac, os
+sig = ("AWS4" + os.environ["SES_SECRET"]).encode()
+for part in ("11111111", os.environ["SES_REGION"], "ses", "aws4_request", "SendRawEmail"):
+    sig = hmac.new(sig, part.encode(), hashlib.sha256).digest()
+print(base64.b64encode(bytes([4]) + sig).decode())
+'
+}
 
 emit() { # <name> <value>
   case "$2" in
@@ -83,8 +98,18 @@ while IFS=$'\t' read -r name value; do
     exit 1
     ;;
   esac
+  [ "$name" = SMTP_SECRET_ACCESS_KEY ] && continue # only used to derive SMTP_PASSWORD below
   emit "$name" "$value"
 done < <(jq -r '.[] | [(.[0] | split("/") | last), .[1]] | @tsv' <<<"$env_json")
+
+if [ -z "$(param "$env_json" SMTP_PASSWORD)" ]; then
+  smtp_host=$(param "$env_json" SMTP_HOST)
+  if [[ ! "$smtp_host" =~ ^email-smtp\.([a-z0-9-]+)\.amazonaws\.com$ ]]; then
+    echo "error: SMTP_SECRET_ACCESS_KEY needs SMTP_HOST of the form email-smtp.<region>.amazonaws.com (got '$smtp_host')" >&2
+    exit 1
+  fi
+  emit SMTP_PASSWORD "$(smtp_password_from_secret "$(param "$env_json" SMTP_SECRET_ACCESS_KEY)" "${BASH_REMATCH[1]}")"
+fi
 
 emit NODE_ENV production
 emit MAIL_TRANSPORT smtp

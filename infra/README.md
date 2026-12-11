@@ -56,9 +56,12 @@ infra/
    put ANTHROPIC_API_KEY <key>          # never commit or paste keys into chat or issues
    put ANTHROPIC_MODEL <model id>       # a provider is enabled only when both key and model are set
    ```
-   Amazon SES: verify the sender (domain or address) in `eu-central-1`, create **new** SMTP credentials for Atlas
-   (do not reuse another project's), and request production access; in the SES sandbox mail goes only to verified
-   addresses. Values must not contain a single quote or a newline.
+   Amazon SES: verify the sender (domain or address) in the SES region, create a **new** IAM user for Atlas (do not
+   reuse another project's) allowed `ses:SendRawEmail` on that identity, and request production access; in the SES
+   sandbox mail goes only to verified addresses. Instead of a pre-computed `SMTP_PASSWORD` you can store the IAM user's
+   secret access key as `SMTP_SECRET_ACCESS_KEY` (with `SMTP_USER` = the access key id and `SMTP_HOST` =
+   `email-smtp.<region>.amazonaws.com`): `render-env.sh` derives the SMTP password on the instance and the raw secret never
+   reaches a container. Values must not contain a single quote or a newline.
 5. **Deploy**: Actions → Deploy → Run workflow (it also runs after every green CI run on `main`). The first run
    builds Arm images under emulation and can take 20 minutes or more; later runs reuse the build cache. The job
    ends by calling `https://<host>/api/health` and `/api/v1/health`.
