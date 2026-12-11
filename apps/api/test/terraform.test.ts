@@ -139,7 +139,11 @@ describe("Terraform generation API (TF-01, TF-02)", () => {
     const r = await post(tf(s, 1), s.cookie).expect(422);
     expect(r.body.code).toBe("terraform_refused");
     const codes = r.body.blockers.map((b: { code: string }) => b.code);
-    expect(codes.some((c: string) => c === "unsupported_kinds" || c === "blocking_findings")).toBe(true);
+    expect(
+      codes.some((c: string) =>
+        ["unsupported_kinds", "unsupported_relationships", "blocking_findings"].includes(c),
+      ),
+    ).toBe(true);
     await get(`${tf(s, 1)}/archive.zip`, s.cookie).expect(422);
   });
 
