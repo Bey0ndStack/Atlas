@@ -2,25 +2,17 @@ import { CATALOG, type ResourceKind } from "../ir/catalog";
 import type { ArchitectureIR, Resource } from "../ir/architecture-ir";
 import { validateArchitecture, type ValidateOptions } from "../ir/validate";
 import { alignedAttributes, block, file, hclString, objectAttribute } from "./hcl";
-import {
-  byText,
-  NETWORK_KINDS,
-  networkOutputNames,
-  renderNetworkMain,
-  renderNetworkOutputs,
-  renderNetworkVariables,
-  SUPPORTED_RELATIONSHIPS,
-  type NetworkModel,
-} from "./network";
+import { byText, type ArchModel } from "./common";
+import type { TemplateModule } from "./module";
+import { TEMPLATE_MODULES } from "./modules";
 
 /**
  * Template-based Terraform generation (docs/TERRAFORM_GENERATION.md, TF-01…TF-04). No model is involved: each catalog
  * kind has a typed template, properties map one to one, and anything unresolved or unsupported blocks generation
  * instead of falling back to a default.
  *
- * Coverage in this slice: the network layer (VPC, subnets, internet and NAT gateways, route tables and their routes
- * and associations). An architecture that contains any other kind is refused, so a partial tree is never presented
- * as the whole design.
+ * Coverage is whatever the registered template modules (modules.ts) cover. An architecture that contains any other
+ * kind is refused, so a partial tree is never presented as the whole design.
  */
 export const GENERATOR_VERSION = "0.1.0";
 
@@ -49,6 +41,7 @@ export type Blocker =
       message: string;
       items: { resourceId: string; property: string; state: string }[];
     }
+  | { code: "template_refusals"; message: string; items: { resourceId: string; reason: string }[] }
   | { code: "duplicate_relationship_ids"; message: string; items: { relationshipId: string }[] };
 
 export type FindingRef = { id: string; ruleId: string; resourceIds: string[]; message: string };
@@ -110,7 +103,7 @@ export function generateTerraform(input: GenerateInput): GenerateResult {
     (r) => r.provenance.state !== "rejected" && included.has(r.from) && included.has(r.to),
   );
 
-  const supportedKinds = new Set<string>(NETWORK_KINDS);
+  const supportedKinds = new Set<string>(TEMPLATE_MODULES.flatMap((m) => m.kinds));
   const unsupported = resources.filter((r) => !supportedKinds.has(r.kind));
   if (unsupported.length)
     blockers.push({
@@ -121,9 +114,12 @@ export function generateTerraform(input: GenerateInput): GenerateResult {
         .sort((a, b) => byText(a.resourceId, b.resourceId)),
     });
 
-  const unsupportedRelationships = relationships.filter(
-    (r) => !(SUPPORTED_RELATIONSHIPS as readonly string[]).includes(r.type),
-  );
+  const kindOf = new Map(resources.map((r) => [r.id, r.kind]));
+  const accepted = (type: string, fromKind: string | undefined) =>
+    TEMPLATE_MODULES.some(
+      (m) => fromKind !== undefined && m.kinds.includes(fromKind) && m.relationships.includes(type),
+    );
+  const unsupportedRelationships = relationships.filter((r) => !accepted(r.type, kindOf.get(r.from)));
   if (unsupportedRelationships.length && !unsupported.length)
     blockers.push({
       code: "unsupported_relationships",
@@ -151,12 +147,24 @@ export function generateTerraform(input: GenerateInput): GenerateResult {
     });
 
   if (blockers.length) return refuse(blockers);
-  return {
-    ok: true,
-    generatorVersion: GENERATOR_VERSION,
-    files: renderTree(ir, { resources, relationships }),
-  };
+
+  const model: ArchModel = { resources, relationships };
+  const rendered = activeModules(model).map((module) => ({ module, out: module.render(model) }));
+  const refusals = rendered.flatMap(({ out }) => out.refusals);
+  if (refusals.length)
+    return refuse([
+      {
+        code: "template_refusals",
+        message:
+          "A template cannot express these resources faithfully, so generation is refused instead of guessing.",
+        items: refusals.sort((a, b) => byText(a.resourceId, b.resourceId)),
+      },
+    ]);
+  return { ok: true, generatorVersion: GENERATOR_VERSION, files: renderTree(ir, rendered) };
 }
+
+const activeModules = (model: ArchModel): TemplateModule[] =>
+  TEMPLATE_MODULES.filter((m) => model.resources.some((r) => m.kinds.includes(r.kind)));
 
 /** Required catalog properties without a usable value, plus the provider region. Sorted for stable output. */
 function unresolvedProperties(ir: ArchitectureIR, resources: Resource[]) {
@@ -178,35 +186,61 @@ function unresolvedProperties(ir: ArchitectureIR, resources: Resource[]) {
   return items.sort((a, b) => byText(a.resourceId, b.resourceId) || byText(a.property, b.property));
 }
 
-function renderTree(ir: ArchitectureIR, model: NetworkModel): GeneratedFile[] {
-  const outputs = networkOutputNames(model);
+type RenderedEntry = { module: TemplateModule; out: ReturnType<TemplateModule["render"]> };
+
+function renderTree(ir: ArchitectureIR, rendered: RenderedEntry[]): GeneratedFile[] {
   const files: GeneratedFile[] = [
     { path: "versions.tf", content: versionsTf(ir) },
     { path: "variables.tf", content: variablesTf(ir.provider.region.value as string) },
     { path: "locals.tf", content: localsTf() },
-    { path: "main.tf", content: mainTf() },
-    { path: "modules/network/main.tf", content: renderNetworkMain(model) },
-    { path: "modules/network/variables.tf", content: renderNetworkVariables() },
-    { path: "README.md", content: readme(ir, model) },
+    { path: "main.tf", content: mainTf(rendered.map((r) => r.module)) },
+    { path: "README.md", content: readme(ir, rendered) },
   ];
-  if (outputs.length) {
-    files.push({
-      path: "outputs.tf",
-      content: file(
-        outputs.map(({ name, description }) =>
-          block(
-            `output "${name}"`,
-            alignedAttributes([
-              ["description", hclString(description)],
-              ["value", `module.network.${name}`],
-            ]),
-          ),
+  const rootOutputs: string[][] = [];
+  for (const { module, out } of rendered) {
+    files.push({ path: `modules/${module.name}/main.tf`, content: out.main });
+    files.push({ path: `modules/${module.name}/variables.tf`, content: moduleVariables(module) });
+    files.push({ path: `modules/${module.name}/outputs.tf`, content: moduleOutputs(out.outputs) });
+    for (const o of out.outputs)
+      rootOutputs.push(
+        block(
+          `output "${o.name}"`,
+          alignedAttributes([
+            ["description", hclString(o.description)],
+            ["value", `module.${module.name}.${o.name}`],
+          ]),
         ),
-      ),
-    });
-    files.push({ path: "modules/network/outputs.tf", content: renderNetworkOutputs(model) });
+      );
   }
+  if (rootOutputs.length) files.push({ path: "outputs.tf", content: file(rootOutputs) });
   return files.sort((a, b) => byText(a.path, b.path));
+}
+
+function moduleVariables(module: TemplateModule): string {
+  const variable = (name: string, description: string, type: string) =>
+    block(
+      `variable "${name}"`,
+      alignedAttributes([
+        ["description", hclString(description)],
+        ["type", type],
+      ]),
+    );
+  return file([
+    variable("name_prefix", "Prefix for resource Name tags, <project>-<environment>.", "string"),
+    ...module.inputs.map((i) => variable(i.name, i.description, i.type)),
+  ]);
+}
+
+function moduleOutputs(outputs: RenderedEntry["out"]["outputs"]): string {
+  return file(
+    outputs.map((o) =>
+      block(`output "${o.name}"`, [
+        ...alignedAttributes([["description", hclString(o.description)]]),
+        "",
+        ...(o.entries.length ? objectAttribute("value", o.entries) : ["value = {}"]),
+      ]),
+    ),
+  );
 }
 
 function versionsTf(ir: ArchitectureIR): string {
@@ -245,27 +279,33 @@ function localsTf(): string {
   return file([block("locals", alignedAttributes([["name_prefix", prefix]]))]);
 }
 
-function mainTf(): string {
-  return file([
-    block(
-      'module "network"',
-      alignedAttributes([
-        ["source", hclString("./modules/network")],
-        ["name_prefix", "local.name_prefix"],
-      ]),
+function mainTf(modules: TemplateModule[]): string {
+  return file(
+    modules.map((m) =>
+      block(
+        `module "${m.name}"`,
+        alignedAttributes([
+          ["source", hclString(`./modules/${m.name}`)],
+          ["name_prefix", "local.name_prefix"],
+          ...m.inputs.map((i): [string, string] => [i.name, `module.${i.from.module}.${i.from.output}`]),
+        ]),
+      ),
     ),
-  ]);
+  );
 }
 
-function readme(ir: ArchitectureIR, model: NetworkModel): string {
-  const count = (kind: string) => model.resources.filter((r) => r.kind === kind).length;
-  const inferred = model.resources
+function readme(ir: ArchitectureIR, rendered: RenderedEntry[]): string {
+  const resources = rendered.flatMap(({ module }) => module.kinds);
+  const all = ir.resources.filter((r) => r.provenance.state !== "rejected");
+  const count = (kind: string) => all.filter((r) => r.kind === kind).length;
+  const inferred = all
     .flatMap((r) =>
       Object.entries(r.properties)
         .filter(([, p]) => p.provenance.state === "inferred")
         .map(([key]) => `${r.id}.${key}`),
     )
     .sort(byText);
+  const assumptions = [...new Set(rendered.flatMap(({ out }) => out.assumptions))];
   const lines = [
     "# Terraform for your Atlas architecture",
     "",
@@ -276,15 +316,13 @@ function readme(ir: ArchitectureIR, model: NetworkModel): string {
     "",
     "| Resource kind | Count |",
     "| --- | --- |",
-    ...NETWORK_KINDS.map((kind) => `| ${kind} | ${count(kind)} |`),
+    ...resources.filter((k) => count(k) > 0).map((kind) => `| ${kind} | ${count(kind)} |`),
     "",
     `Region: \`${ir.provider.region.value}\` · AWS provider \`${ir.provider.terraformProviderConstraint}\` · Terraform \`${TERRAFORM_REQUIRED_VERSION}\``,
     "",
     "## Assumptions Atlas made while writing this code",
     "",
-    "- A `routes_via` relationship is written as the route table's default route (`0.0.0.0/0`); the architecture does not describe any other destination.",
-    "- Each NAT gateway gets its own Elastic IP (`<id>_eip`). The Elastic IP is implied by the NAT gateway and is not a separate resource in the architecture.",
-    "- When a VPC has exactly one internet gateway, its NAT gateways depend on it.",
+    ...assumptions.map((a) => `- ${a}`),
     inferred.length
       ? `- These values were inferred rather than specified; review them: ${inferred.map((v) => `\`${v}\``).join(", ")}.`
       : "- Every value written here was specified or approved by a person.",
