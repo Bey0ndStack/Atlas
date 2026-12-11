@@ -1,10 +1,9 @@
 "use client";
 
-import { BookOpen, ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } from "lucide-react";
+import { ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Finding } from "@atlas/domain";
-// Deep import: the @atlas/domain barrel is a single CommonJS bundle (zod, XML parser, catalog, rules).
-import { findingKnowledgeQuery } from "@atlas/domain-dist/knowledge/knowledge";
 import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "./severity";
 import { filterFindings, statusOf, type FindingStatus } from "./filters";
 import { StatusDot } from "@/components/ui/badges";
@@ -12,6 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Mono, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { call } from "../architecture/api";
+
+// Related documentation only appears once a finding is expanded, so its code (and the zod schemas behind
+// the knowledge query builder) loads on demand instead of with the page.
+const RelatedDocs = dynamic(() => import("./related-docs").then((m) => m.RelatedDocs), {
+  loading: () => <p className="text-fg-muted text-xs">Searching…</p>,
+});
 
 /**
  * Findings explorer (M5). Displays deterministic findings from the rule registry; it never decides whether a
@@ -39,14 +44,6 @@ const STATUS_LABEL: Record<FindingStatus, string> = {
 };
 
 type RuleMeta = { id: string; name: string; knowledgeQuery: string; version: number; category?: string };
-type KnowledgeHit = {
-  chunkId: string;
-  score: number;
-  heading: string;
-  excerpt: string;
-  flags: string[];
-  source: { name: string; publisher: string; citationUrl: string | null; scope: string };
-};
 
 export type FindingsExplorerProps = {
   org: string;
@@ -351,65 +348,8 @@ function FindingDetail({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; 
           </>
         ) : null}
       </dl>
-      <RelatedDocs org={p.org} query={findingKnowledgeQuery(f, rule, (id) => p.resourceKind?.(id))} />
+      <RelatedDocs org={p.org} finding={f} rule={rule} kindOf={p.resourceKind} />
       <OverrideControls f={f} {...p} />
-    </div>
-  );
-}
-
-/** RAG-backed documentation for a finding. Supporting knowledge only; it never changes the finding. */
-function RelatedDocs({ org, query }: { org: string; query: string }) {
-  const [hits, setHits] = useState<KnowledgeHit[] | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    call<{ hits: KnowledgeHit[] }>(
-      `/api/v1/orgs/${encodeURIComponent(org)}/knowledge/search?q=${encodeURIComponent(query)}&limit=3`,
-    )
-      .then((r) => alive && setHits(r.hits))
-      .catch(() => alive && setError(true));
-    return () => {
-      alive = false;
-    };
-  }, [org, query]);
-  return (
-    <div className="border-line rounded border p-2.5" aria-label="Related documentation">
-      <p className="text-fg-muted mb-1.5 flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
-        <BookOpen size={13} aria-hidden /> Related documentation
-        <span className="font-normal max-sm:basis-full">
-          · from the knowledge base; supporting information, not part of the rule result
-        </span>
-      </p>
-      {error ? (
-        <p className="text-fg-muted text-xs">The knowledge base is unavailable.</p>
-      ) : hits === null ? (
-        <p className="text-fg-muted flex items-center gap-1.5 text-xs">
-          <LoaderCircle size={12} className="animate-spin" aria-hidden /> Searching…
-        </p>
-      ) : hits.length ? (
-        <ul className="space-y-1.5">
-          {hits.map((h) => (
-            <li key={h.chunkId} className="text-xs">
-              {h.source.citationUrl ? (
-                <a
-                  href={h.source.citationUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-fg underline-offset-4 hover:underline"
-                >
-                  {h.heading}
-                </a>
-              ) : (
-                <span className="text-fg">{h.heading}</span>
-              )}
-              <span className="text-fg-muted"> · {h.source.publisher}</span>
-              <p className="text-fg-2 mt-0.5 line-clamp-2">{h.excerpt}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-fg-muted text-xs">No indexed documentation matches yet.</p>
-      )}
     </div>
   );
 }

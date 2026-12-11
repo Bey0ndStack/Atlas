@@ -46,6 +46,8 @@ export function AwsLogo({ size = 16, className }: { size?: number; className?: s
         height={size}
         alt=""
         aria-hidden
+        loading="lazy"
+        decoding="async"
         className={cn("dark-only shrink-0", className)}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- official SVG asset */}
@@ -55,6 +57,8 @@ export function AwsLogo({ size = 16, className }: { size?: number; className?: s
         height={size}
         alt=""
         aria-hidden
+        loading="lazy"
+        decoding="async"
         className={cn("light-only shrink-0", className)}
       />
     </>
