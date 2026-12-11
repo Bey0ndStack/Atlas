@@ -10,6 +10,8 @@ export type LifecycleStage = {
   description: string;
   milestone: number;
   available: boolean;
+  /** Status text of a stage that is not complete in this build (default "not available"). */
+  unavailableStatus?: string;
 };
 
 export const LIFECYCLE: LifecycleStage[] = [
@@ -46,14 +48,16 @@ export const LIFECYCLE: LifecycleStage[] = [
   {
     stage: "GENERATION",
     label: "Terraform",
-    description: "Planned for M6: Terraform generated from the approved architecture. Not available yet.",
+    description:
+      "Terraform for the supported AWS resource kinds can be generated from an approved architecture in the Terraform tab. The code is not validated or planned yet.",
     milestone: 6,
     available: false,
+    unavailableStatus: "generator only",
   },
   {
     stage: "REVIEW",
     label: "Review & export",
-    description: "Planned for M6: review and download generated code. Not available yet.",
+    description: "Planned for M6: reviewing generated code after validation. Not available yet.",
     milestone: 6,
     available: false,
   },
@@ -101,7 +105,7 @@ export type LifecycleView = {
 };
 
 const NO_TERRAFORM =
-  "Terraform generation is not available yet (planned for M6): no Terraform has been generated, validated or planned for this project.";
+  "You can generate Terraform for the supported resource kinds in the Terraform tab; generated code has not been validated or planned yet.";
 
 /**
  * Lifecycle display derived from the stored project stage and, when known, the approval state. Unavailable
@@ -121,7 +125,7 @@ export function lifecycleView(
       return {
         ...base,
         state: "unavailable" as const,
-        status: "not available",
+        status: s.unavailableStatus ?? "not available",
         progress: 0,
       };
     if (i < current) return { ...base, state: "done" as const, status: "done", progress: 100 };

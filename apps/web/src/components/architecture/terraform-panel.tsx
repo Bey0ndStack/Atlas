@@ -130,7 +130,17 @@ export function TerraformPanel({
           </p>
         </div>
         <div className="flex gap-2">
-          {editable ? (
+          {editable && refusal && !bundle ? (
+            // Generation would refuse for the same reasons (the GET above is deterministic): offer a re-check
+            // after the blockers are fixed instead of a button that is guaranteed to fail.
+            <Button
+              disabled={busy}
+              onClick={() => void load()}
+              title="Resolve the items below, then check again"
+            >
+              Check again
+            </Button>
+          ) : editable ? (
             <Button disabled={busy} onClick={() => void generate(version)}>
               {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
               {bundle ? "Generate again" : "Generate Terraform"}

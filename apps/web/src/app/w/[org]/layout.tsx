@@ -37,7 +37,10 @@ export default async function WorkspaceLayout({
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* Desktop sidebar */}
-      <aside className="bg-sidebar border-line hidden w-60 shrink-0 flex-col border-r md:sticky md:top-0 md:flex md:h-dvh">
+      <aside
+        aria-label="Workspace navigation"
+        className="bg-sidebar border-line hidden w-60 shrink-0 flex-col border-r md:sticky md:top-0 md:flex md:h-dvh"
+      >
         <div className="px-4 pt-4 pb-3">
           <Link href={home} aria-label="Atlas home" className="inline-flex">
             <AtlasLogo height={40} />
@@ -84,7 +87,7 @@ export default async function WorkspaceLayout({
         <MobileNav orgSlug={ctx.organizationSlug} />
       </header>
 
-      <main className="min-w-0 flex-1">
+      <main id="main-content" className="min-w-0 flex-1">
         <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-6 sm:px-8 sm:py-8">
           {!user.emailVerifiedAt ? (
             <VerifyEmailBanner email={user.email} devMailbox={env().MAIL_TRANSPORT === "outbox"} />

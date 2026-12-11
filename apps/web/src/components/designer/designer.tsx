@@ -796,7 +796,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
                 "approve",
                 async () => void (await api.approve(detail.version)),
                 () =>
-                  `v${detail.version} approved for Terraform generation. Generation itself is not available yet (M6).`,
+                  `v${detail.version} approved for Terraform generation. Generate it in the Terraform tab; nothing is validated or planned yet.`,
               )
             }
           >

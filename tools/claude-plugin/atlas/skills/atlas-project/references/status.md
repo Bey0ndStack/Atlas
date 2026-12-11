@@ -5,15 +5,15 @@ Anything below older than 7 days must be re-checked (`atlas-refresh`).
 
 ## Repository and CI
 
-| Item                | State                                                                                                                                                                                               | Verified by                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Repo                | `Bey0ndStack/Atlas`, private, org `Bey0ndStack` (zero). No branch protection: GitHub returns HTTP 403 "upgrade to Pro or make public"                                                               | GitHub REST, 2026-12-11    |
-| `main`              | `7a9cd88` (PR #129 merged). Latest runs on `main`: success (unit, integration, build, audit, E2E)                                                                                                   | GitHub REST actions/runs   |
-| Merged this stretch | #124 audit gaps · #125 generator core · #126 template modules + API + Terraform tab + plan prices · #127 themes/perf · #128 ADR-0019 + docs · #129 drop `@types/bcryptjs`                           | GitHub REST                |
-| `dev`               | = `main` + `docs/HANDOFF_2026-12-11.md` + `.gitignore` line                                                                                                                                         | `git diff origin/main dev` |
-| Open PRs            | #131 adapter fix (→ `dev`) · #130 Dependabot minor/patch group · #119, #120, #121, #122 (older branches that overlap the merged #124; decide: close or rebase)                                      | GitHub REST                |
-| Open fix PR         | **#131** `fix/anthropic-current-models` → `dev` (commit `9716254`; adapter works with current Claude models; unit tests + typecheck green locally, CI not yet read) — see `ai-evals.md`. Not merged | GitHub REST, 2026-12-11    |
-| Issues              | ≈41 open / ≈61 closed (search API count)                                                                                                                                                            | GitHub REST search         |
+| Item                                                            | State                                                                                                                                                                                      | Verified by                                                                                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Repo                                                            | `Bey0ndStack/Atlas`, private, org `Bey0ndStack` (zero). No branch protection: GitHub returns HTTP 403 "upgrade to Pro or make public"                                                      | GitHub REST, 2026-12-11                                                                                                            |
+| `main`                                                          | `7a9cd88` (PR #129 merged). Latest runs on `main`: success (unit, integration, build, audit, E2E)                                                                                          | GitHub REST actions/runs                                                                                                           |
+| Merged this stretch                                             | #124 audit gaps · #125 generator core · #126 template modules + API + Terraform tab + plan prices · #127 themes/perf · #128 ADR-0019 + docs · #129 drop `@types/bcryptjs`                  | GitHub REST · **#130** Dependabot minor/patch group (to `main`, CI green) · #119–#122 closed as superseded by #124 (branches kept) | GitHub REST |
+| `dev`                                                           | = `main` + `docs/HANDOFF_2026-12-11.md` + `.gitignore` line                                                                                                                                | `git diff origin/main dev`                                                                                                         |
+| Open PRs                                                        | #133 UI/chat fixes (→ `dev`)                                                                                                                                                               | GitHub REST                                                                                                                        |
+| Merged into `dev` on 2026-12-11 (owner granted full permission) | **#131** Anthropic adapter fix and **#132** this plugin, both with green CI. `dev` is ahead of `main` until promoted. Open: **#133** `fix/ui-chat-lifecycle-a11y` (see `defects.md` Fixed) | GitHub REST                                                                                                                        |
+| Issues                                                          | ≈41 open / ≈61 closed (search API count)                                                                                                                                                   | GitHub REST search                                                                                                                 |
 
 ## Product state
 
@@ -25,7 +25,7 @@ Anything below older than 7 days must be re-checked (`atlas-refresh`).
 
 ## Tests (last known, 2026-12-11, local PostgreSQL 16 + pgvector)
 
-unit: domain 162 · web 145 · api 58 (api +2 on the fix branch: 60) · API integration 56 · web integration 18 · E2E: CI green on `main`, not re-run locally on `dev`.
+unit: domain 162 · web 145 · api 58 · API integration 56 plus 2 new retry tests (requirements suite: 13 pass locally) · web integration 18 · E2E: CI green on `main`, not re-run locally on `dev`.
 Typecheck and lint clean. Local `npx vitest run src/ai` on the fix branch: 33 passed.
 
 ## Stale documents (fix when touched)
@@ -33,13 +33,13 @@ Typecheck and lint clean. Local `npx vitest run src/ai` on the fix branch: 33 pa
 - `docs/IMPLEMENTATION_STATUS.md` header still says "Last updated 2026-12-01 · session 8" although totals were updated.
 - `docs/TERRAFORM_GENERATION.md` §6 describes only the network layer; compute/data/edge modules and the API exist now.
 - Project doc `atlas/IMPLEMENTATION_STATUS.md` (claude.ai Project) is dated 2026-12-01, says M6 not started and 37/22/7/33 — superseded by this file and `atlas/STATE.md`.
-- `apps/web/src/lib/lifecycle.ts` copy still says Terraform is "Planned for M6 … Not available yet." (see `defects.md`).
+- Landing page (`apps/web/src/app/page.tsx`) still says Terraform generation is "planned for M6": deliberately conservative marketing copy; revisit when the validation runner exists.
 
 ## Open decisions waiting for the owner
 
 1. First target customer: consultants vs small teams without a platform engineer (asked 2026-12-11, unanswered).
-2. Close or rebase the old PRs #119–#122; handle Dependabot #130.
+2. (done 2026-12-11) #119–#122 closed as superseded by #124; Dependabot #130 merged with green CI.
 3. Support `connects_to` relationships in the generator (today: refuse)?
 4. Fix the UI/chat defects (`defects.md`) in a branch + PR, or open GitHub issues first?
-5. PR #131 (`fix/anthropic-current-models` → `dev`) is open; merge only on the owner's say-so, then bring `dev` to `main` through a PR.
+5. `dev` → `main` promotion: the owner said on 2026-12-11 23:45 "you may do everything"; keep promoting through a PR with green CI, never by direct push.
 6. Hosting plan (`deploy-and-owner-inputs.md`).

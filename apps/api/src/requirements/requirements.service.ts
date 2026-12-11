@@ -136,7 +136,17 @@ export class RequirementsService {
       .where(and(eq(projects.id, projectId), eq(projects.organizationId, tenant.organizationId)));
   }
 
-  async postMessage(tenant: ApiTenant, user: ApiUser, slug: string, content: string) {
+  /**
+   * Posts a user message and runs the analyst. With `retry`, no new message is stored: the analyst runs again on
+   * the latest message when it has no answer yet (after `ai_unavailable`, which keeps the user's message).
+   */
+  async postMessage(
+    tenant: ApiTenant,
+    user: ApiUser,
+    slug: string,
+    content: string,
+    opts: { retry?: boolean } = {},
+  ) {
     const p = await this.project(tenant, slug);
     if (p.archivedAt) throw new BadRequestException("Restore this project before editing its requirements.");
     if (!this.registry.forRole("analyst").length) {
@@ -151,16 +161,30 @@ export class RequirementsService {
     }
     await this.usage.assertWithinLimit(tenant.organizationId, tenant.planKey);
 
-    const [userMsg] = await this.db
-      .insert(requirementsMessages)
-      .values({
-        organizationId: tenant.organizationId,
-        projectId: p.id,
-        role: "user",
-        content,
-        authorUserId: user.id,
-      })
-      .returning();
+    let userMsg: { id: string };
+    if (opts.retry) {
+      const [last] = await this.db
+        .select({ id: requirementsMessages.id, role: requirementsMessages.role })
+        .from(requirementsMessages)
+        .where(eq(requirementsMessages.projectId, p.id))
+        .orderBy(desc(requirementsMessages.createdAt))
+        .limit(1);
+      if (!last || last.role !== "user")
+        throw new BadRequestException("There is no unanswered message to retry.");
+      userMsg = last;
+    } else {
+      const [inserted] = await this.db
+        .insert(requirementsMessages)
+        .values({
+          organizationId: tenant.organizationId,
+          projectId: p.id,
+          role: "user",
+          content,
+          authorUserId: user.id,
+        })
+        .returning();
+      userMsg = inserted!;
+    }
     const history = (
       await this.db
         .select({

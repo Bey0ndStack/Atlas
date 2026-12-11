@@ -2,7 +2,7 @@
 
 **Observed on 2026-12-11** on a local build of `dev` (Next dev server + API with fixture AI + PostgreSQL), Playwright + axe-core, 26 pages × dark/light, mobile 390×844 on all 26 pages, keyboard walk on 4 pages, a scripted chat test. These IDs belong to this plugin; they do not match the numbering in the chat message where the audit was first reported.
 
-**Before listing any item as open, re-verify it** (grep the cited file or re-run the check). Items fixed later must move to the "Fixed" table with the PR number. Nothing here has been fixed yet as of the snapshot date.
+**Before listing any item as open, re-verify it** (grep the cited file or re-run the check). Items fixed later must move to the "Fixed" table with the PR number. Items marked **fixed in PR #133** are fixed on `dev` once that PR is merged (check `status.md` for its state); the rows below keep the original wording so the history stays readable.
 
 ## Chat (requirements workspace — `apps/web/src/components/requirements/requirements-workspace.tsx`)
 

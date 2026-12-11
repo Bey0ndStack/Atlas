@@ -83,7 +83,7 @@ export default async function ProjectWorkspacePage({
           ) : null}
         </div>
 
-        <aside className="space-y-8">
+        <aside aria-label="Project summary" className="space-y-8">
           <Section title="Properties">
             <dl className="divide-line border-line divide-y border-y text-[13px]">
               {[
