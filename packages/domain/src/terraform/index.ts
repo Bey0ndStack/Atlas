@@ -1,2 +1,3 @@
 export * from "./generate";
-export { NETWORK_KINDS } from "./network";
+export { TEMPLATE_MODULES } from "./modules";
+export type { TemplateModule, RenderedModule } from "./module";

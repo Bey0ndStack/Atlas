@@ -1,5 +1,6 @@
 /**
- * Plan definitions and entitlements (docs/PRD.md §Monetization). Prices are untested hypotheses and
+ * Plan definitions and entitlements (docs/PRD.md §Monetization). Prices are untested hypotheses (session 9: set from
+ * official model prices so the worst case stays profitable, see docs/PRICING.md) and
  * no payment provider is integrated. Code checks entitlements by key, never by plan name, so plan
  * changes never require edits outside this file.
  */
@@ -37,8 +38,8 @@ export const PLANS: Record<string, PlanDefinition> = {
   pro: {
     key: "pro",
     name: "Pro",
-    priceHypothesis: "$19–29 / month",
-    limits: { activeProjects: 25, aiMessagesPerMonth: 1000, membersPerOrganization: 1, privateDocuments: 50 },
+    priceHypothesis: "$29 / month",
+    limits: { activeProjects: 25, aiMessagesPerMonth: 600, membersPerOrganization: 1, privateDocuments: 50 },
     features: {
       terraformExport: true,
       costAnalysis: true,
@@ -50,10 +51,10 @@ export const PLANS: Record<string, PlanDefinition> = {
   team: {
     key: "team",
     name: "Team",
-    priceHypothesis: "$99–249 / month",
+    priceHypothesis: "$149 / month",
     limits: {
       activeProjects: 200,
-      aiMessagesPerMonth: 10000,
+      aiMessagesPerMonth: 3000,
       membersPerOrganization: 25,
       privateDocuments: 500,
     },

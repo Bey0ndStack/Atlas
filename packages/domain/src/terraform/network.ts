@@ -1,4 +1,6 @@
-import type { Relationship, Resource } from "../ir/architecture-ir";
+import type { Resource } from "../ir/architecture-ir";
+import { byText, nameTag, ofKind, parentOf, ref, text, type ArchModel } from "./common";
+import type { RenderedModule, TemplateModule } from "./module";
 import {
   alignedAttributes,
   block,
@@ -20,41 +22,11 @@ export const NETWORK_KINDS = [
 ] as const;
 export type NetworkKind = (typeof NETWORK_KINDS)[number];
 
-/** Resources and relationships that take part in the design (rejected ones are already removed). */
-export type NetworkModel = { resources: Resource[]; relationships: Relationship[] };
-
-/** Code-unit comparison: the same order on every machine and locale (localeCompare would not be). */
-export const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-const ref = (type: string, id: string, attribute = "id") => `${type}.${id}.${attribute}`;
-const nameTag = (id: string) => hclObject([["Name", `"\${var.name_prefix}-${id}"`]]);
-
-export class GeneratorInvariantError extends Error {}
-
-function text(resource: Resource, key: string): string {
-  const value = resource.properties[key]?.value;
-  if (value === undefined)
-    throw new GeneratorInvariantError(`${resource.id}.${key} was not resolved; the gate should have refused`);
-  return String(value);
-}
-
-function parentOf(model: NetworkModel, resource: Resource, kind: NetworkKind): Resource {
-  const parent = model.resources.find((r) => r.id === resource.parentId);
-  if (!parent || parent.kind !== kind)
-    throw new GeneratorInvariantError(
-      `${resource.id} is not placed inside a ${kind}; the gate should have refused`,
-    );
-  return parent;
-}
-
-const ofKind = (model: NetworkModel, kind: NetworkKind) =>
-  model.resources.filter((r) => r.kind === kind).sort((a, b) => byText(a.id, b.id));
-
 /** The relationships a template can express; the gate reports any other type as unsupported. */
 export const SUPPORTED_RELATIONSHIPS = ["routes_via", "associated_with"] as const;
 
 /** Terraform for `modules/network/main.tf`: one block per resource, in a fixed order, separated by blank lines. */
-export function renderNetworkMain(model: NetworkModel): string {
+function renderNetworkMain(model: ArchModel): string {
   const blocks: string[][] = [];
 
   for (const vpc of ofKind(model, "aws.vpc"))
@@ -174,19 +146,7 @@ export function renderNetworkMain(model: NetworkModel): string {
   return file(blocks);
 }
 
-export function renderNetworkVariables(): string {
-  return file([
-    block(
-      'variable "name_prefix"',
-      alignedAttributes([
-        ["description", hclString("Prefix for resource Name tags, <project>-<environment>.")],
-        ["type", "string"],
-      ]),
-    ),
-  ]);
-}
-
-const OUTPUT_GROUPS: { name: string; kind: NetworkKind; type: string; description: string }[] = [
+const OUTPUTS: { name: string; kind: NetworkKind; type: string; description: string }[] = [
   { name: "vpc_ids", kind: "aws.vpc", type: "aws_vpc", description: "VPC ids by Atlas resource id." },
   {
     name: "subnet_ids",
@@ -202,30 +162,26 @@ const OUTPUT_GROUPS: { name: string; kind: NetworkKind; type: string; descriptio
   },
 ];
 
-/** Outputs: Terraform ids by Atlas resource id, only for kinds that exist. */
-export function renderNetworkOutputs(model: NetworkModel): string {
-  const blocks: string[][] = [];
-  for (const { name, kind, type, description } of OUTPUT_GROUPS) {
-    const members = ofKind(model, kind);
-    if (!members.length) continue;
-    blocks.push(
-      block(`output "${name}"`, [
-        ...alignedAttributes([["description", hclString(description)]]),
-        "",
-        ...objectAttribute(
-          "value",
-          members.map((m): Attribute => [m.id, ref(type, m.id)]),
-        ),
-      ]),
-    );
-  }
-  return blocks.length ? file(blocks) : "";
-}
-
-/** Names of the module outputs that exist for this model, used to wire the root outputs. */
-export function networkOutputNames(model: NetworkModel): { name: string; description: string }[] {
-  return OUTPUT_GROUPS.filter((g) => ofKind(model, g.kind).length > 0).map(({ name, description }) => ({
-    name,
-    description,
-  }));
-}
+/** The network layer. Its three maps feed the other modules; empty maps are still written so wiring never breaks. */
+export const networkModule: TemplateModule = {
+  name: "network",
+  kinds: NETWORK_KINDS,
+  relationships: SUPPORTED_RELATIONSHIPS,
+  inputs: [],
+  render(model: ArchModel): RenderedModule {
+    return {
+      main: renderNetworkMain(model),
+      outputs: OUTPUTS.map(({ name, kind, type, description }) => ({
+        name,
+        description,
+        entries: ofKind(model, kind).map((r): Attribute => [r.id, ref(type, r.id)]),
+      })),
+      assumptions: [
+        "A `routes_via` relationship is written as the route table's default route (`0.0.0.0/0`); the architecture does not describe any other destination.",
+        "Each NAT gateway gets its own Elastic IP (`<id>_eip`). The Elastic IP is implied by the NAT gateway and is not a separate resource in the architecture.",
+        "When a VPC has exactly one internet gateway, its NAT gateways depend on it.",
+      ],
+      refusals: [],
+    };
+  },
+};

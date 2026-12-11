@@ -72,7 +72,7 @@ decisions without losing history (new versions, never rewrites).
   costs always with assumptions, region, pricing basis and exclusions. Never auto-apply.
 - **I — Git:** export locally first; PRs later.
 - **J — Monetization:** Community / Pro / Team / Enterprise as configuration. Prices are hypotheses
-  (Pro $19–29/mo, Team $99–249/mo, Enterprise custom).
+  (Pro $29/mo, Team $149/mo, Enterprise custom).
 
 ## 6. Non-functional requirements
 
