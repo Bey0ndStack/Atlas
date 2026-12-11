@@ -1,37 +1,55 @@
-# Deploying Atlas (Vercel first) and what the owner must provide
+# Deploying Atlas and what the owner must provide
 
-**Verified on 2026-12-11.** Sources: `docs/DEPLOYMENT.md`, `apps/web/next.config.ts`, Vercel docs/terms fetched on that date (links below).
+**Verified on 2026-12-12.** Sources: `infra/`, `docs/DEPLOYMENT.md`, ADR-0020, the AWS Pricing API (Frankfurt, on demand), a read-only survey of the AWS account, Vercel and Azure documentation fetched on 2026-12-11/12.
 
-## Hard facts
+## Decision (owner, 2026-12-12): one EC2 instance on AWS
 
-- **Claude's build sandbox cannot deploy**: `api.vercel.com` and `console.neon.tech` are blocked by the egress proxy (HTTP 403), and there is no Vercel login/token. The owner (or a machine with network access and a token) must run the deploy. Do not try to work around the proxy.
-- **Vercel Hobby is "personal or non-commercial" only.** Vercel Terms of Service §4 (page last updated 2026-10-19): _"You shall only use the Services under a Hobby plan for your personal or non-commercial use."_ Vercel may remove Hobby deployments with or without notice, and may terminate an account that exceeds usage limits (§19.1). Practical reading (not legal advice): a private demo or pre-launch staging with no customers and no payments is within the spirit of Hobby; a SaaS that charges customers is not and needs Pro (Vercel docs list Pro at $20 per user per month; re-check) or another host. Hobby included usage per Vercel's fair-use page (2026-11-12): 100 GB fast data transfer, 1,000,000 function invocations, 10 GB fast origin transfer, 4 hours active CPU; Vercel can pause a Hobby team that exceeds them.
-  - https://vercel.com/terms · https://vercel.com/docs/limits/fair-use-guidelines · https://vercel.com/docs/plans/hobby
-- Vercel hosts only the **Next.js web app**. The **NestJS API** (long-lived Node server with a knowledge-ingestion worker) and **PostgreSQL with pgvector ≥ 0.6** need separate hosting; Atlas is not a serverless-only app.
+`t4g.small` (Arm, 2 vCPU, 2 GiB) in `eu-central-1` running Docker Compose: Caddy (TLS), web, API + knowledge worker, PostgreSQL with pgvector. **About 20.5 USD per month** (instance 14.02 + public IPv4 3.65 + 30 GB gp3 2.86); AI model calls are billed separately by the model provider. `t3a.small` (x86) is the fallback, about 22.3 USD, selected by two repository variables.
 
-## Architecture of a first (free) staging deployment
+**State: defined and validated in CI, not applied.** CI ran real `terraform fmt/init/validate`, checkov, cfn-lint, shellcheck, `docker compose config`, `caddy validate`, and confirmed `pgvector/pgvector:pg17` and `caddy:2-alpine` have arm64 and amd64 images. Never exercised: an apply, the QEMU Arm image build time, SES delivery, certificate issuance, the restore script.
 
-```
-Browser → Vercel (apps/web, Next.js)  --rewrite /api/v1/* → ATLAS_API_URL-->  API host (apps/api, Node 22)  → Postgres + pgvector
-```
+### Steps (details in `infra/README.md`)
 
-Free options to evaluate (check each provider's current free tier and terms before choosing; none was verified from the sandbox): Neon or Supabase for Postgres with pgvector; Render, Fly.io or Railway for the NestJS API; or run API + DB on one small VM. Free tiers often sleep or limit hours — acceptable for a demo only.
+1. Owner (admin, not root): deploy `infra/bootstrap/bootstrap.yaml` (state bucket + `atlas-terraform` OIDC role). Free.
+2. Set repository variables `AWS_TERRAFORM_ROLE_ARN`, `TF_STATE_BUCKET` (optional `ATLAS_DOMAIN`, `ATLAS_ALERT_EMAIL`, `ATLAS_SES_IDENTITY`).
+3. Actions → Infra → `plan`, then `apply` (this is when the monthly cost starts).
+4. Set `AWS_DEPLOY_ROLE_ARN` (a Terraform output). Put SMTP and AI keys in SSM Parameter Store under `/atlas/prod/env/` (never in the repo, chat or Terraform).
+5. Actions → Deploy. Then `kb.sh seed` and `kb.sh ingest` on the instance through SSM Session Manager.
 
-## Owner steps for the Vercel web app
+### Facts about the AWS account (2026-12-12, read-only)
 
-1. Create the Vercel account/team (Hobby for demo; Pro before charging users) and import the GitHub repo `Bey0ndStack/Atlas` (grant the Vercel GitHub app access to that private repo).
-2. Project settings (**untested — no deploy was possible from the sandbox; verify on the first preview**): framework Next.js; root directory `apps/web` with "Include source files outside of the Root Directory" enabled; install command `cd ../.. && npm ci` (npm workspaces; `.npmrc` has `legacy-peer-deps=true`); build command `cd ../.. && npm run build:packages && npm run build -w @atlas/web` (root `package.json` scripts: `build:packages` builds `@atlas/domain` and `@atlas/db`, which the web app needs). `next.config.ts` sets `output: "standalone"` and `outputFileTracingRoot` to the repo root — Vercel ignores standalone, but if the build fails, try removing it only for Vercel via an env check in a PR. No `vercel.json` exists in the repo.
-3. Environment variables (Production + Preview): `ATLAS_API_URL` (https URL of the API — it is read in `rewrites()` in `next.config.ts`, so it must be set **at build time**; with it unset there is no `/api/v1` proxy), `APP_URL` (the Vercel URL, https), `AUTH_SECRET` (≥ 32 random characters), `DATABASE_URL` (the web app reads the DB for auth/session), `MAIL_TRANSPORT` (a production transport is **not implemented** — production start fails by design until it is; see below).
-4. Deploy a preview first; open `/api/health`; then run through register → verify → login.
+- The session reaches the account as the **root user** (recommend an admin IAM role instead). Plan type PAID, **0 USD credits**. No EC2 or RDS in any of the 17 enabled regions; no S3 buckets. `me-south-1` and `me-central-1` are not enabled; Frankfurt is the nearest enabled region to Egypt.
+- It already has the GitHub OIDC provider and roles/users of **other projects**. Atlas references the OIDC provider and creates only `atlas-*` resources. Do not modify or reuse the others (create new SES SMTP credentials for Atlas).
+- The default VPC exists in `eu-central-1`; `t4g.small` is offered in all three AZs.
 
-## Blockers before any public deployment (from `docs/DEPLOYMENT.md` and the hand-off)
+### Measured memory (production build, light load, 2026-12-12)
 
-- Production mail transport (#34) — without it the web app refuses to start in production. Either implement a provider (needs a mail provider account) or use an explicitly marked dev/demo mode behind a flag (a code change, to be agreed with the owner).
-- Redis-backed rate limiting if more than one instance (#35); TLS proxy sets `X-Forwarded-For`; CSP/HSTS (M9); monitoring/error reporting (#92); managed Postgres with backups and a tested restore (#93); security review (#94).
-- Knowledge base needs outbound HTTPS to the documentation allowlist from the API host; run `npm run kb -- seed && npm run kb -- ingest` once per environment and after changing `ATLAS_EMBEDDINGS`.
-- Migrations are a separate step: `npm run db:migrate` against the production `DATABASE_URL`; migration 0003 needs `CREATE EXTENSION IF NOT EXISTS vector;` (master user).
-- Infrastructure deployments of Atlas itself require explicit approval from BeyondStack owners (`docs/DEPLOYMENT.md`).
+API ≈ 88 MB, web ≈ 200 MB (static pages only; the web server cannot start in production without SMTP settings), PostgreSQL ≈ 87 MB: about 375 MB for the app processes. A 1 GB machine is too tight; 2 GB with a 2 GB swapfile is comfortable.
 
-## Everything that needs the owner (accounts, keys, decisions)
+### Cost comparison (Frankfurt, 730 h per month)
 
-AI provider keys (#98) · payment provider (#89, #103) · GitHub App for PR delivery (#85–#87) · AWS sandbox account for `terraform plan` (#102) and Price List cost estimation (#101) · Redis (#35) · production mail (#34) · OAuth apps (#37) · hosting accounts (#96) · a repository plan that allows branch protection, or making the repo public (#17) · an independent 30+ question retrieval-evaluation set (#118) · rotating the Anthropic key that was pasted into chat on 2026-12-11.
+| Option                                                    | USD per month     |
+| --------------------------------------------------------- | ----------------- |
+| Lightsail 1 GB / 2 GB / 4 GB                              | about 7 / 12 / 24 |
+| **EC2 t4g.small + IPv4 + 30 GB gp3 (chosen)**             | **20.5**          |
+| ECS Fargate (0.5 vCPU, 1 GB) + RDS t4g.micro + ALB + IPv4 | about 65 to 80    |
+| Production shape (Multi-AZ RDS, NAT, several tasks)       | 150 and up        |
+
+Azure free account: 200 USD credit for 30 days only, then a pay-as-you-go upgrade is required to keep the 12-month free services; not chosen.
+
+## Vercel (alternative, not chosen)
+
+- Vercel hosts only the Next.js web app; the NestJS API and PostgreSQL/pgvector need separate hosting. Sandbox egress blocks `api.vercel.com`.
+- **Hobby is "personal or non-commercial" only** (Terms §4, page updated 2026-10-19); a SaaS that charges customers needs Pro or another host.
+- `ATLAS_API_URL` is read in `rewrites()` at **build time**, and server pages also check it at runtime.
+
+## Blockers and caveats
+
+- Mail: implemented (#136) and unit-tested with a mocked `nodemailer`; the first real send (SES) is untested. SES needs a verified sender and production access.
+- Single instance: no HA; migrations are not rolled back with the images; rate limiting is in process.
+- Still open from `docs/DEPLOYMENT.md`: CSP/HSTS in the app (Caddy adds HSTS), monitoring and error reporting, security review, a tested restore.
+- Infrastructure deployments of Atlas itself require explicit approval from BeyondStack owners (given in chat on 2026-12-12 for this design; applying still needs a confirmed cost).
+
+## Everything that needs the owner
+
+Run the bootstrap (or authorise Claude to) · repository variables · mail identity and SMTP credentials · AI provider keys (#98) · a domain (optional) · payment provider (#89, #103) · GitHub App (#85–#87) · AWS sandbox account for `terraform plan` (#102) · OAuth apps (#37) · repository plan for branch protection (#17) · an independent retrieval-evaluation set (#118) · **rotating the Anthropic key pasted into chat on 2026-12-11**.

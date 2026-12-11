@@ -33,6 +33,8 @@
 - **Never claim production-readiness without evidence.** No acceptance criterion goes to PASS without passing tests in CI.
 - Work through feature branches + PRs; merge to `main` only when the owner agrees. No branch protection is possible on the current plan (private repo).
 - Major dependency upgrades postponed deliberately: Next 16 (#106), NestJS 12 (#109), TypeScript 7 (#108), Vitest 5 (#110).
+- **Hosting (2026-12-12, owner decision): one EC2 `t4g.small` in Frankfurt running Docker Compose** (Caddy, web, API + knowledge worker, PostgreSQL/pgvector), defined in `infra/` and ADR-0020. About 20.5 USD per month on demand. Rejected for now: Vercel (web only, Hobby is non-commercial), Lightsail 2 GB (about 12 USD, cheaper but outside the AWS account's VPC/IAM), ECS Fargate + RDS + ALB (about 65 to 80 USD), Azure free account (credit lasts 30 days).
+- **Mail**: SMTP transport (`nodemailer`), STARTTLS required; provider-agnostic. Amazon SES is the intended provider.
 - Language: the user converses in Egyptian Arabic; the product UI is English.
 
 ## Open design questions

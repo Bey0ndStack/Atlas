@@ -47,6 +47,10 @@ Zero axe `color-contrast` violations in both themes on 26 pages; no horizontal o
 
 ## Fixed
 
-| ID  | PR  | Date |
-| --- | --- | ---- |
-| —   | —   | —    |
+| ID                      | PR   | Date       | Note                                                                                                                                               |
+| ----------------------- | ---- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-01 … D-12             | #133 | 2026-12-11 | Chat and copy fixes (Enter hint, `dir="auto"`, counter, retry without duplicates, draft in sessionStorage, ARIA, labels, …)                        |
+| D-18, D-19              | #133 | 2026-12-11 | Named `<aside>` landmarks; skip link and `id="main-content"`                                                                                       |
+| D-23 `/api/health` lies | #136 | 2026-12-12 | Found while measuring production memory: any configuration error was reported as "database unreachable". Now `reason: configuration` or `database` |
+
+Still open: D-13 … D-17, D-20 … D-22. New since 2026-12-11: **D-24** the SMTP transport is only unit-tested with a mocked `nodemailer`; no real mail has been sent.
