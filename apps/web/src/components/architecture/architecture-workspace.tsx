@@ -21,18 +21,11 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import {
-  CATALOG,
-  DIMENSIONS,
-  DIMENSION_LABELS,
-  type ArchitectureEdit,
-  type Dimension,
-  type Finding,
-  type Priorities,
-  LAYER_LABELS,
-  LAYERS,
-  type Layer,
-} from "@atlas/domain";
+import type { ArchitectureEdit, Dimension, Finding, Layer, Priorities } from "@atlas/domain";
+// Deep imports keep the rest of the domain bundle (XML parser, rules, Terraform) out of this client chunk.
+import { CATALOG } from "@atlas/domain-dist/ir/catalog";
+import { LAYER_LABELS, LAYERS } from "@atlas/domain-dist/architecture/combine";
+import { DIMENSIONS, DIMENSION_LABELS } from "@atlas/domain-dist/architecture/scoring";
 import { StatusBadge, StatusDot, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Input, Mono } from "@/components/ui/primitives";
@@ -798,7 +791,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Start from</span>
               <select
-                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
                 value={base}
                 onChange={(e) => setBase(Number(e.target.value))}
               >
@@ -812,7 +805,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Take layers from</span>
               <select
-                className="border-line bg-surface text-fg h-9 w-full rounded border px-2"
+                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
                 value={donor}
                 onChange={(e) => setDonor(Number(e.target.value))}
               >

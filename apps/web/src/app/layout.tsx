@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { ThemeScript } from "@/components/theme";
+import { ThemeScript } from "@/components/theme-script";
 import "./globals.css";
 
 const schibsted = localFont({
@@ -21,6 +21,9 @@ const jetbrains = localFont({
   ],
   variable: "--font-jetbrains",
   display: "swap",
+  // Monospace is secondary text (ids, code); the size-adjusted fallback holds the layout until it arrives,
+  // and not preloading it frees the critical path for the UI face.
+  preload: false,
 });
 
 export const metadata: Metadata = {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { ApiError, call, json } from "../architecture/api";
-import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "../findings/findings-explorer";
+import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "../findings/severity";
 
 import { filterRules } from "./filters";
 
@@ -88,7 +88,7 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
   if (!rules) return <SkeletonRows rows={8} label="Loading rules" />;
   const current = rules.find((r) => r.id === selected) ?? null;
   const select =
-    "border-line bg-surface text-fg focus-visible:border-fg h-8 rounded border px-2 text-[13px] outline-none";
+    "border-control bg-surface text-fg focus-visible:border-fg h-8 w-full min-w-0 rounded border px-2 text-[13px] outline-none";
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -98,7 +98,7 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
             <span className="sr-only">Search rules</span>
             <Search size={14} className="text-fg-muted absolute top-2 left-2.5" aria-hidden />
             <input
-              className={cn(select, "w-full pl-8")}
+              className={cn(select, "pl-8")}
               placeholder="Search rules…"
               value={q}
               onChange={(e) => setQ(e.target.value)}

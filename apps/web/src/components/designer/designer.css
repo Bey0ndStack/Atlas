@@ -6,7 +6,16 @@
   background: var(--atlas-bg);
 }
 .atlas-canvas .react-flow__node {
-  font-family: var(--atlas-font);
+  font-family: var(--font-sans);
+}
+/* React Flow paints its own 1px border on group nodes (near-white in dark, near-black in light). Atlas draws
+   container borders with tokens inside the node, so the library's border is switched off. */
+.atlas-canvas .react-flow {
+  --xy-node-border: none;
+  --xy-node-border-selected: none;
+}
+.atlas-canvas .react-flow__node-group {
+  border: 0;
 }
 .atlas-canvas .react-flow__node:focus-visible {
   outline: 1px solid var(--atlas-border-focus);
@@ -28,7 +37,7 @@
   opacity: 1;
 }
 .atlas-canvas .react-flow__edge-path {
-  stroke: #3f3f46;
+  stroke: var(--atlas-edge);
 }
 .atlas-canvas .react-flow__edge.selected .react-flow__edge-path,
 .atlas-canvas .react-flow__edge:focus-visible .react-flow__edge-path {

@@ -286,7 +286,7 @@ function SearchAndAsk({
         </label>
         <select
           aria-label="Source type"
-          className="border-line bg-surface text-fg h-9 rounded border px-2 text-[13px]"
+          className="border-control bg-surface text-fg h-9 rounded border px-2 text-[13px]"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
         >

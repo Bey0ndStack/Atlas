@@ -198,12 +198,20 @@ export default async function LandingPage() {
             <img
               src="/brand/beyondstack-logo-primary-dark.svg"
               alt="BeyondStack"
+              width={100}
+              height={20}
+              loading="lazy"
+              decoding="async"
               className="hidden h-5 w-auto dark:block"
             />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/beyondstack-logo-primary-light.svg"
               alt="BeyondStack"
+              width={100}
+              height={20}
+              loading="lazy"
+              decoding="async"
               className="block h-5 w-auto dark:hidden"
             />
           </a>

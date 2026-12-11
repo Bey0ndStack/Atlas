@@ -18,13 +18,15 @@
   /* borders */
   --atlas-border: #262a25;
   --atlas-border-strong: #3a3f38;
+  /* control-border: edge of inputs/checkboxes; 3:1 against the surface (WCAG 1.4.11). Plain borders are decorative. */
+  --atlas-control-border: #6b7266;
   --atlas-border-focus: #c6f432;
   --atlas-focus-halo: rgba(198, 244, 50, 0.18);
 
   /* text */
   --atlas-text: #edeee9;
   --atlas-text-2: #a6aa9f;
-  --atlas-text-muted: #7c8176;
+  --atlas-text-muted: #868d80;
   --atlas-text-disabled: #545950;
 
   /* primary action: Contour lime. One per view. */
@@ -59,7 +61,10 @@
 
   /* canvas (architecture designer) */
   --atlas-grid-dot: #1f231e;
-  --atlas-edge: #3f453d;
+  --atlas-edge: #6b7266;
+  /* faint fills that lift canvas containers off the canvas */
+  --atlas-node-tint: rgba(255, 255, 255, 0.012);
+  --atlas-node-tint-2: rgba(255, 255, 255, 0.025);
 
   color-scheme: dark;
 }
@@ -72,26 +77,29 @@ html:not(.dark) {
   --atlas-hover: #e1e3da;
   --atlas-border: #dcded5;
   --atlas-border-strong: #c3c6ba;
+  --atlas-control-border: #80857a;
   --atlas-border-focus: #4f7a00;
   --atlas-focus-halo: rgba(79, 122, 0, 0.16);
   --atlas-text: #121411;
   --atlas-text-2: #4b4f45;
-  --atlas-text-muted: #666b5f;
+  --atlas-text-muted: #5e6357;
   --atlas-text-disabled: #a5a99d;
   --atlas-btn-bg: #c6f432;
   --atlas-btn-text: #141a03;
   --atlas-btn-bg-hover: #b6e620;
   --atlas-btn-border: #5f8f00;
-  --atlas-success: #12804b;
-  --atlas-danger: #d02b30;
-  --atlas-warning: #9a5b00;
+  --atlas-success: #0d6e3f;
+  --atlas-danger: #b8232a;
+  --atlas-warning: #865000;
   --atlas-success-bg: rgba(18, 128, 75, 0.1);
   --atlas-danger-bg: rgba(208, 43, 48, 0.08);
   --atlas-warning-bg: rgba(154, 91, 0, 0.1);
   --atlas-brand: #5f8f00;
-  --atlas-accent-text: #4f7a00;
+  --atlas-accent-text: #416500;
   --atlas-shadow-overlay: 0 8px 24px rgba(18, 20, 17, 0.08);
   --atlas-grid-dot: #d8dacf;
-  --atlas-edge: #b9bcaf;
+  --atlas-edge: #80857a;
+  --atlas-node-tint: rgba(18, 20, 17, 0.02);
+  --atlas-node-tint-2: rgba(18, 20, 17, 0.035);
   color-scheme: light;
 }

@@ -1,34 +1,27 @@
 "use client";
 
-import { BookOpen, ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } from "lucide-react";
+import { ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { findingKnowledgeQuery, type Finding } from "@atlas/domain";
+import type { Finding } from "@atlas/domain";
+import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "./severity";
 import { filterFindings, statusOf, type FindingStatus } from "./filters";
-import { StatusDot, type Status } from "@/components/ui/badges";
+import { StatusDot } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Mono, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { call } from "../architecture/api";
 
+// Related documentation only appears once a finding is expanded, so its code (and the zod schemas behind
+// the knowledge query builder) loads on demand instead of with the page.
+const RelatedDocs = dynamic(() => import("./related-docs").then((m) => m.RelatedDocs), {
+  loading: () => <p className="text-fg-muted text-xs">Searching…</p>,
+});
+
 /**
  * Findings explorer (M5). Displays deterministic findings from the rule registry; it never decides whether a
  * rule passes. Overrides are requests to the API, which re-validates and records them with the reason.
  */
-export const SEVERITIES: Finding["severity"][] = ["critical", "high", "medium", "low", "info"];
-export const SEVERITY_LABEL: Record<Finding["severity"], string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Informational",
-};
-export const SEVERITY_STATUS: Record<Finding["severity"], Status> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "idle",
-  info: "idle",
-};
 const CATEGORY_LABEL: Record<Finding["category"], string> = {
   structure: "Structure",
   provenance: "Provenance",
@@ -51,14 +44,6 @@ const STATUS_LABEL: Record<FindingStatus, string> = {
 };
 
 type RuleMeta = { id: string; name: string; knowledgeQuery: string; version: number; category?: string };
-type KnowledgeHit = {
-  chunkId: string;
-  score: number;
-  heading: string;
-  excerpt: string;
-  flags: string[];
-  source: { name: string; publisher: string; citationUrl: string | null; scope: string };
-};
 
 export type FindingsExplorerProps = {
   org: string;
@@ -103,7 +88,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
   const blockingCount = findings.filter((f) => f.blocking).length;
   const filtered = shown.length !== findings.length;
   const select =
-    "border-line bg-surface text-fg focus-visible:border-fg h-8 rounded border px-2 text-[13px] outline-none";
+    "border-control bg-surface text-fg focus-visible:border-fg h-8 w-full min-w-0 rounded border px-2 text-[13px] outline-none sm:w-auto sm:max-w-[16rem]";
 
   return (
     <div className="space-y-3">
@@ -137,13 +122,13 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
         </span>
       </div>
       {!compact ? (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="f-q">
             Search findings
           </label>
           <input
             id="f-q"
-            className={cn(select, "lg:col-span-2")}
+            className={cn(select, "sm:max-w-none sm:min-w-56 sm:flex-1")}
             placeholder="Search message or evidence…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -183,10 +168,10 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
+          <div className="contents">
             <select
               aria-label="Blocking"
-              className={cn(select, "min-w-0 flex-1")}
+              className={select}
               value={blocking}
               onChange={(e) => setBlocking(e.target.value as typeof blocking)}
             >
@@ -196,7 +181,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
             </select>
             <select
               aria-label="Approval status"
-              className={cn(select, "min-w-0 flex-1")}
+              className={select}
               value={status}
               onChange={(e) => setStatus(e.target.value as typeof status)}
             >
@@ -261,9 +246,9 @@ function FindingRow({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; rul
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="mt-[5px] flex w-24 shrink-0 items-center gap-1.5 max-sm:w-auto">
+        <span className="mt-[5px] flex w-24 shrink-0 items-center gap-1.5 max-sm:w-[4.25rem]">
           <StatusDot status={SEVERITY_STATUS[f.severity]} />
-          <span className="text-fg-2 text-xs max-sm:sr-only">{SEVERITY_LABEL[f.severity]}</span>
+          <span className="text-fg-2 text-xs">{SEVERITY_LABEL[f.severity]}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="text-fg block">{f.message}</span>
@@ -363,65 +348,8 @@ function FindingDetail({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; 
           </>
         ) : null}
       </dl>
-      <RelatedDocs org={p.org} query={findingKnowledgeQuery(f, rule, (id) => p.resourceKind?.(id))} />
+      <RelatedDocs org={p.org} finding={f} rule={rule} kindOf={p.resourceKind} />
       <OverrideControls f={f} {...p} />
-    </div>
-  );
-}
-
-/** RAG-backed documentation for a finding. Supporting knowledge only; it never changes the finding. */
-function RelatedDocs({ org, query }: { org: string; query: string }) {
-  const [hits, setHits] = useState<KnowledgeHit[] | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    call<{ hits: KnowledgeHit[] }>(
-      `/api/v1/orgs/${encodeURIComponent(org)}/knowledge/search?q=${encodeURIComponent(query)}&limit=3`,
-    )
-      .then((r) => alive && setHits(r.hits))
-      .catch(() => alive && setError(true));
-    return () => {
-      alive = false;
-    };
-  }, [org, query]);
-  return (
-    <div className="border-line rounded border p-2.5" aria-label="Related documentation">
-      <p className="text-fg-muted mb-1.5 flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
-        <BookOpen size={13} aria-hidden /> Related documentation
-        <span className="font-normal max-sm:basis-full">
-          · from the knowledge base; supporting information, not part of the rule result
-        </span>
-      </p>
-      {error ? (
-        <p className="text-fg-muted text-xs">The knowledge base is unavailable.</p>
-      ) : hits === null ? (
-        <p className="text-fg-muted flex items-center gap-1.5 text-xs">
-          <LoaderCircle size={12} className="animate-spin" aria-hidden /> Searching…
-        </p>
-      ) : hits.length ? (
-        <ul className="space-y-1.5">
-          {hits.map((h) => (
-            <li key={h.chunkId} className="text-xs">
-              {h.source.citationUrl ? (
-                <a
-                  href={h.source.citationUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-fg underline-offset-4 hover:underline"
-                >
-                  {h.heading}
-                </a>
-              ) : (
-                <span className="text-fg">{h.heading}</span>
-              )}
-              <span className="text-fg-muted"> · {h.source.publisher}</span>
-              <p className="text-fg-2 mt-0.5 line-clamp-2">{h.excerpt}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-fg-muted text-xs">No indexed documentation matches yet.</p>
-      )}
     </div>
   );
 }

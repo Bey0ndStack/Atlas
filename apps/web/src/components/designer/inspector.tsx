@@ -36,7 +36,7 @@ const SEV: Record<Finding["severity"], Status> = {
 };
 const needsReview = (s: string) => s === "proposed" || s === "inferred";
 const field =
-  "border-line bg-surface text-fg focus-visible:border-fg h-8 w-full rounded border px-2 text-[13px] outline-none";
+  "border-control bg-surface text-fg focus-visible:border-fg h-8 w-full rounded border px-2 text-[13px] outline-none";
 
 export function FindingList({
   findings,
@@ -578,7 +578,7 @@ export function Annotations({
           </label>
           <textarea
             id="new-note"
-            className="border-line bg-surface text-fg focus-visible:border-fg min-h-16 w-full rounded border px-2 py-1.5 text-[13px] outline-none"
+            className="border-control bg-surface text-fg focus-visible:border-fg min-h-16 w-full rounded border px-2 py-1.5 text-[13px] outline-none"
             placeholder="Add a note for reviewers…"
             value={text}
             maxLength={1000}

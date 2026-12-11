@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Designer } from "@/components/designer/designer";
+import { DesignerLazy } from "@/components/designer/designer-lazy";
 import "@/components/designer/designer.css";
 import { Alert } from "@/components/ui/primitives";
 import { actorFrom, requireUser } from "@/server/auth/current";
@@ -22,7 +22,11 @@ export default async function DesignPage({ params }: { params: Promise<{ org: st
   }
   return (
     <Suspense>
-      <Designer org={ctx.organizationSlug} project={project.slug} canEdit={can(ctx.role, "project:update")} />
+      <DesignerLazy
+        org={ctx.organizationSlug}
+        project={project.slug}
+        canEdit={can(ctx.role, "project:update")}
+      />
     </Suspense>
   );
 }

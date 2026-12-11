@@ -43,7 +43,7 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 }
 
 const fieldBase =
-  "w-full rounded border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-muted transition-colors hover:border-line-strong disabled:text-fg-disabled disabled:hover:border-line aria-invalid:border-danger";
+  "w-full rounded border border-control bg-surface px-3 text-sm text-fg placeholder:text-fg-muted transition-colors hover:border-fg-muted disabled:text-fg-disabled disabled:hover:border-control aria-invalid:border-danger";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(fieldBase, "h-9", className)} {...props} />;
