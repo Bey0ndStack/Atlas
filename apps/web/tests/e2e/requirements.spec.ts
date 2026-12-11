@@ -156,7 +156,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
     "Architecture approved",
   );
 
-  // Landing page: what works today is listed; Terraform is planned, not claimed.
+  // Landing page: what works today is listed; generated Terraform is described as not validated.
   await page.goto("/");
   await expect(
     page.getByText("Visual designer with versions, compare, restore and draw.io import"),
@@ -166,7 +166,12 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await expect(
     page.getByText(/Terraform comes from typed templates, not free-form model output, and is checked/),
   ).toHaveCount(0);
+  // The landing lifecycle says what exists (generation for supported kinds) and what does not (validation, plan).
   await expect(
-    page.getByText("Planned for M6: Terraform generated from the approved architecture. Not available yet."),
+    page
+      .getByText(
+        "Terraform for the supported AWS resource kinds can be generated from an approved architecture in the Terraform tab. The code is not validated or planned yet.",
+      )
+      .first(),
   ).toBeVisible();
 });
