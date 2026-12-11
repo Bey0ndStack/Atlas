@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { ApiError, call, json } from "../architecture/api";
-import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "../findings/findings-explorer";
+import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "../findings/severity";
 
 import { filterRules } from "./filters";
 

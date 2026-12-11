@@ -6,7 +6,11 @@ import { cn } from "@/lib/cn";
 import { AwsIcon } from "./icons";
 import type { GroupNodeData, ResourceNodeData, Severity } from "./layout";
 
-const DOT: Record<Exclude<Severity, null>, string> = { blocking: "bg-danger", review: "bg-warning" };
+/** Severity is a glyph plus colour (never colour alone): "!" blocks, "?" needs review. */
+const MARK: Record<Exclude<Severity, null>, { glyph: string; tone: string }> = {
+  blocking: { glyph: "!", tone: "text-danger" },
+  review: { glyph: "?", tone: "text-warning" },
+};
 const STATE_LABEL: Record<string, string> = {
   specified: "set by you",
   approved: "approved",
@@ -20,10 +24,12 @@ function SeverityDot({ severity }: { severity: Severity }) {
   if (!severity) return null;
   return (
     <span
-      className={cn("atlas-dot shrink-0", DOT[severity])}
+      className={cn("shrink-0 leading-none font-semibold", MARK[severity].tone)}
       title={severity === "blocking" ? "Has blocking findings" : "Needs your review"}
       aria-label={severity === "blocking" ? "has blocking findings" : "needs review"}
-    />
+    >
+      {MARK[severity].glyph}
+    </span>
   );
 }
 
@@ -80,7 +86,7 @@ export const GroupNode = memo(function GroupNode({ data, selected }: NodeProps) 
         d.kind === "az" && "border-line border-dashed",
         d.kind === "subnet" &&
           (d.tier === "public"
-            ? "border-line-strong border-dashed bg-node-tint-2"
+            ? "border-line-strong bg-node-tint-2 border-dashed"
             : "border-line bg-node-tint-2"),
         selected && "border-fg",
         d.dimmed && "opacity-50",

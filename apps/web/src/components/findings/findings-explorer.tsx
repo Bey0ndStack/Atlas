@@ -2,9 +2,12 @@
 
 import { BookOpen, ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { findingKnowledgeQuery, type Finding } from "@atlas/domain";
+import type { Finding } from "@atlas/domain";
+// Deep import: the @atlas/domain barrel is a single CommonJS bundle (zod, XML parser, catalog, rules).
+import { findingKnowledgeQuery } from "@atlas/domain-dist/knowledge/knowledge";
+import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "./severity";
 import { filterFindings, statusOf, type FindingStatus } from "./filters";
-import { StatusDot, type Status } from "@/components/ui/badges";
+import { StatusDot } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Mono, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -14,21 +17,6 @@ import { call } from "../architecture/api";
  * Findings explorer (M5). Displays deterministic findings from the rule registry; it never decides whether a
  * rule passes. Overrides are requests to the API, which re-validates and records them with the reason.
  */
-export const SEVERITIES: Finding["severity"][] = ["critical", "high", "medium", "low", "info"];
-export const SEVERITY_LABEL: Record<Finding["severity"], string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Informational",
-};
-export const SEVERITY_STATUS: Record<Finding["severity"], Status> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "idle",
-  info: "idle",
-};
 const CATEGORY_LABEL: Record<Finding["category"], string> = {
   structure: "Structure",
   provenance: "Provenance",

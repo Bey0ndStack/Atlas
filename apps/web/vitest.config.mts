@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 const alias = {
   "@": fileURLToPath(new URL("./src", import.meta.url)),
   // The real package throws outside React Server Components; tests exercise server code directly.
+  // Deep imports of single @atlas/domain modules (see next.config.ts).
+  "@atlas/domain-dist": fileURLToPath(new URL("../../packages/domain/dist", import.meta.url)),
   "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
 };
 

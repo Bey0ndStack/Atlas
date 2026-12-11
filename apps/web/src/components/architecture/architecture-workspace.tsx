@@ -21,18 +21,11 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import {
-  CATALOG,
-  DIMENSIONS,
-  DIMENSION_LABELS,
-  type ArchitectureEdit,
-  type Dimension,
-  type Finding,
-  type Priorities,
-  LAYER_LABELS,
-  LAYERS,
-  type Layer,
-} from "@atlas/domain";
+import type { ArchitectureEdit, Dimension, Finding, Layer, Priorities } from "@atlas/domain";
+// Deep imports keep the rest of the domain bundle (XML parser, rules, Terraform) out of this client chunk.
+import { CATALOG } from "@atlas/domain-dist/ir/catalog";
+import { LAYER_LABELS, LAYERS } from "@atlas/domain-dist/architecture/combine";
+import { DIMENSIONS, DIMENSION_LABELS } from "@atlas/domain-dist/architecture/scoring";
 import { StatusBadge, StatusDot, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Input, Mono } from "@/components/ui/primitives";

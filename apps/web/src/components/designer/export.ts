@@ -1,5 +1,4 @@
 import { getNodesBounds, getViewportForBounds, type Node } from "@xyflow/react";
-import { toPng, toSvg } from "html-to-image";
 
 /**
  * Exports the whole diagram (not just the visible viewport) as PNG or SVG (VIS-04). Rendering happens in the
@@ -31,6 +30,8 @@ export async function exportDiagram(
     // Interactive handles are UI chrome, not part of the architecture drawing.
     filter: (el: HTMLElement) => !el.classList?.contains("react-flow__handle"),
   };
+  // Loaded on demand: html-to-image is only needed when someone exports, so it stays out of the route bundle.
+  const { toPng, toSvg } = await import("html-to-image");
   const dataUrl =
     format === "png" ? await toPng(viewport, { ...options, pixelRatio: 2 }) : await toSvg(viewport, options);
   const a = document.createElement("a");

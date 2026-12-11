@@ -174,14 +174,25 @@ function DesignerInner({ org, project, canEdit }: Props) {
     [v, showNetwork, focus],
   );
   const [nodes, setNodes] = useState<Node[]>([]);
+  // The latest selection, read (not subscribed to) when the diagram is rebuilt.
+  const selectedId = selection?.type === "resource" ? selection.id : null;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   useEffect(() => {
     if (!derived) return;
-    setNodes(
-      derived.nodes.map(
-        (n) => ({ ...n, selected: selection?.type === "resource" && selection.id === n.id }) as Node,
-      ),
+    setNodes(derived.nodes.map((n) => ({ ...n, selected: selectedIdRef.current === n.id }) as Node));
+  }, [derived]);
+  // Selecting only touches the two nodes whose flag changes; every other node keeps its identity so the
+  // memoised node components skip rendering.
+  useEffect(() => {
+    setNodes((ns) =>
+      ns.some((n) => Boolean(n.selected) !== (n.id === selectedId))
+        ? ns.map((n) =>
+            Boolean(n.selected) === (n.id === selectedId) ? n : { ...n, selected: n.id === selectedId },
+          )
+        : ns,
     );
-  }, [derived, selection]);
+  }, [selectedId]);
   // Frame the whole diagram once per opened version, after React Flow has measured the new nodes.
   // `framing` guards against fitting twice; `framed` is set only once the fit has been applied, so a focus
   // request (?focus=) is never overwritten by a fit that lands after it.
@@ -271,7 +282,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
             strokeDasharray: pending ? "4 3" : undefined,
             opacity: focus && !active ? 0.25 : 1,
           },
-          labelStyle: { fill: "var(--atlas-text-2)", fontFamily: "var(--atlas-mono)", fontSize: 11 },
+          labelStyle: { fill: "var(--atlas-text-2)", fontFamily: "var(--font-mono)", fontSize: 11 },
           labelBgStyle: { fill: "var(--atlas-surface)" },
           // Edges stay below the node layer so they never cover a connection handle; container fills are
           // translucent and click-through, so edges inside a VPC remain visible and selectable.
@@ -883,7 +894,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
             {pendingConnection ? (
               <Panel position="top-center">
                 <div
-                  className="border-line bg-elevated flex flex-wrap items-center gap-1.5 rounded-lg border p-2 text-xs shadow-overlay"
+                  className="border-line bg-elevated shadow-overlay flex flex-wrap items-center gap-1.5 rounded-lg border p-2 text-xs"
                   role="dialog"
                   aria-label="Choose connection type"
                 >

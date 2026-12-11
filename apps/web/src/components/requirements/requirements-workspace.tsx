@@ -3,7 +3,9 @@
 import { ArrowUp, Check, LoaderCircle, Pencil, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { REQUIREMENT_FIELDS, type RequirementField } from "@atlas/domain";
+import type { RequirementField } from "@atlas/domain";
+// Deep import keeps the rest of the domain bundle (zod, XML parser, rules) out of this client chunk.
+import { REQUIREMENT_FIELDS } from "@atlas/domain-dist/requirements/fields";
 import { StatusDot, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, Input, Textarea } from "@/components/ui/primitives";
