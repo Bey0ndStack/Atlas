@@ -3,7 +3,12 @@
  * no payment provider is integrated. Code checks entitlements by key, never by plan name, so plan
  * changes never require edits outside this file.
  */
-export type EntitlementKey = "activeProjects" | "aiMessagesPerMonth" | "membersPerOrganization";
+export type EntitlementKey =
+  | "activeProjects"
+  | "aiMessagesPerMonth"
+  | "membersPerOrganization"
+  /** Private knowledge documents an organization can keep (RAG-05). Proposed defaults: confirm before launch. */
+  | "privateDocuments";
 export type FeatureKey = "terraformExport" | "costAnalysis" | "gitIntegrations" | "customPolicies" | "sso";
 
 export type PlanDefinition = {
@@ -20,7 +25,7 @@ export const PLANS: Record<string, PlanDefinition> = {
     key: "community",
     name: "Community",
     priceHypothesis: "Free",
-    limits: { activeProjects: 3, aiMessagesPerMonth: 50, membersPerOrganization: 1 },
+    limits: { activeProjects: 3, aiMessagesPerMonth: 50, membersPerOrganization: 1, privateDocuments: 5 },
     features: {
       terraformExport: true,
       costAnalysis: false,
@@ -33,7 +38,7 @@ export const PLANS: Record<string, PlanDefinition> = {
     key: "pro",
     name: "Pro",
     priceHypothesis: "$19–29 / month",
-    limits: { activeProjects: 25, aiMessagesPerMonth: 1000, membersPerOrganization: 1 },
+    limits: { activeProjects: 25, aiMessagesPerMonth: 1000, membersPerOrganization: 1, privateDocuments: 50 },
     features: {
       terraformExport: true,
       costAnalysis: true,
@@ -46,7 +51,12 @@ export const PLANS: Record<string, PlanDefinition> = {
     key: "team",
     name: "Team",
     priceHypothesis: "$99–249 / month",
-    limits: { activeProjects: 200, aiMessagesPerMonth: 10000, membersPerOrganization: 25 },
+    limits: {
+      activeProjects: 200,
+      aiMessagesPerMonth: 10000,
+      membersPerOrganization: 25,
+      privateDocuments: 500,
+    },
     features: {
       terraformExport: true,
       costAnalysis: true,
@@ -59,7 +69,12 @@ export const PLANS: Record<string, PlanDefinition> = {
     key: "enterprise",
     name: "Enterprise",
     priceHypothesis: "Custom",
-    limits: { activeProjects: null, aiMessagesPerMonth: null, membersPerOrganization: null },
+    limits: {
+      activeProjects: null,
+      aiMessagesPerMonth: null,
+      membersPerOrganization: null,
+      privateDocuments: null,
+    },
     features: {
       terraformExport: true,
       costAnalysis: true,

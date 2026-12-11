@@ -9,7 +9,14 @@ export interface EmbeddingProvider {
   readonly model: string;
   readonly live: boolean;
   embed(texts: string[]): Promise<number[][]>;
+  /**
+   * Same as `embed`, plus the input tokens the provider reports for billing, or null when it reports none.
+   * Optional so simple providers and test doubles need not implement it; callers fall back to `embed`.
+   */
+  embedWithUsage?(texts: string[]): Promise<EmbeddingResult>;
 }
+
+export type EmbeddingResult = { vectors: number[][]; inputTokens: number | null };
 
 export class EmbeddingError extends Error {}
 
@@ -32,6 +39,9 @@ export class OpenAiEmbeddings implements EmbeddingProvider {
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
   async embed(texts: string[]) {
+    return (await this.embedWithUsage(texts)).vectors;
+  }
+  async embedWithUsage(texts: string[]): Promise<EmbeddingResult> {
     const res = await this.fetchImpl(`${this.baseUrl}/v1/embeddings`, {
       method: "POST",
       headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" },
@@ -39,11 +49,15 @@ export class OpenAiEmbeddings implements EmbeddingProvider {
       signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) throw new EmbeddingError(`OpenAI embeddings failed: HTTP ${res.status}`);
-    const body = (await res.json()) as { data?: { embedding: number[]; index: number }[] };
+    const body = (await res.json()) as {
+      data?: { embedding: number[]; index: number }[];
+      usage?: { prompt_tokens?: number; total_tokens?: number };
+    };
     const data = [...(body.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
     if (data.length !== texts.length || data.some((v) => v.length !== KNOWLEDGE_DIMENSIONS))
       throw new EmbeddingError("OpenAI embeddings returned an unexpected shape");
-    return data;
+    const tokens = body.usage?.prompt_tokens ?? body.usage?.total_tokens;
+    return { vectors: data, inputTokens: typeof tokens === "number" ? tokens : null };
   }
 }
 
@@ -57,6 +71,9 @@ export class GeminiEmbeddings implements EmbeddingProvider {
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
   async embed(texts: string[]) {
+    return (await this.embedWithUsage(texts)).vectors;
+  }
+  async embedWithUsage(texts: string[]): Promise<EmbeddingResult> {
     const res = await this.fetchImpl(`${this.baseUrl}/v1beta/models/${this.model}:batchEmbedContents`, {
       method: "POST",
       headers: { "x-goog-api-key": this.apiKey, "content-type": "application/json" },
@@ -74,7 +91,8 @@ export class GeminiEmbeddings implements EmbeddingProvider {
     const data = (body.embeddings ?? []).map((e) => e.values);
     if (data.length !== texts.length || data.some((v) => v.length !== KNOWLEDGE_DIMENSIONS))
       throw new EmbeddingError("Gemini embeddings returned an unexpected shape");
-    return data;
+    // batchEmbedContents reports no token usage, so the request is counted but not priced.
+    return { vectors: data, inputTokens: null };
   }
 }
 

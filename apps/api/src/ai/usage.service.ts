@@ -3,9 +3,11 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { usageEvents, type AtlasDatabase } from "@atlas/db";
 import { getPlan, limitFor } from "@atlas/domain";
 import { DB } from "../database/database.module";
+import { costMicroUsd, lookupPrice, parsePriceTable } from "./pricing";
 import type { ProviderId } from "./types";
 
 export const AI_CALLS = "ai.calls";
+export const AI_COST_UNPRICED = "ai.cost.unpriced";
 
 /** AI metering and limits (AI-04, BILL-02). Limits are checked before a model is called. */
 @Injectable()
@@ -46,16 +48,70 @@ export class AiUsageService {
     }
   }
 
+  private readonly prices = parsePriceTable(process.env.ATLAS_AI_PRICING).table;
+
+  /**
+   * Meters one model call: the call itself (counted against the plan allowance), tokens per provider and cost per
+   * provider in micro-US-dollars. A model without a configured price is recorded as `ai.cost.unpriced` so spend is
+   * never reported as zero by mistake (see pricing.ts).
+   */
   async record(
     organizationId: string,
     userId: string,
     provider: ProviderId,
     usage: { inputTokens: number; outputTokens: number },
+    model?: string,
   ) {
-    await this.db.insert(usageEvents).values([
-      { organizationId, userId, metric: AI_CALLS, quantity: 1 },
-      { organizationId, userId, metric: `ai.tokens.input.${provider}`, quantity: usage.inputTokens },
-      { organizationId, userId, metric: `ai.tokens.output.${provider}`, quantity: usage.outputTokens },
-    ]);
+    const price = lookupPrice(this.prices, provider, model);
+    const cost = price
+      ? {
+          organizationId,
+          userId,
+          metric: `ai.cost.microusd.${provider}`,
+          quantity: costMicroUsd(usage, price),
+        }
+      : { organizationId, userId, metric: AI_COST_UNPRICED, quantity: 1 };
+    await this.db
+      .insert(usageEvents)
+      .values([
+        { organizationId, userId, metric: AI_CALLS, quantity: 1 },
+        { organizationId, userId, metric: `ai.tokens.input.${provider}`, quantity: usage.inputTokens },
+        { organizationId, userId, metric: `ai.tokens.output.${provider}`, quantity: usage.outputTokens },
+        cost,
+      ]);
+  }
+
+  /**
+   * Meters one hosted embedding request. These use their own metrics and do not count against the monthly AI
+   * request allowance, which limits conversations and answers, not indexing. `inputTokens` is null when the provider
+   * does not report usage (Gemini batch embeddings); the call is still counted and the cost is `unpriced`.
+   */
+  async recordEmbedding(
+    organizationId: string,
+    userId: string | null,
+    provider: string,
+    model: string,
+    inputTokens: number | null,
+  ) {
+    const price = inputTokens === null ? null : lookupPrice(this.prices, provider, model);
+    const rows = [{ organizationId, userId, metric: `embedding.calls.${provider}`, quantity: 1 }];
+    if (inputTokens !== null)
+      rows.push({
+        organizationId,
+        userId,
+        metric: `embedding.tokens.input.${provider}`,
+        quantity: inputTokens,
+      });
+    rows.push(
+      price && inputTokens !== null
+        ? {
+            organizationId,
+            userId,
+            metric: `embedding.cost.microusd.${provider}`,
+            quantity: costMicroUsd({ inputTokens }, price),
+          }
+        : { organizationId, userId, metric: AI_COST_UNPRICED, quantity: 1 },
+    );
+    await this.db.insert(usageEvents).values(rows);
   }
 }

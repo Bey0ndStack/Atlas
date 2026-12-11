@@ -3,16 +3,18 @@
  *   npm run kb -w @atlas/api -- seed     register the platform library and queue ingestion
  *   npm run kb -w @atlas/api -- ingest   run the ingestion worker until the queue is empty (fetches live documents)
  *   npm run kb -w @atlas/api -- eval     Recall@5 / MRR on the golden set against the indexed library
+ *   npm run kb -w @atlas/api -- eval --questions file.json   the same, on a question set written by someone else (RAG-03)
  *   npm run kb -w @atlas/api -- status   per-source status
  */
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { NestFactory } from "@nestjs/core";
 import { eq, isNull } from "drizzle-orm";
 import { ingestionJobs, knowledgeSources, type AtlasDatabase } from "@atlas/db";
 import { AppModule } from "../app.module";
 import { DB } from "../database/database.module";
-import { evaluateRetrieval } from "../knowledge/eval/evaluate";
+import { evaluateRetrieval, parseGoldenSet } from "../knowledge/eval/evaluate";
 import { KnowledgeService } from "../knowledge/knowledge.service";
 
 async function main() {
@@ -51,7 +53,12 @@ async function main() {
       role: "VIEWER",
       planKey: "community",
     } as never;
-    const r = await evaluateRetrieval(kb, tenant);
+    const flag = process.argv.indexOf("--questions");
+    const file = flag >= 0 ? process.argv[flag + 1] : undefined;
+    if (flag >= 0 && !file) throw new Error("--questions needs a file path");
+    // An external set must be large enough to mean something; the built-in set keeps its own size.
+    const set = file ? parseGoldenSet(JSON.parse(readFileSync(file, "utf8")), 30) : undefined;
+    const r = await evaluateRetrieval(kb, tenant, set);
     console.log(
       JSON.stringify(
         {

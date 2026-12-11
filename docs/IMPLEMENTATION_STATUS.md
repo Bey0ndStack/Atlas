@@ -77,9 +77,11 @@ packages/domain IR schemas, catalog, rule registry + validator, requirements eng
 
 ## Not implemented yet (V1 gaps, in recommended order)
 
-1. **M5.1 remainders:** close the audit gaps —
-   cost per AI call and embedding metering (AI-04), a test for the stored-findings staleness banner (VAL-08), a
-   per-organization private-document cap, an independent retrieval question set (RAG-03).
+1. **M5.1 remainders (code in the session 9 PR, awaiting CI):** AI cost per call and embedding metering (AI-04), the
+   stored-findings staleness test (VAL-08) and a per-organization private-document cap are implemented with unit
+   tests; their integration tests need PostgreSQL with pgvector and have **not been run** outside CI. Still open: an
+   independent retrieval question set (RAG-03) — the harness now accepts one (`kb eval --questions`), but someone
+   other than the implementer must write the questions — and real model prices in `ATLAS_AI_PRICING`.
 2. **M5 remainders:** Well-Architected and docs.aws.amazon.com ingestion (host unreachable here), provider schemas,
    semantic-embedding evaluation with keys, accessibility audit, comments on findings (RAG-01, RAG-07, VIS-07, TEAM-03).
 3. **M6 Terraform generator, isolated runner, plan with temporary credentials, cost estimation** (TF-_, RUN-_, COST-*).
@@ -166,8 +168,9 @@ E2E with scripted AI responses: see [DEVELOPMENT.md](DEVELOPMENT.md#e2e-tests).
 ## Next recommended issue
 
 1. Owner: confirm Dependabot alerts and security updates are enabled (Settings → Code security).
-2. **"Close post-M5 audit gaps"**: AI cost per call and embedding metering (AI-04), the stored-findings staleness
-   banner test (VAL-08), a per-organization private-document cap, an independent retrieval question set (RAG-03).
+2. **Merge the session 9 audit-gaps PR once CI is green**, then raise AI-04 and VAL-08 to PASS if their integration
+   tests pass. Owner inputs: real model prices for `ATLAS_AI_PRICING`, confirmation of the proposed
+   `privateDocuments` limits, and an independent question set for RAG-03.
 3. Then M6 ("Template-based HCL generator for the MVP catalog"), which has not started. In parallel, where hosts and
    keys exist: **"Ingest Well-Architected and docs.aws.amazon.com pages"**, **"Semantic embeddings: live
    verification"** and **"Live provider smoke tests"**.
