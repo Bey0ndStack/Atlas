@@ -1,0 +1,103 @@
+# Production stack for one EC2 instance (see infra/README.md). Deployed by .github/workflows/deploy.yml through
+# infra/deploy/bin/deploy.sh. Interpolation values come from /opt/atlas/.env, rendered from SSM Parameter Store.
+name: atlas
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-env: &app-env
+  env_file: .env
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ATLAS_DOMAIN: ${ATLAS_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    mem_limit: 128m
+    logging: *logging
+
+  db:
+    # pgvector for the knowledge base (migration 0003). Published for linux/amd64 and linux/arm64.
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: atlas
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+      - -c
+      - wal_compression=on
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+    logging: *logging
+
+  migrate:
+    <<: *app-env
+    image: ${ATLAS_ECR_REGISTRY:?}/atlas/migrate:${IMAGE_TAG:?}
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  api:
+    <<: *app-env
+    image: ${ATLAS_ECR_REGISTRY:?}/atlas/api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    environment:
+      NODE_OPTIONS: --max-old-space-size=320
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    logging: *logging
+
+  web:
+    <<: *app-env
+    image: ${ATLAS_ECR_REGISTRY:?}/atlas/web:${IMAGE_TAG:?}
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NODE_OPTIONS: --max-old-space-size=384
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 640m
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -17,3 +17,12 @@ dist/
 
 # Agent worktrees (local only)
 .claude/worktrees/
+
+# Terraform (infra/terraform)
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.tfplan
+tfplan
+crash.log

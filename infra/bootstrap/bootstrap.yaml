@@ -1,0 +1,93 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Atlas bootstrap. Creates the Terraform state bucket and the role that the "Infra" GitHub workflow assumes through
+  OIDC (no stored AWS keys). Deploy once, by the account owner, from the console, CloudShell or the AWS CLI. The
+  GitHub OIDC identity provider (token.actions.githubusercontent.com) must already exist in the account; there can
+  be only one per account.
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: Bey0ndStack/Atlas
+    Description: GitHub repository (owner/name) allowed to assume the Terraform role.
+  InfraEnvironment:
+    Type: String
+    Default: infra
+    Description: GitHub Actions environment whose runs may assume the Terraform role.
+
+Resources:
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub atlas-tfstate-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-state-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  StateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StateBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt StateBucket.Arn
+              - !Sub ${StateBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # Administrator access is deliberate: Terraform creates IAM roles, so a narrower policy is equivalent in practice.
+  # The blast radius is limited by the trust policy: only workflow runs of this repository that use the
+  # "infra" GitHub environment can assume the role.
+  TerraformRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: atlas-terraform
+      MaxSessionDuration: 3600
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${InfraEnvironment}
+
+Outputs:
+  TerraformRoleArn:
+    Description: Set as the AWS_TERRAFORM_ROLE_ARN repository variable.
+    Value: !GetAtt TerraformRole.Arn
+  StateBucketName:
+    Description: Set as the TF_STATE_BUCKET repository variable.
+    Value: !Ref StateBucket
