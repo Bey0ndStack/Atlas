@@ -264,7 +264,7 @@ export class RequirementsService {
       attempts: result.attemptsLog,
       createdById: user.id,
     });
-    await this.usage.record(tenant.organizationId, user.id, result.provider, result.usage);
+    await this.usage.record(tenant.organizationId, user.id, result.provider, result.usage, result.model);
     await this.db.insert(activityEvents).values({
       organizationId: tenant.organizationId,
       projectId: p.id,

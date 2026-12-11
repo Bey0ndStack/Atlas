@@ -58,6 +58,7 @@ import { AiUsageService } from "../ai/usage.service";
 import type { ApiTenant, ApiUser } from "../common/request";
 import { DB } from "../database/database.module";
 import { ARCHITECT_SYSTEM, architectMessages, REVIEWER_SYSTEM, reviewerMessages } from "./prompts";
+import { storedFindingsStale, type FindingIdentity } from "./staleness";
 
 type VersionRow = typeof architectureVersions.$inferSelect;
 
@@ -308,22 +309,18 @@ export class ArchitectureService {
     const ir = architectureIrSchema.parse(row.ir);
     const validationContext = await this.validationOptions(tenant, p.id);
     const validation = validateArchitecture(ir, validationContext);
-    // Findings stored when the version was saved can differ from today's (new rules, changed requirements or
-    // rule settings); the UI shows current findings and flags that the saved ones are stale.
-    const key = (f: { id: string; ruleVersion?: number; blocking: boolean }) =>
-      `${f.id}@${f.ruleVersion ?? 1}:${f.blocking}`;
-    const stored = (row.findings as { id: string; ruleVersion?: number; blocking: boolean }[])
-      .map(key)
-      .sort()
-      .join("|");
-    const current = validation.findings.map(key).sort().join("|");
+    // Findings stored when the version was saved can differ from today's; see staleness.ts.
+    const storedFindingsAreStale = storedFindingsStale(
+      row.findings as FindingIdentity[],
+      validation.findings,
+    );
     return {
       ...row,
       ir,
       findings: validation.findings,
       generatable: validation.generatable,
       validationContext,
-      storedFindingsStale: stored !== current,
+      storedFindingsStale: storedFindingsAreStale,
     };
   }
 
@@ -545,7 +542,7 @@ export class ArchitectureService {
       attempts: r.attemptsLog,
       createdById: user.id,
     });
-    await this.usage.record(tenant.organizationId, user.id, r.provider, r.usage);
+    await this.usage.record(tenant.organizationId, user.id, r.provider, r.usage, r.model);
   }
 
   /** Deterministic re-ranking with user priorities (ALT-03). Updates scoring metadata, never IR. */

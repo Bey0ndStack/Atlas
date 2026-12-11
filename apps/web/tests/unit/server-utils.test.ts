@@ -70,12 +70,19 @@ describe("plans & entitlements", () => {
     expect(isWithinLimit("community", "activeProjects", 3)).toBe(false);
     expect(isWithinLimit("enterprise", "activeProjects", 1e6)).toBe(true);
   });
+  it("keeps private document allowances ordered by plan, unlimited only on Enterprise", () => {
+    const limit = (key: string) => PLANS[key]!.limits.privateDocuments;
+    expect(limit("community")!).toBeLessThan(limit("pro")!);
+    expect(limit("pro")!).toBeLessThan(limit("team")!);
+    expect(limit("enterprise")).toBeNull();
+  });
   it("defines every limit on every plan", () => {
     for (const plan of Object.values(PLANS))
       expect(Object.keys(plan.limits).sort()).toEqual([
         "activeProjects",
         "aiMessagesPerMonth",
         "membersPerOrganization",
+        "privateDocuments",
       ]);
   });
 });
