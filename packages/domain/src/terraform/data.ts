@@ -49,7 +49,12 @@ const slug = (id: string) => id.replace(/_/g, "-");
 /** `"${var.name_prefix}-<slug>"`: the one interpolation the generator itself writes (never IR text). */
 const prefixed = (id: string, suffix = "") => `"\${var.name_prefix}-${slug(id)}${suffix}"`;
 
-type Rendered = { blocks: string[][]; outputs: Map<string, Attribute[]>; refusals: Refusal[] };
+type Rendered = {
+  blocks: string[][];
+  outputs: Map<string, Attribute[]>;
+  refusals: Refusal[];
+  publicDatabases: string[];
+};
 
 function renderRds(model: ArchModel, out: Rendered) {
   const kindOf = new Map(model.resources.map((r) => [r.id, r]));
@@ -94,10 +99,6 @@ function renderRds(model: ArchModel, out: Rendered) {
       );
     const publicRaw = prop("publicly_accessible", true);
     const publicly = publicRaw === undefined ? undefined : take(asBoolean(publicRaw, "publicly_accessible"));
-    if (publicly === true)
-      reasons.push(
-        "publicly_accessible is true; Atlas does not write an internet-reachable database. Set it to false",
-      );
 
     const subnets = [
       ...new Set(
@@ -135,6 +136,7 @@ function renderRds(model: ArchModel, out: Rendered) {
       continue;
     }
 
+    if (publicly === true) out.publicDatabases.push(db.id);
     out.blocks.push(
       block(
         `resource "aws_db_subnet_group" "${db.id}"`,
@@ -155,7 +157,7 @@ function renderRds(model: ArchModel, out: Rendered) {
           ["allocated_storage", String(storage)],
           ["multi_az", String(multiAz)],
           ["storage_encrypted", "true"],
-          ["publicly_accessible", "false"],
+          ["publicly_accessible", String(publicly)],
           ["backup_retention_period", String(backup)],
           ["db_subnet_group_name", ref("aws_db_subnet_group", db.id, "name")],
           ["vpc_security_group_ids", hclList(groups.map((id) => networkRef("security_group_ids", id)))],
@@ -291,6 +293,7 @@ export const dataModule: TemplateModule = {
       blocks: [],
       outputs: new Map(OUTPUTS.map((o) => [o.name, [] as Attribute[]])),
       refusals: [],
+      publicDatabases: [],
     };
     renderRds(model, out);
     renderS3(model, out);
@@ -301,7 +304,12 @@ export const dataModule: TemplateModule = {
         `RDS instances use the master user name \`${DB_MASTER_USERNAME}\` (the architecture has no property for it) and \`manage_master_user_password = true\`, so RDS creates and rotates the password in Secrets Manager. No password is written anywhere in this tree.`,
         "RDS storage encryption uses the AWS managed key (`aws/rds`) because the architecture names no KMS key. Each instance sets a final snapshot identifier so it can be destroyed, and sets no deletion protection because none was specified.",
         "S3 buckets use `bucket_prefix` (`<name_prefix>-<id>-`) because bucket names must be globally unique; names must be lowercase, so use a lowercase project and environment. `SSE-KMS` uses the AWS managed key (`aws/s3`). A bucket with versioning set to false gets no versioning resource.",
-        "Every bucket gets all four S3 Block Public Access settings. A bucket or database that asks for public access is refused rather than written.",
+        "Every bucket gets all four S3 Block Public Access settings. A bucket that asks for public access is refused rather than written.",
+        ...(out.publicDatabases.length
+          ? [
+              `WARNING: ${out.publicDatabases.join(", ")} will be reachable from the internet because publicly_accessible was explicitly specified as true. Confirm the security group rules and that this matches the client requirement.`,
+            ]
+          : []),
       ],
       refusals: out.refusals.sort((a, b) => byText(a.resourceId, b.resourceId) || byText(a.reason, b.reason)),
     };

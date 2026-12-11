@@ -173,6 +173,14 @@ describe("data module", () => {
     expect(main).not.toContain("aws_s3_bucket_versioning");
   });
 
+  it("writes a public database only when explicitly specified, and warns in the assumptions", () => {
+    const out = dataModule.render(model({ db: { publicly_accessible: prop(true) } }));
+    expect(out.refusals).toEqual([]);
+    expect(out.main).toContain("publicly_accessible         = true");
+    expect(out.assumptions.some((a) => a.startsWith("WARNING: app_db"))).toBe(true);
+    expect(dataModule.render(model()).assumptions.some((a) => a.startsWith("WARNING"))).toBe(false);
+  });
+
   describe("refusals", () => {
     it.each([
       [
@@ -205,7 +213,11 @@ describe("data module", () => {
         { db: { storage_encrypted: prop(true, "inferred") } },
         "app_db: storage_encrypted is inferred",
       ],
-      ["public database", { db: { publicly_accessible: prop(true) } }, "app_db: publicly_accessible is true"],
+      [
+        "inferred public access",
+        { db: { publicly_accessible: prop(true, "inferred") } },
+        "app_db: publicly_accessible is inferred",
+      ],
       [
         "invalid backup retention",
         { db: { backup_retention_days: prop(99) } },
