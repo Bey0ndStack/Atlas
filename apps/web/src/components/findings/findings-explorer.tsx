@@ -88,7 +88,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
   const blockingCount = findings.filter((f) => f.blocking).length;
   const filtered = shown.length !== findings.length;
   const select =
-    "border-control bg-surface text-fg focus-visible:border-fg h-8 rounded border px-2 text-[13px] outline-none";
+    "border-control bg-surface text-fg focus-visible:border-fg h-8 w-full min-w-0 rounded border px-2 text-[13px] outline-none sm:w-auto sm:max-w-[16rem]";
 
   return (
     <div className="space-y-3">
@@ -122,13 +122,13 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
         </span>
       </div>
       {!compact ? (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="f-q">
             Search findings
           </label>
           <input
             id="f-q"
-            className={cn(select, "lg:col-span-2")}
+            className={cn(select, "sm:max-w-none sm:min-w-56 sm:flex-1")}
             placeholder="Search message or evidence…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -168,10 +168,10 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
+          <div className="contents">
             <select
               aria-label="Blocking"
-              className={cn(select, "min-w-0 flex-1")}
+              className={select}
               value={blocking}
               onChange={(e) => setBlocking(e.target.value as typeof blocking)}
             >
@@ -181,7 +181,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
             </select>
             <select
               aria-label="Approval status"
-              className={cn(select, "min-w-0 flex-1")}
+              className={select}
               value={status}
               onChange={(e) => setStatus(e.target.value as typeof status)}
             >

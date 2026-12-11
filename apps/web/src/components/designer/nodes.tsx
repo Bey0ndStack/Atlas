@@ -42,7 +42,7 @@ export const ResourceNode = memo(function ResourceNode({ data, selected }: NodeP
       className={cn(
         "atlas-node bg-surface flex h-full w-full items-center gap-2.5 rounded border px-2.5 transition-colors",
         selected ? "border-fg" : "border-line hover:border-line-strong",
-        d.dimmed && "opacity-35",
+        d.dimmed && "opacity-50",
         (state === "inferred" || state === "proposed") && "border-dashed",
       )}
       title={`${d.typeLabel} · ${STATE_LABEL[state] ?? state}`}

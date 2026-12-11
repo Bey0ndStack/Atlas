@@ -8,6 +8,15 @@
 .atlas-canvas .react-flow__node {
   font-family: var(--font-sans);
 }
+/* React Flow paints its own 1px border on group nodes (near-white in dark, near-black in light). Atlas draws
+   container borders with tokens inside the node, so the library's border is switched off. */
+.atlas-canvas .react-flow {
+  --xy-node-border: none;
+  --xy-node-border-selected: none;
+}
+.atlas-canvas .react-flow__node-group {
+  border: 0;
+}
 .atlas-canvas .react-flow__node:focus-visible {
   outline: 1px solid var(--atlas-border-focus);
   outline-offset: 2px;
