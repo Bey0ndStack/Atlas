@@ -22,7 +22,11 @@ export default async function DesignPage({ params }: { params: Promise<{ org: st
   }
   return (
     <Suspense>
-      <DesignerLazy org={ctx.organizationSlug} project={project.slug} canEdit={can(ctx.role, "project:update")} />
+      <DesignerLazy
+        org={ctx.organizationSlug}
+        project={project.slug}
+        canEdit={can(ctx.role, "project:update")}
+      />
     </Suspense>
   );
 }
