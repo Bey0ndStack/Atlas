@@ -2,6 +2,7 @@
 
 Format: `date (Cairo) — what changed — how verified`. The refresh skill appends here on every run.
 
+- 2026-12-12 — Merged #133 into `dev` and promoted `dev` to `main` via #134 (`75fe5c4`); CI green on both PR heads (E2E needed one fix: the landing text assertion) — GitHub REST.
 - 2026-12-11 — Closed #119–#122 (superseded by #124, branches kept); merged Dependabot #130 to `main` (CI green) — GitHub REST.
 - 2026-12-11 — Merged #131 and #132 into `dev` (CI green); opened #133 with the UI/chat fixes (D-01…D-12, D-18, D-19 moved to Fixed) — GitHub REST + local tests (API integration 13 pass in the requirements suite, web unit 145, API unit 58, lint, typecheck).
 - 2026-12-11 — PR #131 opened for the Anthropic adapter fix (GitHub REST).
