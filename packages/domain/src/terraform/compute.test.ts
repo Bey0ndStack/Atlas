@@ -18,7 +18,12 @@ const prov = (state: Provenance["state"] = "specified"): Provenance =>
     : { state, source: { kind: "user" }, evidence: [], revision: 1 };
 
 type Props = Record<string, string | number | boolean | undefined>;
-const resource = (id: string, kind: string, properties: Props = {}, parentId?: string): Resource => ({
+const resource = (
+  id: string,
+  kind: Resource["kind"],
+  properties: Props = {},
+  parentId?: string,
+): Resource => ({
   id,
   kind,
   name: id,

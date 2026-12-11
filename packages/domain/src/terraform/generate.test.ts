@@ -67,13 +67,14 @@ describe("Terraform generation: the gate (TF-01, TF-04)", () => {
     expect(codes(generate({ nonsense: true }))).toContain("invalid_architecture");
   });
 
-  it("refuses the full example and names every kind it has no template for", () => {
+  it("refuses the full example because connects_to has no mapping, instead of dropping it silently", () => {
     const result = generate(exampleArchitecture());
-    const unsupported = blockersOf(result).find((b) => b.code === "unsupported_kinds");
-    expect(unsupported).toBeDefined();
-    const kinds = (unsupported as Extract<Blocker, { code: "unsupported_kinds" }>).items.map((i) => i.kind);
-    expect(kinds).toEqual(expect.arrayContaining(["aws.alb", "aws.ecs_service", "aws.rds_postgres"]));
     expect(result.ok).toBe(false);
+    const rel = blockersOf(result).find((b) => b.code === "unsupported_relationships") as Extract<
+      Blocker,
+      { code: "unsupported_relationships" }
+    >;
+    expect(rel.items).toEqual([{ relationshipId: "service_to_db", type: "connects_to" }]);
   });
 
   it("refuses and names a required property that has no decided value, instead of defaulting it", () => {

@@ -53,6 +53,6 @@ export const NETWORK_MODULE_INPUTS: ModuleInput[] = [
     name: "security_group_ids",
     description: "Security group ids by Atlas resource id.",
     type: "map(string)",
-    from: { module: "network", output: "security_group_ids" },
+    from: { module: "edge", output: "security_group_ids" },
   },
 ];
