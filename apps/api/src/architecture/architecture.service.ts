@@ -98,6 +98,10 @@ export class ArchitectureService {
     return p;
   }
 
+  assertWritable(p: { archivedAt: Date | null }) {
+    this.writable(p);
+  }
+
   private writable(p: { archivedAt: Date | null }) {
     if (p.archivedAt) throw new BadRequestException("Restore this project before changing its architecture.");
   }

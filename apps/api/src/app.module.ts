@@ -3,6 +3,8 @@ import { APP_GUARD } from "@nestjs/core";
 import { AiModule } from "./ai/ai.module";
 import { ArchitectureController } from "./architecture/architecture.controller";
 import { ArchitectureService } from "./architecture/architecture.service";
+import { TerraformController } from "./architecture/terraform.controller";
+import { TerraformService } from "./architecture/terraform.service";
 import { CsrfGuard } from "./auth/csrf.guard";
 import { SessionGuard } from "./auth/session.guard";
 import { API_ENV, loadApiEnv, type ApiEnv } from "./config/env";
@@ -43,12 +45,14 @@ export class AppModule {
         ProjectsController,
         RequirementsController,
         ArchitectureController,
+        TerraformController,
         RulesController,
         KnowledgeController,
       ],
       providers: [
         RequirementsService,
         ArchitectureService,
+        TerraformService,
         RulesService,
         KnowledgeService,
         KnowledgeWorker,

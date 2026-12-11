@@ -42,6 +42,7 @@ export default async function ProjectLayout({
           { href: base, label: "Overview" },
           { href: `${base}/architecture`, label: "Architecture" },
           { href: `${base}/design`, label: "Designer" },
+          { href: `${base}/terraform`, label: "Terraform" },
           { href: `${base}/findings`, label: "Findings" },
           { href: `${base}/decisions`, label: "Decisions" },
         ]}
