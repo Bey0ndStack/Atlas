@@ -25,7 +25,8 @@ async function signUpWithProject(page: Page, name: string) {
   await page.goto(`${workspace}/projects/new`);
   await page.getByLabel("Project name").fill("Imported shop");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page.getByRole("heading", { name: "Imported shop" })).toBeVisible();
+  // The first request to the project page compiles it in the dev server, which can exceed the default 15 s on CI.
+  await expect(page.getByRole("heading", { name: "Imported shop" })).toBeVisible({ timeout: 60_000 });
   return page.url();
 }
 
