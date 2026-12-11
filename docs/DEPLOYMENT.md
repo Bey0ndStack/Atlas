@@ -14,8 +14,8 @@ runs `npm run db:migrate`). The web and API images run as the non-root `node` us
 ## Required environment
 
 `DATABASE_URL`, `APP_URL` (https), `AUTH_SECRET` (≥ 32 random chars), and `MAIL_TRANSPORT=smtp` with
-`SMTP_HOST`, `MAIL_FROM` and (normally) `SMTP_USER`/`SMTP_PASSWORD`; `SMTP_PORT` defaults to 587 and STARTTLS is
-required (465 uses implicit TLS). The development `outbox` transport is refused in production, so startup fails by
+`SMTP_HOST`, `MAIL_FROM` and (normally) `SMTP_USER`/`SMTP_PASSWORD` (on AWS the deploy can derive the Amazon SES password from
+`SMTP_SECRET_ACCESS_KEY`, see `infra/README.md`); `SMTP_PORT` defaults to 587 and STARTTLS is required (465 uses implicit TLS). The development `outbox` transport is refused in production, so startup fails by
 design without a real SMTP configuration. `/api/health` answers 503 with `reason: "configuration"` (details in the
 server log) for an invalid environment and `reason: "database"` for an unreachable database. AI providers are
 configured with the variables in `.env.example`; the API refuses `ATLAS_AI_FIXTURES` in production.

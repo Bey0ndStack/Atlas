@@ -95,4 +95,24 @@ put /atlas/prod/env/BAD_VALUE "it's"
 out=$(render) && fail "single quote must fail"
 grep -q "single quote" <<<"$out" || fail "quote message: $out"
 
+# 6. SES: SMTP password derived from the IAM secret access key (independent openssl implementation as the oracle);
+#    the raw secret never reaches the env file
+grep -v -e '/atlas/prod/env/BAD_VALUE' -e '/atlas/prod/env/SMTP_PASSWORD' "$FAKE_SSM_STORE" > "$work/s" && mv "$work/s" "$FAKE_SSM_STORE"
+iam_secret='wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY'
+put /atlas/prod/env/SMTP_SECRET_ACCESS_KEY "$iam_secret"
+hex() { od -An -tx1 | tr -d ' \n'; }
+k=$(printf %s "AWS4$iam_secret" | hex)
+for part in 11111111 eu-central-1 ses aws4_request SendRawEmail; do
+  k=$(printf %s "$part" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$k" -binary | hex)
+done
+expected=$(printf '%b' "$(printf '04%s' "$k" | sed 's/../\\x&/g')" | base64 -w0)
+render > /dev/null || fail "render with SMTP_SECRET_ACCESS_KEY"
+grep -qx "SMTP_PASSWORD='$expected'" "$env_file" || fail "derived SMTP_PASSWORD does not match the oracle"
+grep -q "SMTP_SECRET_ACCESS_KEY" "$env_file" && fail "raw IAM secret must not reach the env file"
+grep -q "$iam_secret" "$env_file" && fail "raw IAM secret leaked into the env file"
+grep -v '/atlas/prod/env/SMTP_HOST' "$FAKE_SSM_STORE" > "$work/s" && mv "$work/s" "$FAKE_SSM_STORE"
+put /atlas/prod/env/SMTP_HOST smtp.example.com
+out=$(render) && fail "a non-SES host with SMTP_SECRET_ACCESS_KEY must fail"
+grep -q "email-smtp" <<<"$out" || fail "host message: $out"
+
 echo "render-env tests passed"
