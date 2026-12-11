@@ -1,7 +1,8 @@
 # Terraform Generation
 
-**Status: design only (Milestone 6).** The resource catalog and the validator that gates generation exist
-today; the generator and runner do not.
+**Status: Milestone 6 started.** The resource catalog, the validator that gates generation and, since session 9,
+the **generator core with the network layer** exist (`packages/domain/src/terraform`). Compute and data templates,
+the API route, the UI and the isolated runner do not.
 
 ## 1. Contract
 
@@ -40,3 +41,18 @@ secrets, guaranteed cleanup. Tool output is normalized into findings.
 
 No `terraform apply`, ever, from Atlas automatically. `plan` (later) runs only with explicit user
 authorization and user-scoped credentials, with destructive changes highlighted.
+
+## 6. What exists today (session 9)
+
+- `generateTerraform({ ir, approved })` is a pure function in `packages/domain/src/terraform`. It re-runs the validator,
+  returns every blocker it finds (not approved, blocking findings, kinds with no template, relationships with no
+  mapping, unresolved properties, duplicate relationship ids) and otherwise returns the file tree.
+- Templates exist for `aws.vpc`, `aws.internet_gateway`, `aws.subnet`, `aws.nat_gateway` and `aws.route_table`, plus
+  `routes_via` (written as the default route `0.0.0.0/0`) and `associated_with`. A NAT gateway implies an Elastic IP.
+  An architecture containing any other kind is **refused**, never partially generated.
+- Output is byte-stable: a golden tree under `golden/network-example/`, order-independence and repeat-run tests. IR text
+  is escaped, so a value cannot inject HCL (tested).
+- **Not verified:** the output has not been run through `terraform fmt`, `validate`, TFLint or Checkov, because the build
+  environment has none of them. Formatting follows `terraform fmt` rules by construction; treat it as unconfirmed until
+  the isolated runner (RUN-01) exists or someone runs it by hand.
+- Generator policy, not IR properties: `required_version >= 1.6.0` and the choice to give each NAT gateway its own Elastic IP.

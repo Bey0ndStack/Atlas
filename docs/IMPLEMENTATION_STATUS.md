@@ -8,11 +8,12 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 ## Where things stand
 
 - **V1 definition:** [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) — the full product (teams, billing, RAG, Git, plan, cost),
-  AWS + Terraform only. Current totals (99 criteria): 37 PASS · 22 PARTIAL · 7 BLOCKED by credentials or network · 33 NOT BUILT.
+  AWS + Terraform only. Current totals (99 criteria): 37 PASS · 26 PARTIAL · 7 BLOCKED by credentials or network · 29 NOT BUILT.
   CI: every job is green on `main` at `5ef68ac`, including the five Playwright journeys. See [CI status](#ci-status).
 - **Where the real workflow stops:** at an approved, finding-free architecture version. Terraform generation,
-  Terraform validation, plan, AWS pricing and GitHub delivery are not implemented, and the product now says so
-  (M5.1). M6 has not started.
+  Terraform validation, plan, AWS pricing and GitHub delivery are not implemented in the product, and it says so
+  (M5.1). M6 has started: the generator core and network layer exist in the domain package (session 9) but are not
+  yet reachable from the API or UI.
 - **Architecture:** Next.js web + NestJS API in an npm-workspaces monorepo ([ADR-0012](adr/0012-nextjs-nestjs-hybrid.md)),
   multi-provider multi-agent AI ([ADR-0013](adr/0013-multi-provider-multi-agent-ai.md)). Migration steps 1–8 done,
   each with regression evidence and a rehearsed rollback ([MIGRATION.md](MIGRATION.md)).
@@ -168,10 +169,11 @@ E2E with scripted AI responses: see [DEVELOPMENT.md](DEVELOPMENT.md#e2e-tests).
 ## Next recommended issue
 
 1. Owner: confirm Dependabot alerts and security updates are enabled (Settings → Code security).
-2. **Merge the session 9 audit-gaps PR once CI is green**, then raise AI-04 and VAL-08 to PASS if their integration
-   tests pass. Owner inputs: real model prices for `ATLAS_AI_PRICING`, confirmation of the proposed
-   `privateDocuments` limits, and an independent question set for RAG-03.
-3. Then M6 ("Template-based HCL generator for the MVP catalog"), which has not started. In parallel, where hosts and
+2. **Audit gaps merged (PR #124, CI green).** Still owner inputs: confirm the `privateDocuments` limits and supply an
+   independent question set for RAG-03.
+3. Then continue M6: **compute and data templates** (ECS/ALB/RDS/S3/IAM/security groups), a **generate API route and
+   Terraform tab** gated on approval, the **ZIP download** and the **isolated runner**. The generator core and network
+   layer are done; nothing runs `terraform fmt/validate` yet. In parallel, where hosts and
    keys exist: **"Ingest Well-Architected and docs.aws.amazon.com pages"**, **"Semantic embeddings: live
    verification"** and **"Live provider smoke tests"**.
 
