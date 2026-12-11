@@ -52,6 +52,12 @@ variable "github_repository" {
   default     = "Bey0ndStack/Atlas"
 }
 
+variable "github_oidc_subject_prefix" {
+  description = "Subject-claim prefix GitHub puts in its OIDC tokens, e.g. repo:OWNER@OWNER_ID/REPO@REPO_ID. Empty = repo:<github_repository>. Read the real value from the failed AssumeRoleWithWebIdentity event in CloudTrail (userName) if role assumption is denied."
+  type        = string
+  default     = ""
+}
+
 variable "github_deploy_environment" {
   description = "GitHub Actions environment whose runs may assume the deploy role."
   type        = string

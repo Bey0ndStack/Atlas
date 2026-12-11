@@ -14,6 +14,15 @@ Parameters:
     Type: String
     Default: infra
     Description: GitHub Actions environment whose runs may assume the Terraform role.
+  GitHubSubjectPrefix:
+    Type: String
+    Default: ""
+    Description: >-
+      Subject-claim prefix in GitHub's OIDC tokens. Empty means repo:<GitHubRepository>. Accounts with immutable subject
+      claims send repo:OWNER@OWNER_ID/REPO@REPO_ID (the denied AssumeRoleWithWebIdentity event in CloudTrail shows it).
+
+Conditions:
+  HasSubjectPrefix: !Not [!Equals [!Ref GitHubSubjectPrefix, ""]]
 
 Resources:
   StateBucket:
@@ -82,7 +91,10 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${InfraEnvironment}
+                token.actions.githubusercontent.com:sub: !If
+                  - HasSubjectPrefix
+                  - !Sub ${GitHubSubjectPrefix}:environment:${InfraEnvironment}
+                  - !Sub repo:${GitHubRepository}:environment:${InfraEnvironment}
 
 Outputs:
   TerraformRoleArn:
