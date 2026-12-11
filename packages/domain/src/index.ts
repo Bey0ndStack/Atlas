@@ -18,3 +18,4 @@ export * from "./architecture/combine";
 export * from "./import/drawio";
 export * from "./rules";
 export * from "./knowledge/knowledge";
+export * from "./terraform";

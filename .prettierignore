@@ -7,3 +7,4 @@ coverage
 apps/web/public
 docs/brand
 test-results
+packages/domain/src/terraform/golden/
