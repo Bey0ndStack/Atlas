@@ -1,0 +1,122 @@
+name: Infra
+
+# Validates infra/ on every change. Applying Terraform is manual (workflow_dispatch) and runs in the "infra" GitHub
+# environment with an AWS role obtained through OIDC; no AWS keys are stored in GitHub.
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "plan shows the changes; apply creates or changes AWS resources (and costs money)"
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: "1.12.2"
+
+jobs:
+  validate:
+    name: Validate (Terraform · CloudFormation · scripts · compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Terraform fmt
+        run: terraform -chdir=infra/terraform fmt -check -recursive -diff
+      - name: Terraform init (no backend)
+        run: terraform -chdir=infra/terraform init -backend=false -input=false
+      - name: Terraform validate
+        run: terraform -chdir=infra/terraform validate
+      - name: Policy scan (checkov)
+        run: |
+          pip install --quiet checkov
+          BC_SKIP_MAPPING=TRUE checkov -d infra/terraform --framework terraform --quiet --compact --skip-download
+      - name: CloudFormation lint
+        run: |
+          pip install --quiet cfn-lint
+          cfn-lint infra/bootstrap/bootstrap.yaml
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -x infra/deploy/bin/*.sh infra/deploy/test/*.sh
+      - name: Script tests (render-env against a fake SSM)
+        run: infra/deploy/test/render-env.test.sh
+      - name: Compose file
+        run: |
+          touch infra/deploy/.env
+          ATLAS_DOMAIN=example.com POSTGRES_PASSWORD=x ATLAS_ECR_REGISTRY=123456789012.dkr.ecr.eu-central-1.amazonaws.com IMAGE_TAG=test \
+            docker compose -f infra/deploy/compose.prod.yaml config -q
+      - name: Caddyfile
+        run: |
+          docker run --rm -e ATLAS_DOMAIN=example.com -v "$PWD/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Third-party images exist for the target platforms
+        run: |
+          for image in pgvector/pgvector:pg17 caddy:2-alpine; do
+            platforms=$(docker manifest inspect "$image" | jq -r '[.manifests[].platform | select(.os == "linux") | .architecture] | unique | join(",")')
+            echo "$image: $platforms"
+            case ",$platforms," in *,arm64,*) ;; *) echo "::error::$image has no linux/arm64 image"; exit 1 ;; esac
+            case ",$platforms," in *,amd64,*) ;; *) echo "::error::$image has no linux/amd64 image"; exit 1 ;; esac
+          done
+
+  terraform:
+    name: Terraform ${{ inputs.action }}
+    if: github.event_name == 'workflow_dispatch' && vars.AWS_TERRAFORM_ROLE_ARN != '' && vars.TF_STATE_BUCKET != ''
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: infra
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-central-1' }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_region: ${{ vars.AWS_REGION || 'eu-central-1' }}
+      TF_VAR_domain: ${{ vars.ATLAS_DOMAIN }}
+      TF_VAR_route53_zone_id: ${{ vars.ATLAS_ROUTE53_ZONE_ID }}
+      TF_VAR_alert_email: ${{ vars.ATLAS_ALERT_EMAIL }}
+      TF_VAR_ses_identity: ${{ vars.ATLAS_SES_IDENTITY }}
+      TF_VAR_instance_type: ${{ vars.ATLAS_INSTANCE_TYPE || 't4g.small' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Init
+        run: |
+          terraform -chdir=infra/terraform init -input=false \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=atlas/prod.tfstate" \
+            -backend-config="region=$AWS_REGION"
+      - name: Plan
+        run: terraform -chdir=infra/terraform plan -input=false -out=tfplan
+      - name: Apply
+        if: inputs.action == 'apply'
+        run: terraform -chdir=infra/terraform apply -input=false tfplan
+      - name: Outputs
+        if: inputs.action == 'apply'
+        run: |
+          {
+            echo '### Terraform outputs'
+            terraform -chdir=infra/terraform output -json | jq -r 'to_entries[] | "- **\(.key)**: `\(.value.value | tojson)`"'
+          } >> "$GITHUB_STEP_SUMMARY"

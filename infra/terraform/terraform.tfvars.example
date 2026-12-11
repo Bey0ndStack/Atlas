@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars for local runs, or set the same values as TF_VAR_* repository variables for the workflow.
+region = "eu-central-1"
+
+# Empty: use <elastic-ip>.sslip.io (a real certificate, no domain needed). Set your own domain later.
+domain          = ""
+route53_zone_id = ""
+
+alert_email        = ""
+monthly_budget_usd = 30
+ses_identity       = ""

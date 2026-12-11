@@ -1,0 +1,20 @@
+# Caddy terminates TLS (automatic certificates) and routes by path: /api/v1/* goes straight to the NestJS API,
+# everything else to the Next.js web app. Client addresses reach the apps through X-Forwarded-For, which Caddy
+# sets itself (it ignores any value sent by the client), as docs/DEPLOYMENT.md requires.
+{$ATLAS_DOMAIN} {
+	encode zstd gzip
+
+	@api path /api/v1/*
+	handle @api {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
