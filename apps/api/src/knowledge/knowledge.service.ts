@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import {
   activityEvents,
@@ -10,9 +18,11 @@ import {
 } from "@atlas/db";
 import {
   chunkMarkdown,
+  getPlan,
   injectionFlags,
   KNOWLEDGE_KINDS,
   knowledgeAnswerSchema,
+  limitFor,
   normalizeDocument,
   validateCitations,
   type KnowledgeKind,
@@ -193,6 +203,7 @@ export class KnowledgeService {
         throw new BadRequestException({ code: "url_not_allowed", message: (e as Error).message });
       }
     }
+    await this.assertPrivateDocumentCapacity(tenant);
     const documentId = body.url ? `url:${body.url}` : `upload:${sha256(body.content!).slice(0, 16)}`;
     try {
       const [src] = await this.db
@@ -227,6 +238,49 @@ export class KnowledgeService {
         });
       throw err;
     }
+  }
+
+  /**
+   * Embeds texts and meters hosted embedding usage (AI-04). Only organization-owned work is metered: ingesting the
+   * shared platform corpus is not billed to any workspace, and the local lexical embedder costs nothing.
+   */
+  private async embedAndMeter(
+    provider: EmbeddingProvider,
+    texts: string[],
+    organizationId: string | null,
+    userId: string | null,
+  ): Promise<number[][]> {
+    const result = provider.embedWithUsage
+      ? await provider.embedWithUsage(texts)
+      : { vectors: await provider.embed(texts), inputTokens: null };
+    if (provider.live && organizationId)
+      await this.usage.recordEmbedding(
+        organizationId,
+        userId,
+        provider.id,
+        provider.model,
+        result.inputTokens,
+      );
+    return result.vectors;
+  }
+
+  /** RAG-05 / BILL-04: an organization's private documents are limited by its plan; refuse with an upgrade path. */
+  private async assertPrivateDocumentCapacity(tenant: ApiTenant) {
+    const limit = limitFor(tenant.planKey, "privateDocuments");
+    if (limit === null) return;
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(knowledgeSources)
+      .where(eq(knowledgeSources.organizationId, tenant.organizationId));
+    const used = row?.n ?? 0;
+    if (used >= limit)
+      throw new HttpException(
+        {
+          code: "entitlement",
+          message: `The ${getPlan(tenant.planKey).name} plan keeps up to ${limit} private documents and this workspace has ${used}. Remove one or upgrade to add more.`,
+        },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
   }
 
   private async orgSource(tenant: ApiTenant, id: string): Promise<SourceRow> {
@@ -405,8 +459,11 @@ export class KnowledgeService {
       const vectors: number[][] = [];
       for (let i = 0; i < chunks.length; i += BATCH)
         vectors.push(
-          ...(await this.embeddings.embed(
+          ...(await this.embedAndMeter(
+            this.embeddings,
             chunks.slice(i, i + BATCH).map((c) => `${c.heading}\n${c.content}`),
+            src.organizationId,
+            src.createdById ?? null,
           )),
         );
       await this.stage(jobId, "store");
@@ -503,7 +560,7 @@ export class KnowledgeService {
     opts: { limit?: number; kinds?: string[]; sourceId?: string; minScore?: number } = {},
   ): Promise<{ hits: SearchHit[]; model: string | null }> {
     if (!this.embeddings) return { hits: [], model: null };
-    const [vec] = await this.embeddings.embed([query]);
+    const [vec] = await this.embedAndMeter(this.embeddings, [query], tenant.organizationId, null);
     const literal = `[${vec!.join(",")}]`;
     const kinds = (opts.kinds ?? []).filter((k) => (KNOWLEDGE_KINDS as readonly string[]).includes(k));
     const limit = Math.min(Math.max(opts.limit ?? 8, 1), 25);
@@ -604,7 +661,7 @@ export class KnowledgeService {
       schemaName: "knowledge_answer",
       maxOutputTokens: 1500,
     });
-    await this.usage.record(tenant.organizationId, user.id, res.provider, res.usage);
+    await this.usage.record(tenant.organizationId, user.id, res.provider, res.usage, res.model);
     const checked = validateCitations(
       res.data,
       hits.map((h) => h.chunkId),

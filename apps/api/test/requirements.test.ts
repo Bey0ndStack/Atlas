@@ -6,6 +6,7 @@ import { aiRuns, requirementsRevisions, usageEvents } from "@atlas/db";
 import { loadAiConfig } from "../src/ai/config";
 import { FixtureProvider } from "../src/ai/providers/fixture";
 import { ProviderRegistry } from "../src/ai/registry";
+import { AiUsageService } from "../src/ai/usage.service";
 import { ANALYST_SYSTEM } from "../src/requirements/prompt";
 import { addMembership, createApp, ORIGIN, seedUserWithSession, testDb } from "./helpers";
 
@@ -125,9 +126,12 @@ describe("requirements conversation (AI-06, AI-07, AI-08, IR-02)", () => {
       .where(and(eq(usageEvents.organizationId, s.org.id), gte(usageEvents.quantity, 0)));
     expect(usage.map((u) => u.metric).sort()).toEqual([
       "ai.calls",
+      "ai.cost.microusd.fixture",
       "ai.tokens.input.fixture",
       "ai.tokens.output.fixture",
     ]);
+    // The scripted fixture provider is never billed, so its cost is a real zero, not "unpriced".
+    expect(usage.find((u) => u.metric === "ai.cost.microusd.fixture")?.quantity).toBe(0);
     await pool.end();
   });
 
@@ -327,5 +331,40 @@ describe("plan limits (AI-04, BILL-04)", () => {
     const res = await post(`${base(s)}/messages`, s.cookie, { content: PROMPT }).expect(402);
     expect(res.body.message).toMatch(/50 AI requests per month/);
     expect(fixture.requests).toHaveLength(0);
+  });
+});
+
+describe("cost metering (AI-04)", () => {
+  it("records cost from configured prices, and flags a model without a price as unpriced instead of free", async () => {
+    const s = await seedUserWithSession("Cost");
+    const previous = process.env.ATLAS_AI_PRICING;
+    process.env.ATLAS_AI_PRICING = JSON.stringify({ "anthropic:*": { inputPerMTok: 3, outputPerMTok: 15 } });
+    const { db, pool } = testDb();
+    try {
+      const usage = new AiUsageService(db);
+      await usage.record(
+        s.org.id,
+        s.user.id,
+        "anthropic",
+        { inputTokens: 1000, outputTokens: 500 },
+        "any-model",
+      );
+      await usage.record(
+        s.org.id,
+        s.user.id,
+        "openai",
+        { inputTokens: 10, outputTokens: 10 },
+        "unpriced-model",
+      );
+      const rows = await db.select().from(usageEvents).where(eq(usageEvents.organizationId, s.org.id));
+      const quantity = (metric: string) => rows.filter((r) => r.metric === metric).map((r) => r.quantity);
+      expect(quantity("ai.cost.microusd.anthropic")).toEqual([1000 * 3 + 500 * 15]);
+      expect(quantity("ai.cost.unpriced")).toEqual([1]);
+      expect(quantity("ai.cost.microusd.openai")).toEqual([]);
+    } finally {
+      if (previous === undefined) delete process.env.ATLAS_AI_PRICING;
+      else process.env.ATLAS_AI_PRICING = previous;
+      await pool.end();
+    }
   });
 });

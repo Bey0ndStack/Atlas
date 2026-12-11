@@ -223,3 +223,51 @@ describe("finding overrides through the edit endpoint (VAL-04, FIND-03)", () => 
     expect((blocked.body.findings as F[]).some((f) => f.id === sec3.id)).toBe(true);
   });
 });
+
+describe("stored findings staleness (VAL-08)", () => {
+  it("flags a saved version whose stored findings no longer match the organization's current rules", async () => {
+    const s = await seedUserWithSession("Stale Owner");
+    const imported = await send("post", `${root(s)}/architecture/import`, s.cookie, {
+      fileName: "shop.drawio",
+      xml: DRAWIO,
+    }).expect(201);
+    const v1 = await get(`${root(s)}/architecture/versions/${imported.body.version}`, s.cookie).expect(200);
+    const vpc = v1.body.ir.resources.find((r: { kind: string }) => r.kind === "aws.vpc").id as string;
+
+    // A wide-open security group raises SEC-003, which is stored with the version when it is saved.
+    const open = await send(
+      "post",
+      `${root(s)}/architecture/versions/${imported.body.version}/edits`,
+      s.cookie,
+      {
+        edits: [
+          {
+            op: "add_resource",
+            resource: { id: "admin_sg", kind: "aws.security_group", name: "Admin SG", parentId: vpc },
+          },
+          { op: "set_property", resourceId: "admin_sg", key: "ingress_cidr_blocks", value: "0.0.0.0/0" },
+          { op: "set_property", resourceId: "admin_sg", key: "ingress_ports", value: "8080" },
+        ],
+      },
+    ).expect(201);
+    const versionUrl = `${root(s)}/architecture/versions/${open.body.version}`;
+
+    const fresh = await get(versionUrl, s.cookie).expect(200);
+    expect((fresh.body.findings as F[]).some((f) => f.ruleId === "SEC-003")).toBe(true);
+    expect(fresh.body.storedFindingsStale).toBe(false);
+
+    // The organization disables SEC-003: today's findings differ from the stored ones, so the saved result is stale.
+    await send("put", `${orgRoot(s)}/rules/SEC-003`, s.cookie, {
+      enabled: false,
+      reason: "Verified by an external review, recorded for the audit trail.",
+    }).expect(200);
+    const stale = await get(versionUrl, s.cookie).expect(200);
+    expect((stale.body.findings as F[]).some((f) => f.ruleId === "SEC-003")).toBe(false);
+    expect(stale.body.storedFindingsStale).toBe(true);
+
+    // Re-enabling the rule makes the stored findings match again.
+    await send("put", `${orgRoot(s)}/rules/SEC-003`, s.cookie, { enabled: true }).expect(200);
+    const matching = await get(versionUrl, s.cookie).expect(200);
+    expect(matching.body.storedFindingsStale).toBe(false);
+  });
+});

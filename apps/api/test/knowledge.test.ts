@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ingestionJobs, knowledgeChunks, knowledgeSources } from "@atlas/db";
+import { ingestionJobs, knowledgeChunks, knowledgeSources, usageEvents } from "@atlas/db";
 import { loadAiConfig } from "../src/ai/config";
 import { FixtureProvider } from "../src/ai/providers/fixture";
 import { ProviderRegistry } from "../src/ai/registry";
@@ -17,7 +17,8 @@ import { addMembership, createApp, fixtureFetcher, ORIGIN, seedUserWithSession, 
 class FlakyEmbeddings implements EmbeddingProvider {
   readonly id = "local" as const;
   readonly model = "atlas-hash-v1";
-  readonly live = false;
+  /** Mutable so a test can pretend to be a hosted (billed) provider. */
+  live = false;
   fail = false;
   private readonly inner = new LocalHashEmbeddings();
   async embed(texts: string[]) {
@@ -379,5 +380,58 @@ describe("retrieval quality (RAG-03)", () => {
     );
     expect(result.total).toBe(26);
     expect(result.recallAtK).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
+describe("private document cap and embedding metering (RAG-05, AI-04, BILL-04)", () => {
+  it("refuses private documents beyond the plan allowance with an upgrade path, per organization", async () => {
+    const a = await seedUserWithSession("KbCapA");
+    const b = await seedUserWithSession("KbCapB");
+    const community = 5; // `privateDocuments` for the Community plan in packages/domain/src/billing/plans.ts
+    for (let i = 0; i < community; i++)
+      await post(`${base(a)}/sources`, a, {
+        name: `Cap document ${i}`,
+        content: `# Cap ${i}\n\nCapacity test passage number ${i} with the unique marker cap-marker-${i}.`,
+      }).expect(201);
+    const over = await post(`${base(a)}/sources`, a, {
+      name: "One too many",
+      content: "# Over\n\nThis document exceeds the Community allowance.",
+    }).expect(402);
+    expect(over.body).toMatchObject({ code: "entitlement" });
+    expect(JSON.stringify(over.body)).toContain("upgrade");
+    // Another organization has its own allowance.
+    await post(`${base(b)}/sources`, b, {
+      name: "Unaffected",
+      content: "# Fine\n\nA different workspace is not limited by this one.",
+    }).expect(201);
+  });
+
+  it("meters hosted embedding requests per organization and never counts them as AI requests", async () => {
+    const s = await seedUserWithSession("KbMeter");
+    flaky.live = true;
+    try {
+      await post(`${base(s)}/sources`, s, {
+        name: "Metered document",
+        content: "# Metered\n\nA short passage that gets embedded by a pretend hosted provider.",
+      }).expect(201);
+      await service.runUntilIdle();
+      await http()
+        .get(`${base(s)}/search`)
+        .query({ q: "pretend hosted provider passage" })
+        .set("Cookie", s.cookie)
+        .expect(200);
+    } finally {
+      flaky.live = false;
+    }
+    const { db, pool } = testDb();
+    const rows = await db.select().from(usageEvents).where(eq(usageEvents.organizationId, s.org.id));
+    await pool.end();
+    const metrics = rows.map((r) => r.metric);
+    // One request to index the document and one to embed the search query.
+    expect(metrics.filter((m) => m === "embedding.calls.local").length).toBeGreaterThanOrEqual(2);
+    // This provider reports no tokens, so the requests are counted but flagged as unpriced, never as free.
+    expect(metrics).toContain("ai.cost.unpriced");
+    expect(metrics.some((m) => m.startsWith("embedding.cost.microusd"))).toBe(false);
+    expect(metrics).not.toContain("ai.calls");
   });
 });
