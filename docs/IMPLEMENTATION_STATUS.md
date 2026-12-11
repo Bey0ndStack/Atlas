@@ -8,7 +8,7 @@ then [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) (what "done" means), [MIGRATION.md](MI
 ## Where things stand
 
 - **V1 definition:** [V1_ACCEPTANCE.md](V1_ACCEPTANCE.md) — the full product (teams, billing, RAG, Git, plan, cost),
-  AWS + Terraform only. Current totals (99 criteria): 37 PASS · 26 PARTIAL · 7 BLOCKED by credentials or network · 29 NOT BUILT.
+  AWS + Terraform only. Current totals (99 criteria): 37 PASS · 27 PARTIAL · 7 BLOCKED by credentials or network · 28 NOT BUILT.
   CI: every job is green on `main` at `5ef68ac`, including the five Playwright journeys. See [CI status](#ci-status).
 - **Where the real workflow stops:** at an approved, finding-free architecture version. Terraform generation,
   Terraform validation, plan, AWS pricing and GitHub delivery are not implemented in the product, and it says so
