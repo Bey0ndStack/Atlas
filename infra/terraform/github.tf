@@ -1,3 +1,8 @@
+locals {
+  # GitHub accounts created with immutable subject claims send "repo:OWNER@OWNER_ID/REPO@REPO_ID" instead of "repo:OWNER/REPO".
+  github_oidc_subject_prefix = var.github_oidc_subject_prefix != "" ? var.github_oidc_subject_prefix : "repo:${var.github_repository}"
+}
+
 data "aws_iam_policy_document" "deploy_assume" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -16,7 +21,7 @@ data "aws_iam_policy_document" "deploy_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_deploy_environment}"]
+      values   = ["${local.github_oidc_subject_prefix}:environment:${var.github_deploy_environment}"]
     }
   }
 }

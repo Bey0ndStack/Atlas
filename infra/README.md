@@ -32,13 +32,20 @@ infra/
    environment can assume it.
 2. **GitHub repository variables** (Settings → Secrets and variables → Actions → Variables):
 
-   | Variable                 | Value                                                        |
-   | ------------------------ | ------------------------------------------------------------ |
-   | `AWS_TERRAFORM_ROLE_ARN` | `TerraformRoleArn` output                                    |
-   | `TF_STATE_BUCKET`        | `StateBucketName` output                                     |
-   | `ATLAS_ALERT_EMAIL`      | optional: e-mail for budget alerts                           |
-   | `ATLAS_DOMAIN`           | optional: your host name; empty uses `<elastic-ip>.sslip.io` |
-   | `ATLAS_SES_IDENTITY`     | optional: SES sender domain or address to create             |
+   | Variable                    | Value                                                        |
+   | --------------------------- | ------------------------------------------------------------ |
+   | `AWS_TERRAFORM_ROLE_ARN`    | `TerraformRoleArn` output                                    |
+   | `TF_STATE_BUCKET`           | `StateBucketName` output                                     |
+   | `ATLAS_ALERT_EMAIL`         | optional: e-mail for budget alerts                           |
+   | `ATLAS_DOMAIN`              | optional: your host name; empty uses `<elastic-ip>.sslip.io` |
+   | `ATLAS_SES_IDENTITY`        | optional: SES sender domain or address to create             |
+   | `ATLAS_OIDC_SUBJECT_PREFIX` | optional: see the note below                                 |
+
+   If the first run fails with `Could not assume role with OIDC`, GitHub is sending its immutable subject claim
+   (`repo:OWNER@OWNER_ID/REPO@REPO_ID:environment:infra`) instead of `repo:OWNER/REPO:environment:infra`. The denied
+   `AssumeRoleWithWebIdentity` event in CloudTrail (`userName`) shows the exact value. Pass its part before
+   `:environment:` as the stack parameter `GitHubSubjectPrefix` (update the stack) and as the repository variable
+   `ATLAS_OIDC_SUBJECT_PREFIX`; Terraform then uses it for the deploy role too.
 
 3. **Create the infrastructure**: Actions → Infra → Run workflow → `plan`, read it, run again with `apply`. The
    summary lists the outputs. Set one more variable from them: `AWS_DEPLOY_ROLE_ARN` = `deploy_role_arn`.
