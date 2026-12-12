@@ -52,9 +52,13 @@ jobs:
           pip install --quiet cfn-lint
           cfn-lint infra/bootstrap/bootstrap.yaml
       - name: Shell scripts (shellcheck)
-        run: shellcheck -x infra/deploy/bin/*.sh infra/deploy/test/*.sh
+        run: shellcheck -x -P infra/scripts infra/deploy/bin/*.sh infra/deploy/test/*.sh infra/scripts/*.sh infra/scripts/test/*.sh
       - name: Script tests (render-env against a fake SSM)
         run: infra/deploy/test/render-env.test.sh
+      - name: Script tests (teardown and bootstrap against a fake AWS)
+        run: |
+          infra/scripts/test/teardown.test.sh
+          infra/scripts/test/bootstrap.test.sh
       - name: Compose file
         run: |
           touch infra/deploy/.env

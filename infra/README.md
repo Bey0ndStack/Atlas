@@ -3,15 +3,17 @@
 Runs the whole product on one `t4g.small` in Frankfurt: Caddy (TLS), web, API (+ knowledge-base worker) and
 PostgreSQL with pgvector. Decision and trade-offs: [ADR-0020](../docs/adr/0020-single-instance-aws-deployment.md).
 
-> **Status: nothing here has been applied to an AWS account yet.** CI checks the files (`terraform validate`, `fmt`,
-> checkov, cfn-lint, shellcheck, compose and Caddy validation, a script test), which does not prove an apply succeeds.
-> Creating resources costs money (see Cost). Do the steps in order and read each plan before applying.
+> **Status:** this stack was applied once to the owner's account and served the live site. CI checks the files
+> (`terraform validate`, `fmt`, checkov, cfn-lint, shellcheck, compose and Caddy validation, script tests), which does
+> not prove an apply succeeds on a different account. Creating resources costs money (see Cost). Read each plan
+> before applying. To remove everything or build it again use `infra/scripts` (see "Tear down and rebuild").
 
 ```
 infra/
   bootstrap/bootstrap.yaml   CloudFormation: Terraform state bucket + the role the Infra workflow assumes (once)
   terraform/                 EC2, Elastic IP, security group, IAM, ECR, S3, SSM config, OIDC deploy role, budget, SES
   deploy/                    what runs on the instance: compose.prod.yaml, Caddyfile, bin/*.sh, test/
+  scripts/                   bootstrap.sh (build everything from nothing), teardown.sh (delete everything Atlas owns)
 .github/workflows/infra.yml  validate on PRs; plan/apply on demand
 .github/workflows/deploy.yml build → ECR → roll out through SSM (after CI passes on main)
 ```
@@ -80,17 +82,17 @@ infra/
 
 ## Operations
 
-| Task                  | How                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell on the instance | `aws ssm start-session --target <instance_id>` (no SSH, no open port 22)                                                                                      |
-| Logs                  | `cd /opt/atlas && sudo docker compose --env-file .env -f compose.prod.yaml logs -f web api`                                                                   |
-| Back up now           | `sudo /opt/atlas/bin/backup.sh manual` (nightly at about 01:15 UTC by `atlas-backup.timer`, kept 30 days)                                                     |
-| Restore               | `sudo /opt/atlas/bin/restore.sh latest --yes` (replaces the database; takes a safety dump first)                                                              |
-| Roll back             | Deploy an earlier commit with the workflow. The script also rolls back by itself if the new tag is not healthy within 5 minutes. Migrations are not reverted. |
-| Rotate a secret       | `put NAME value` (step 4), then run the Deploy workflow; changing `POSTGRES_PASSWORD` later needs a manual `ALTER USER` first                                 |
-| Change a setting      | Edit the repository variable, run Infra (`plan`, `apply`)                                                                                                     |
-| Switch to x86         | Variables `ATLAS_INSTANCE_TYPE=t3a.small` and `DOCKER_PLATFORM=linux/amd64`, then Infra apply (replaces the instance; restore the latest dump) and Deploy     |
-| Tear down             | Set `protect_instance = false` and apply, then `terraform destroy`. The state bucket from the bootstrap stack is retained on purpose.                         |
+| Task                  | How                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell on the instance | `aws ssm start-session --target <instance_id>` (no SSH, no open port 22)                                                                                         |
+| Logs                  | `cd /opt/atlas && sudo docker compose --env-file .env -f compose.prod.yaml logs -f web api`                                                                      |
+| Back up now           | `sudo /opt/atlas/bin/backup.sh manual` (nightly at about 01:15 UTC by `atlas-backup.timer`, kept 30 days)                                                        |
+| Restore               | `sudo /opt/atlas/bin/restore.sh latest --yes` (replaces the database; takes a safety dump first)                                                                 |
+| Roll back             | Deploy an earlier commit with the workflow. The script also rolls back by itself if the new tag is not healthy within 5 minutes. Migrations are not reverted.    |
+| Rotate a secret       | `put NAME value` (step 4), then run the Deploy workflow; changing `POSTGRES_PASSWORD` later needs a manual `ALTER USER` first                                    |
+| Change a setting      | Edit the repository variable, run Infra (`plan`, `apply`)                                                                                                        |
+| Switch to x86         | Variables `ATLAS_INSTANCE_TYPE=t3a.small` and `DOCKER_PLATFORM=linux/amd64`, then Infra apply (replaces the instance; restore the latest dump) and Deploy        |
+| Tear down             | `infra/scripts/teardown.sh` (below), or set `protect_instance = false`, apply, then `terraform destroy`; the bootstrap state bucket is retained by the template. |
 
 ## Cost (Frankfurt, on demand, 730 h per month, AWS Pricing API 2026-12-12)
 
@@ -115,3 +117,32 @@ AI model calls are billed by the model provider on your key, not by AWS, and can
   `infra` environment (a paid GitHub plan for private repositories), do so.
 - Secrets are in SSM, not in Terraform state or the repository. `render-env.sh` never prints them.
 - The instance holds the only copy of the database between nightly dumps. Treat it as a development stack.
+
+## Tear down and rebuild
+
+Two scripts cover the whole life cycle from a shell with admin credentials on the account (`aws`, `gh`, `jq`,
+`curl`). Both print every command and change nothing unless given `--apply`; both hide the account id (`<ACCT>`).
+
+```sh
+infra/scripts/teardown.sh                                   # dry run: lists what Atlas owns on the account
+infra/scripts/teardown.sh --apply --confirm <phrase>        # deletes it (phrase printed by the dry run)
+infra/scripts/bootstrap.sh                                  # dry run of the rebuild
+infra/scripts/bootstrap.sh --apply --seed-knowledge         # rebuild: stack, variables, infra, secrets, deploy
+```
+
+`teardown.sh` is irreversible and addresses resources by exact name only: the instance and Elastic IP tagged
+`Project=atlas`/`Name=atlas-prod`, `atlas-prod-*` IAM roles and instance profile, ECR repositories `atlas/*`, the data
+bucket `atlas-prod-<account>` (all object versions: the database dumps), SSM parameters under `/atlas/prod`, the budget,
+the `atlas-prod-ses-smtp` IAM user, and the `atlas-bootstrap` stack with the state bucket. It takes a last database dump
+on the instance first (`--no-final-backup` skips it) and can copy all dumps to a local folder (`--download-backups DIR`).
+`--keep-secrets` keeps the SSM secrets and the SMTP user; `--keep-bootstrap` keeps the stack and state bucket and only
+removes the state file. It never touches the account's GitHub OIDC provider, SES identities, Route 53 records, GitHub
+variables or anything not named after Atlas.
+
+`bootstrap.sh` creates the bootstrap stack, sets the repository variables, runs the Infra workflow (plan, you type
+`apply`, apply), stores secrets in SSM from `ATLAS_SECRET_<NAME>` environment variables or a hidden prompt (never printed or put
+on a command line), then runs the Deploy workflow and checks `/api/health`. The first deploy builds Arm images under
+emulation (20 minutes or more). After a teardown the database is empty: restore a dump with
+`restore.sh` (upload it to `s3://<new bucket>/backups/` first) or start fresh and run `kb.sh seed` and `kb.sh ingest`
+(`--seed-knowledge` does that). The scripts are tested against a fake AWS in CI (`infra/scripts/test`), which does not
+replace running the dry run first.
