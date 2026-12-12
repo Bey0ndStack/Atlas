@@ -66,6 +66,11 @@ CHROME_PATH=/usr/bin/google-chrome npm run test:e2e
 The M5 journey needs the knowledge worker on (the default outside tests). Make sure no older API process still
 holds port 4000 (`pkill -f apps/api/dist/main`): a stale fixture-mode process reports a scripted AI provider.
 
+Fixture replies stream to the chat in 7-character pieces. To watch the streaming UI by hand, add
+`ATLAS_AI_FIXTURE_STREAM_MS=40` (a pause between pieces) to the API environment; leave it unset in tests.
+The mobile layout check (`tests/e2e/mobile.spec.ts`) runs at 390px and needs the demo organization seeded
+(`npm run db:seed`) or a user created by the spec itself; it fails on any horizontal overflow.
+
 Restart the API before each run: the fixture queue is consumed in order (two analyst turns, then the architect narrative; the reviewer is skipped because only one provider is configured).
 
 ### As CI runs them

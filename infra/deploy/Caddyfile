@@ -2,14 +2,23 @@
 # everything else to the Next.js web app. Client addresses reach the apps through X-Forwarded-For, which Caddy
 # sets itself (it ignores any value sent by the client), as docs/DEPLOYMENT.md requires.
 {$ATLAS_DOMAIN} {
-	encode zstd gzip
+	# Streamed replies (Server-Sent Events) must reach the browser as they are written: no compression, no buffering.
+	# Everything else is compressed.
+	@stream path_regexp stream ^/api/v1/orgs/[^/]+/projects/[^/]+/requirements/messages(/retry)?/stream$
+	handle @stream {
+		reverse_proxy api:4000 {
+			flush_interval -1
+		}
+	}
 
 	@api path /api/v1/*
 	handle @api {
+		encode zstd gzip
 		reverse_proxy api:4000
 	}
 
 	handle {
+		encode zstd gzip
 		reverse_proxy web:3000
 	}
 

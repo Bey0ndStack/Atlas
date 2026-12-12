@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders every static Contour brand asset (ADR-0018) from one definition, using the product font.
+ * Renders every static Contour brand asset (ADR-0018, palette per ADR-0021) from one definition, using the product font.
  * Usage (from apps/web): node scripts/brand/render-contour-assets.mjs
  * Needs Playwright's Chromium, or CHROME_PATH pointing at a Chrome binary.
  */
@@ -17,20 +17,20 @@ const font = (w) =>
 
 const THEMES = {
   dark: {
-    bg: "#0c0d0c",
-    tile: "#151715",
-    border: "#3a3f38",
-    ink: "#edeee9",
-    muted: "#7c8176",
-    accent: "#c6f432",
+    bg: "#14171b",
+    tile: "#1c2025",
+    border: "#3a414a",
+    ink: "#e6e9ed",
+    muted: "#8f97a3",
+    accent: "#8fb4f0",
   },
   light: {
-    bg: "#fafaf7",
-    tile: "#eff0ea",
-    border: "#c3c6ba",
-    ink: "#121411",
-    muted: "#666b5f",
-    accent: "#5f8f00",
+    bg: "#fafbfc",
+    tile: "#eef1f5",
+    border: "#c4ccd5",
+    ink: "#171a1f",
+    muted: "#596170",
+    accent: "#2f5fb3",
   },
 };
 
@@ -106,7 +106,7 @@ await shot(
 for (const [name, t] of Object.entries(THEMES))
   await shot(`brand/atlas-logo-${name}.png`, page(center(lockup(t, 96)), 560, 160, t.bg), 560, 160);
 
-const og = `<div style="height:100%;box-sizing:border-box;padding:88px 96px;display:flex;flex-direction:column;justify-content:space-between;background:${THEMES.dark.bg};background-image:radial-gradient(${THEMES.dark.border} 1px,transparent 1px);background-size:28px 28px">
+const og = `<div style="height:100%;box-sizing:border-box;padding:88px 96px;display:flex;flex-direction:column;justify-content:space-between;background:${THEMES.dark.bg};background-image:linear-gradient(${THEMES.dark.tile} 1px,transparent 1px),linear-gradient(90deg,${THEMES.dark.tile} 1px,transparent 1px);background-size:56px 56px">
 ${lockup(THEMES.dark, 76)}
 <div><div style="font-weight:600;font-size:72px;line-height:1.02;letter-spacing:-0.04em;color:${THEMES.dark.ink}">Design smarter.<br/><span style="color:${THEMES.dark.muted}">Build confidently.</span></div>
 <div style="margin-top:28px;font-size:26px;color:${THEMES.dark.muted}">AWS architecture you can check, <span style="color:${THEMES.dark.accent}">before</span> you build it.</div></div></div>`;

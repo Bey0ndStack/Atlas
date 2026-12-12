@@ -1,6 +1,7 @@
 import { Folders, Plus } from "lucide-react";
 import Link from "next/link";
-import { StatusDot } from "@/components/ui/badges";
+import { STAGE_ICONS } from "@/components/brand/atlas-icons";
+import { StatusIcon } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState, Section } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/workspace/page-header";
@@ -53,7 +54,7 @@ export default async function OverviewPage({
           sub={limit === null ? "Unlimited" : `of ${limit} on ${plan.name}`}
         />
         <Stat label="Archived" value={String(counts.archived)} sub="Restorable any time" />
-        <Stat label="Target" value="aws · terraform" sub="Provider · IaC output" mono />
+        <Stat label="Target" value="aws – terraform" sub="Provider – IaC output" mono />
       </dl>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -91,10 +92,7 @@ export default async function OverviewPage({
               <ol className="border-line relative space-y-4 border-l pl-4">
                 {recentActivity.map((a) => (
                   <li key={a.id} className="relative text-[13px]">
-                    <span
-                      className="bg-line-strong absolute top-[7px] -left-[19.5px] size-1.5 rounded-full"
-                      aria-hidden
-                    />
+                    <span className="bg-line-strong absolute top-[11px] -left-4 h-px w-3" aria-hidden />
                     <p className="text-fg-2">
                       <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
                       {describeActivity(a.action, Boolean(a.projectSlug))}{" "}
@@ -117,13 +115,16 @@ export default async function OverviewPage({
             <ol className="divide-line border-line divide-y border-y">
               {LIFECYCLE.map((s, i) => (
                 <li key={s.stage} className="flex h-10 items-center gap-3 text-[13px]">
-                  <span className="text-fg-muted w-5 font-mono text-xs">
-                    {String(i + 1).padStart(2, "0")}
+                  <span className={s.available ? "text-accent" : "text-fg-muted"}>
+                    {(() => {
+                      const Icon = STAGE_ICONS[i] ?? STAGE_ICONS[0];
+                      return <Icon size={18} />;
+                    })()}
                   </span>
                   <span className="text-fg-2 flex-1">{s.label}</span>
                   <span className="text-fg-muted inline-flex items-center gap-1.5 font-mono text-xs">
-                    <StatusDot status={s.available ? "success" : "idle"} />
-                    {s.available ? "available" : `planned · M${s.milestone}`}
+                    <StatusIcon status={s.available ? "success" : "idle"} />
+                    {s.available ? "available" : `planned – M${s.milestone}`}
                   </span>
                 </li>
               ))}

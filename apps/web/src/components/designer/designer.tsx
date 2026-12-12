@@ -20,6 +20,7 @@ import {
   Download,
   History as HistoryIcon,
   LoaderCircle,
+  PencilLine,
   Plus,
   Redo2,
   Save,
@@ -42,7 +43,7 @@ import {
   type RelationshipType,
   type ResourceKind,
 } from "@atlas/domain";
-import { StatusBadge, type Status } from "@/components/ui/badges";
+import { StatusBadge, StatusIcon, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Mono } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -660,11 +661,11 @@ function DesignerInner({ org, project, canEdit }: Props) {
         <span className="text-fg-muted text-xs">
           {SOURCE[detail.source] ?? detail.source}
           {detail.parentVersion ? ` from v${detail.parentVersion}` : ""}
-          {latest && latest !== detail.version ? ` · newer: v${latest}` : ""}
+          {latest && latest !== detail.version ? ` – newer: v${latest}` : ""}
         </span>
         {v.dirty ? (
           <span className="text-fg-2 flex items-center gap-1.5 text-xs" role="status">
-            <span className="atlas-dot bg-warning" aria-hidden /> Unsaved changes (local)
+            <StatusIcon status="warning" icon={PencilLine} size={13} /> Unsaved changes (local)
           </span>
         ) : null}
       </div>
@@ -879,7 +880,12 @@ function DesignerInner({ org, project, canEdit }: Props) {
             maxZoom={2}
             proOptions={{ hideAttribution: false }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--atlas-grid-dot)" />
+            <Background
+              variant={BackgroundVariant.Lines}
+              gap={32}
+              lineWidth={1}
+              color="var(--atlas-grid-line)"
+            />
             <Controls showInteractive={false} position="bottom-left" />
             <MiniMap
               position="bottom-right"
@@ -976,7 +982,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
               <div className="space-y-1">
                 <h3 className="text-[13px] font-medium">Architecture</h3>
                 <p className="text-fg-muted text-xs">
-                  {v.ir.resources.length} resources · {v.ir.relationships.length} connections · region{" "}
+                  {v.ir.resources.length} resources – {v.ir.relationships.length} connections – region{" "}
                   <Mono>{v.ir.provider.region.value ?? "unknown"}</Mono>
                 </p>
                 <p className="text-fg-muted text-xs">
@@ -996,7 +1002,7 @@ function DesignerInner({ org, project, canEdit }: Props) {
               <div className="space-y-1.5">
                 <h4 className="text-fg-muted flex items-center gap-2 text-xs font-medium">
                   Findings ({v.findings.length})
-                  <span className="font-normal">{v.dirty ? "· includes unsaved changes" : "· current"}</span>
+                  <span className="font-normal">{v.dirty ? "– includes unsaved changes" : "– current"}</span>
                 </h4>
                 <FindingsExplorer
                   compact
@@ -1022,9 +1028,9 @@ function DesignerInner({ org, project, canEdit }: Props) {
         </aside>
       </div>
       <p className="text-fg-muted text-xs">
-        Drag from the palette or click an item to add it · drag between handles to connect (only catalog-valid
-        connections are accepted) · Delete removes the selection · Ctrl+Z / Ctrl+Shift+Z undo and redo unsaved
-        changes · saving creates a new version.
+        Drag from the palette or click an item to add it – drag between handles to connect (only catalog-valid
+        connections are accepted) – Delete removes the selection – Ctrl+Z / Ctrl+Shift+Z undo and redo unsaved
+        changes – saving creates a new version.
       </p>
     </div>
   );
@@ -1072,7 +1078,7 @@ function VersionHistoryPanel({
               </div>
               <p className="text-fg-muted text-[11px]">
                 {SOURCE[ver.source] ?? ver.source}
-                {ver.parentVersion ? ` from v${ver.parentVersion}` : ""} · {ver.findingCount} findings
+                {ver.parentVersion ? ` from v${ver.parentVersion}` : ""} – {ver.findingCount} findings
               </p>
               {ver.version === current ? (
                 <p className="text-fg-2 text-[11px]">Open in the canvas</p>
@@ -1165,7 +1171,7 @@ function ImportSummary({ summary, onClose }: { summary: DrawioImportSummary; onC
     ],
     [
       "Imported connections",
-      summary.relationships.map((r) => `${r.from} → ${r.to} · ${r.type.replace(/_/g, " ")}`),
+      summary.relationships.map((r) => `${r.from} → ${r.to} – ${r.type.replace(/_/g, " ")}`),
     ],
     ["Unmapped shapes (kept as notes)", summary.unmapped.map((u) => `${u.label} (${u.shape})`)],
     ["Unresolved properties", summary.unresolvedProperties],

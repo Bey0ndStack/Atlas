@@ -15,7 +15,7 @@ const STATE_LABEL: Record<string, string> = {
   specified: "set by you",
   approved: "approved",
   proposed: "proposed",
-  inferred: "inferred · review",
+  inferred: "inferred – review",
   unknown: "unknown",
   rejected: "rejected",
 };
@@ -45,7 +45,7 @@ export const ResourceNode = memo(function ResourceNode({ data, selected }: NodeP
         d.dimmed && "opacity-50",
         (state === "inferred" || state === "proposed") && "border-dashed",
       )}
-      title={`${d.typeLabel} · ${STATE_LABEL[state] ?? state}`}
+      title={`${d.typeLabel} – ${STATE_LABEL[state] ?? state}`}
     >
       <Handle type="target" position={Position.Top} className="atlas-handle" />
       <AwsIcon kind={d.resource.kind} size={28} />

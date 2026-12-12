@@ -29,7 +29,7 @@ describe("blockerLines", () => {
   it("has no lines for a blocker without items, and falls back for unknown codes", () => {
     expect(blockerLines({ code: "not_approved", message: "m" })).toEqual([]);
     expect(blockerLines({ code: "future_code", message: "m", items: [{ a: "x", b: "y" }] })).toEqual([
-      "x · y",
+      "x – y",
     ]);
     expect(blockerTitle("future_code")).toBe("future code");
     expect(blockerTitle("not_approved")).toBe("Architecture is not approved");

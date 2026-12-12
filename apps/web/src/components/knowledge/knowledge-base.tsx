@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   BookOpen,
+  Clock,
   ExternalLink,
   LoaderCircle,
   Plus,
@@ -10,9 +11,10 @@ import {
   Search,
   Sparkles,
   Trash2,
+  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { StatusDot, type Status } from "@/components/ui/badges";
+import { StatusIcon, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Input, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -96,8 +98,8 @@ const KIND_LABEL: Record<string, string> = {
   provider_schema: "Provider schema",
   org_private: "Private",
 };
-const STATE: Record<Source["status"], { status: Status; label: string }> = {
-  pending: { status: "warning", label: "Queued" },
+const STATE: Record<Source["status"], { status: Status; label: string; icon?: LucideIcon }> = {
+  pending: { status: "idle", label: "Queued", icon: Clock },
   ingesting: { status: "warning", label: "Ingesting" },
   ready: { status: "success", label: "Indexed" },
   failed: { status: "danger", label: "Failed" },
@@ -199,13 +201,13 @@ function StatusBar({ status }: { status: Status_ }) {
       {[
         [
           "Indexed sources",
-          `${status.ready} of ${status.sources}${status.failed ? ` · ${status.failed} failed` : ""}`,
+          `${status.ready} of ${status.sources}${status.failed ? ` – ${status.failed} failed` : ""}`,
         ],
         ["Passages", String(status.chunks)],
         [
           "Embeddings",
           e.configured
-            ? `${e.provider} · ${e.model}${e.live ? "" : " (local lexical baseline, not semantic)"}`
+            ? `${e.provider} – ${e.model}${e.live ? "" : " (local lexical baseline, not semantic)"}`
             : `${e.provider} not configured (${e.reason ?? "missing key"})`,
         ],
         ["Answers", status.answering ? "AI answers with citations" : "No AI provider: sources only"],
@@ -341,7 +343,7 @@ function SearchAndAsk({
                   ) : (
                     c.hit.heading
                   )}{" "}
-                  · {c.hit.source.publisher}
+                  – {c.hit.source.publisher}
                   {c.claim ? <span className="text-fg-muted"> — {c.claim}</span> : null}
                 </li>
               ))}
@@ -352,9 +354,9 @@ function SearchAndAsk({
             </p>
           )}
           <p className="text-fg-muted text-[11px]">
-            {answer.provider} · {answer.model}
+            {answer.provider} – {answer.model}
             {answer.droppedCitations
-              ? ` · ${answer.droppedCitations} citation(s) to passages that were not retrieved were removed`
+              ? ` – ${answer.droppedCitations} citation(s) to passages that were not retrieved were removed`
               : ""}
           </p>
         </div>
@@ -368,7 +370,7 @@ function SearchAndAsk({
               <li key={h.chunkId} className="space-y-1 px-4 py-3 text-[13px]">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Mono className="text-fg-muted text-[11px]">
-                    #{i + 1} · {h.score.toFixed(3)}
+                    #{i + 1} – {h.score.toFixed(3)}
                   </Mono>
                   {h.source.citationUrl ? (
                     <a
@@ -393,8 +395,8 @@ function SearchAndAsk({
                 </div>
                 <p className="text-fg-muted text-xs">
                   {h.source.scope === "organization"
-                    ? `${h.source.publisher} · private to this workspace`
-                    : `${h.source.publisher} · ${KIND_LABEL[h.source.kind] ?? h.source.kind} · ${h.source.license || "license n/a"}${h.source.version ? ` · ${h.source.version}` : ""}`}
+                    ? `${h.source.publisher} – private to this workspace`
+                    : `${h.source.publisher} – ${KIND_LABEL[h.source.kind] ?? h.source.kind} – ${h.source.license || "license n/a"}${h.source.version ? ` – ${h.source.version}` : ""}`}
                 </p>
                 <p className="text-fg-2 line-clamp-3 whitespace-pre-line">{h.excerpt}</p>
               </li>
@@ -560,15 +562,15 @@ function SourcesTable({
     }
   }
   return (
-    <div className="border-line overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[760px] text-[13px]">
+    <div className="border-line relative overflow-x-auto rounded-lg border">
+      <table className="w-full text-[13px] sm:min-w-[640px]">
         <thead className="bg-surface text-fg-muted text-xs">
           <tr>
             <th className="h-9 px-3 text-left font-medium">Source</th>
-            <th className="px-3 text-left font-medium">Type</th>
+            <th className="hidden px-3 text-left font-medium sm:table-cell">Type</th>
             <th className="px-3 text-left font-medium">Status</th>
             <th className="px-3 text-right font-medium">Passages</th>
-            <th className="px-3 text-left font-medium">Last indexed</th>
+            <th className="hidden px-3 text-left font-medium md:table-cell">Last indexed</th>
             <th className="px-3 text-right font-medium">
               <span className="sr-only">Actions</span>
             </th>
@@ -580,7 +582,7 @@ function SourcesTable({
             const job = s.latestJob;
             return (
               <tr key={s.id} className="align-top" data-testid={`source-${s.documentId}`}>
-                <td className="max-w-[340px] px-3 py-2.5">
+                <td className="max-w-[340px] min-w-0 px-3 py-2.5">
                   {s.citationUrl ? (
                     <a
                       href={s.citationUrl}
@@ -596,14 +598,18 @@ function SourcesTable({
                   <p className="text-fg-muted text-xs">
                     {s.scope === "organization"
                       ? "Private to this workspace"
-                      : `${s.publisher} · platform · ${s.license}${s.version ? ` · ${s.version}` : ""}`}
+                      : `${s.publisher} – platform – ${s.license}${s.version ? ` – ${s.version}` : ""}`}
                   </p>
+                  <p className="text-fg-muted text-xs sm:hidden">{KIND_LABEL[s.kind] ?? s.kind}</p>
                 </td>
-                <td className="text-fg-2 px-3 py-2.5 text-xs">{KIND_LABEL[s.kind] ?? s.kind}</td>
+                <td className="text-fg-2 hidden px-3 py-2.5 text-xs sm:table-cell">
+                  {KIND_LABEL[s.kind] ?? s.kind}
+                </td>
                 <td className="px-3 py-2.5">
                   <span className="flex items-center gap-1.5 text-xs">
-                    <StatusDot
+                    <StatusIcon
                       status={st.status}
+                      icon={st.icon}
                       live={s.status === "ingesting" || job?.status === "running"}
                     />{" "}
                     {st.label}
@@ -621,7 +627,9 @@ function SourcesTable({
                   ) : null}
                 </td>
                 <td className="text-fg-2 px-3 py-2.5 text-right tabular-nums">{s.chunkCount}</td>
-                <td className="text-fg-muted px-3 py-2.5 text-xs">{when(s.lastIngestedAt)}</td>
+                <td className="text-fg-muted hidden px-3 py-2.5 text-xs md:table-cell">
+                  {when(s.lastIngestedAt)}
+                </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap">
                   {canManage && s.scope === "organization" ? (
                     <>

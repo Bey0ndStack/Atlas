@@ -6,7 +6,9 @@
 
 `t4g.small` (Arm, 2 vCPU, 2 GiB) in `eu-central-1` running Docker Compose: Caddy (TLS), web, API + knowledge worker, PostgreSQL with pgvector. **About 20.5 USD per month** (instance 14.02 + public IPv4 3.65 + 30 GB gp3 2.86); AI model calls are billed separately by the model provider. `t3a.small` (x86) is the fallback, about 22.3 USD, selected by two repository variables.
 
-**State: defined and validated in CI, not applied.** CI ran real `terraform fmt/init/validate`, checkov, cfn-lint, shellcheck, `docker compose config`, `caddy validate`, and confirmed `pgvector/pgvector:pg17` and `caddy:2-alpine` have arm64 and amd64 images. Never exercised: an apply, the QEMU Arm image build time, SES delivery, certificate issuance, the restore script.
+**State (2026-12-12): applied and live** at `https://3-65-141-60.sslip.io` (Caddy + Let's Encrypt on an IP-based hostname; no custom domain). Image tag deployed at last look: `3752ab46c2a5` (`main` `3752ab4`). Resources created by hand in the owner's account for Atlas, all `atlas-*`: the bootstrap stack, an IAM user for SES SMTP credentials, and SSM parameters under `/atlas/prod/env/` (including the AI key as a SecureString). SES is in sandbox mode. Not re-probed on 2026-12-12 ~12:30.
+
+Before it was applied, CI ran real `terraform fmt/init/validate`, checkov, cfn-lint, shellcheck, `docker compose config`, `caddy validate`, and confirmed `pgvector/pgvector:pg17` and `caddy:2-alpine` have arm64 and amd64 images. Never exercised: an apply, the QEMU Arm image build time, SES delivery, certificate issuance, the restore script.
 
 ### Steps (details in `infra/README.md`)
 

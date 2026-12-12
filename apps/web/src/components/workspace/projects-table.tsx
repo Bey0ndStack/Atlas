@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DemoBadge, StatusDot } from "@/components/ui/badges";
+import { DemoBadge, StatusIcon } from "@/components/ui/badges";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { timeAgo } from "@/lib/format";
 import { stageLabel } from "@/lib/lifecycle";
@@ -51,7 +51,7 @@ export function ProjectsTable({
             <TD className="hidden w-40 sm:table-cell">
               <span className="text-fg-2 inline-flex items-center gap-2 text-[13px] whitespace-nowrap">
                 {/* Stage names come from lib/lifecycle.ts, which never labels an unbuilt stage as reached. */}
-                <StatusDot status="idle" />
+                <StatusIcon status="idle" />
                 {p.archivedAt ? "Archived" : stageLabel(p.stage)}
               </span>
             </TD>

@@ -16,6 +16,13 @@ export type LlmRequest = {
   maxOutputTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /** Aborts the provider call (e.g. the user pressed Stop). An aborted call throws LlmAbortedError. */
+  signal?: AbortSignal;
+};
+
+export type LlmStreamHandlers = {
+  /** Raw model text as it is produced: pieces of the JSON answer, in order. Display-only; never persisted. */
+  onText: (chunk: string) => void;
 };
 
 export type LlmUsage = { inputTokens: number; outputTokens: number };
@@ -27,6 +34,11 @@ export interface LlmProvider {
   readonly model: string;
   /** Returns the model's raw text (expected to be JSON). Throws LlmProviderError on transport/API failure. */
   complete(req: LlmRequest): Promise<LlmRawResponse>;
+  /**
+   * Optional. Same contract and result as complete(), but also reports the raw text while it is generated so a UI
+   * can show the answer being written. Providers without it are simply used through complete().
+   */
+  stream?(req: LlmRequest, handlers: LlmStreamHandlers): Promise<LlmRawResponse>;
 }
 
 export class LlmProviderError extends Error {
@@ -39,6 +51,14 @@ export class LlmProviderError extends Error {
   ) {
     super(`[${provider}] ${message}`);
     this.name = "LlmProviderError";
+  }
+}
+
+/** The caller cancelled the request. Never retried and never falls back to another provider. */
+export class LlmAbortedError extends Error {
+  constructor(public readonly provider: ProviderId) {
+    super(`[${provider}] request cancelled`);
+    this.name = "LlmAbortedError";
   }
 }
 

@@ -120,10 +120,10 @@ export function FindingsPage({
         <span className="text-fg-muted ml-auto text-xs">
           Validated now against{" "}
           {facts.length
-            ? facts.map(([k, v]) => `${REQ_LABEL[k]}: ${String(v).replace(/_/g, " ")}`).join(" · ")
+            ? facts.map(([k, v]) => `${REQ_LABEL[k]}: ${String(v).replace(/_/g, " ")}`).join(" – ")
             : "no decided requirements"}
           {detail.validationContext.disabledRules?.length
-            ? ` · disabled rules: ${detail.validationContext.disabledRules.join(", ")}`
+            ? ` – disabled rules: ${detail.validationContext.disabledRules.join(", ")}`
             : ""}
         </span>
       </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, Folders, LayoutDashboard, Settings, ShieldCheck } from "lucide-react";
+import { Folders, LayoutDashboard, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { KnowledgeIcon, RulesIcon } from "@/components/brand/atlas-icons";
 import { cn } from "@/lib/cn";
 
 function useItems(orgSlug: string) {
@@ -20,13 +21,13 @@ function useItems(orgSlug: string) {
     {
       href: `${base}/knowledge`,
       label: "Knowledge",
-      icon: BookOpen,
+      icon: KnowledgeIcon,
       active: pathname.startsWith(`${base}/knowledge`),
     },
     {
       href: `${base}/rules`,
       label: "Rules",
-      icon: ShieldCheck,
+      icon: RulesIcon,
       active: pathname.startsWith(`${base}/rules`),
     },
     {
@@ -64,25 +65,41 @@ export function SidebarNav({ orgSlug }: { orgSlug: string }) {
   );
 }
 
-/** Mobile: horizontal tabs under the top bar. */
-export function MobileNav({ orgSlug }: { orgSlug: string }) {
+/**
+ * Phone: a bottom tab bar (thumb reach, no sideways scrolling). The active tab gets a soft pill behind its icon;
+ * the label is always visible so nothing depends on recognising an icon. Respects the home-indicator inset.
+ */
+export function BottomNav({ orgSlug }: { orgSlug: string }) {
   const items = useItems(orgSlug);
   return (
-    <nav aria-label="Workspace" className="border-line flex gap-1 overflow-x-auto border-b px-2">
-      {items.map(({ href, label, icon: Icon, active }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={active ? "page" : undefined}
-          className={cn(
-            "-mb-px flex h-10 shrink-0 items-center gap-2 border-b px-2.5 text-[13px] font-medium",
-            active ? "border-fg text-fg" : "text-fg-2 border-transparent",
-          )}
-        >
-          <Icon size={16} strokeWidth={1.75} aria-hidden />
-          {label}
-        </Link>
-      ))}
+    <nav
+      aria-label="Workspace"
+      className="border-line bg-sidebar/95 fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {items.map(({ href, label, icon: Icon, active }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors",
+                active ? "text-fg" : "text-fg-muted",
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                  active ? "bg-brand/15 text-accent" : "",
+                )}
+              >
+                <Icon size={19} strokeWidth={active ? 2 : 1.75} aria-hidden />
+              </span>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }

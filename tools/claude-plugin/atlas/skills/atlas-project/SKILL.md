@@ -32,7 +32,9 @@ identifiers in English, and ask at most one question per reply.
 | Deploying (Vercel, API host, Postgres), what the owner must provide                          | `references/deploy-and-owner-inputs.md` |
 | What changed and when                                                                        | `references/changelog.md`               |
 
-For market, UX, AI-architecture or performance ideas, use the `atlas-research` skill instead.
+For market, UX, AI-architecture or performance ideas, use the `atlas-research` skill. For how things should look (palette,
+icons, no dots, phone layout, chat reply) use `atlas-design`; for the generator, the rules and their tests use
+`atlas-deterministic-path`.
 
 ## Non-negotiable honesty rules
 

@@ -38,6 +38,7 @@ export class GeminiProvider implements LlmProvider {
       body,
       req.timeoutMs ?? 60_000,
       this.fetchImpl,
+      req.signal,
     )) as GeminiResponse;
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
     if (!text) throw new LlmProviderError(this.id, "response had no candidate text", true);

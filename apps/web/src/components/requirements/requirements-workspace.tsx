@@ -1,21 +1,31 @@
 "use client";
 
-import { ArrowUp, Check, LoaderCircle, Pencil, Sparkles, X } from "lucide-react";
+import { ArrowUp, Check, LoaderCircle, Pencil, Square, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import type { RequirementField } from "@atlas/domain";
 // Deep import keeps the rest of the domain bundle (zod, XML parser, rules) out of this client chunk.
 import { REQUIREMENT_FIELDS } from "@atlas/domain-dist/requirements/fields";
-import { StatusDot, type Status } from "@/components/ui/badges";
+import { SparkIcon } from "@/components/brand/atlas-icons";
+import { StatusIcon, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Alert, Input, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { ApiError, formatValue, requirementsApi, tracked, type RequirementsState } from "./api";
+import { ApiError, formatValue, requirementsApi, tracked, type Message, type RequirementsState } from "./api";
+import { useRevealedText } from "./use-revealed-text";
 
 const STATE: Record<string, { status: Status; label: string }> = {
   specified: { status: "success", label: "you said" },
   approved: { status: "success", label: "approved" },
-  inferred: { status: "warning", label: "inferred · review" },
+  inferred: { status: "warning", label: "inferred – review" },
   proposed: { status: "warning", label: "proposed" },
   rejected: { status: "danger", label: "rejected" },
   unknown: { status: "idle", label: "unknown" },
@@ -73,6 +83,12 @@ export function RequirementsWorkspace({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  // The answer being written right now (null when idle), and the stored message that is finishing its reveal.
+  const [live, setLive] = useState<{ user: string | null; text: string } | null>(null);
+  const [reveal, setReveal] = useState<{ id: string; from: number } | null>(null);
+  const liveShown = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const stickToBottom = useRef(true);
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const wasSending = useRef(false);
@@ -93,6 +109,11 @@ export function RequirementsWorkspace({
   useEffect(() => {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
   }, [state?.messages.length, sending]);
+  // While an answer is being written, follow it, unless the reader scrolled up to look at something earlier.
+  const followAnswer = useCallback(() => {
+    const el = threadRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  }, []);
 
   // An unsent draft survives a reload (per tab; storage can be unavailable, so every access is guarded).
   useEffect(() => {
@@ -118,42 +139,76 @@ export function RequirementsWorkspace({
     wasSending.current = sending;
   }, [sending]);
 
-  async function send(e?: FormEvent) {
+  /**
+   * Sends a message (or retries the unanswered one) and shows the answer as it is written. The user's message is
+   * saved by the server before the model runs, so Stop, a dropped connection or an AI failure never loses it.
+   */
+  async function run(kind: "send" | "retry", content = "") {
+    if (sending) return;
+    const abort = new AbortController();
+    abortRef.current = abort;
+    setSending(true);
+    setError(null);
+    setReveal(null);
+    liveShown.current = 0;
+    stickToBottom.current = true;
+    setLive({ user: kind === "send" ? content : null, text: "" });
+    if (kind === "send") setDraft("");
+    let streamed = "";
+    const opts = {
+      signal: abort.signal,
+      onDelta: (t: string) => {
+        streamed += t;
+        setLive((l) => (l ? { ...l, text: streamed } : l));
+      },
+    };
+    try {
+      const result = kind === "send" ? await api.sendStream(content, opts) : await api.retryStream(opts);
+      const next = await api.state();
+      // Continue the reveal where the streamed text stopped, if it is the same text as the stored reply.
+      const seen = liveShown.current;
+      const from = result.message.content.startsWith(streamed.slice(0, seen)) ? seen : 0;
+      setState(next);
+      setLoadError(null);
+      setReveal({ id: result.message.id, from });
+    } catch (err) {
+      const stopped = err instanceof DOMException && err.name === "AbortError";
+      if (!stopped) setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+      try {
+        const next = await api.state();
+        setState(next);
+        // Put the text back if the server never received it, so nothing the user typed is lost.
+        const last = next.messages.at(-1);
+        if (kind === "send" && !(last?.role === "user" && last.content === content))
+          setDraft((d) => d || content);
+      } catch {
+        if (kind === "send") setDraft((d) => d || content);
+      }
+    } finally {
+      setLive(null);
+      abortRef.current = null;
+      setSending(false);
+    }
+  }
+
+  function send(e?: FormEvent) {
     e?.preventDefault();
     const content = draft.trim();
     if (!content || sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      await api.send(content);
-      setDraft("");
-    } catch (err) {
-      // When the AI failed the server already stored the message: it is shown in the thread with a Retry, so the
-      // draft is cleared instead of inviting a second send that would duplicate it.
-      if (err instanceof ApiError && err.code === "ai_unavailable") setDraft("");
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
-    } finally {
-      await load(); // the user message is saved even when the AI fails
-      setSending(false);
-    }
+    void run("send", content);
   }
 
-  async function retry() {
-    if (sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      await api.retry();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
-    } finally {
-      await load();
-      setSending(false);
-    }
+  function retry() {
+    void run("retry");
+  }
+
+  function stop() {
+    abortRef.current?.abort();
   }
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
+    if (e.key === "Escape" && sending) stop();
   }
 
   async function decide(d: Parameters<typeof api.decide>[0]) {
@@ -208,7 +263,7 @@ export function RequirementsWorkspace({
       >
         <header className="border-line flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex items-center gap-2 text-[13px] font-medium">
-            <Sparkles size={16} strokeWidth={1.5} className="text-fg-muted" aria-hidden />
+            <SparkIcon size={16} className="text-accent" />
             Requirements analyst
           </div>
           <span className="text-fg-muted font-mono text-[11px]">rev {state.revision}</span>
@@ -220,9 +275,13 @@ export function RequirementsWorkspace({
           aria-live="polite"
           aria-label="Conversation"
           tabIndex={0}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          }}
           className="max-h-[32rem] min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 xl:max-h-none"
         >
-          {state.messages.length === 0 ? (
+          {state.messages.length === 0 && !live ? (
             <div className="text-fg-2 py-6 text-[13px] leading-relaxed">
               <p className="text-fg font-medium">Describe what you want to build.</p>
               <p className="mt-1">
@@ -233,34 +292,25 @@ export function RequirementsWorkspace({
             </div>
           ) : (
             state.messages.map((m) => (
-              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-                <div
-                  className={cn(
-                    "max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
-                    m.role === "user" ? "bg-elevated text-fg" : "border-line text-fg-2 border",
-                  )}
-                >
-                  {/* dir="auto": Arabic and other right-to-left text lays out correctly, mixed with Latin terms. */}
-                  <div dir="auto">{m.content}</div>
-                  {m.role === "assistant" && typeof m.meta.provider === "string" ? (
-                    <p
-                      className="text-fg-muted mt-1.5 font-mono text-[11px]"
-                      title={`${String(m.meta.provider)} · ${String(m.meta.model)}`}
-                    >
-                      rev {String(m.meta.revision)}
-                      {Array.isArray(m.meta.applied)
-                        ? ` · ${(m.meta.applied as unknown[]).length} field${(m.meta.applied as unknown[]).length === 1 ? "" : "s"} updated`
-                        : ""}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
+              <MessageBubble
+                key={m.id}
+                m={m}
+                revealFrom={reveal?.id === m.id ? reveal.from : null}
+                onGrow={followAnswer}
+              />
             ))
           )}
-          {sending ? (
-            <p className="text-fg-muted flex items-center gap-2 text-[13px]" role="status">
-              <LoaderCircle size={14} className="animate-spin" aria-hidden /> Analyzing…
-            </p>
+          {live ? (
+            <>
+              {live.user ? (
+                <div className="flex justify-end">
+                  <div className="bg-elevated text-fg max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+                    <div dir="auto">{live.user}</div>
+                  </div>
+                </div>
+              ) : null}
+              <LiveAnswer text={live.text} shownRef={liveShown} onGrow={followAnswer} />
+            </>
           ) : null}
         </div>
 
@@ -269,7 +319,7 @@ export function RequirementsWorkspace({
             <p className="text-fg-muted text-xs font-medium">Atlas needs to know</p>
             <ol className="mt-1.5 space-y-1">
               {state.openQuestions.map((q) => (
-                <li key={q.id} className="text-fg-2 flex gap-2 text-[13px]">
+                <li key={q.id} className="text-fg-2 flex flex-col gap-0.5 text-[13px] sm:flex-row sm:gap-2">
                   <span className="text-fg-muted shrink-0 text-xs font-medium" title={q.field}>
                     {fieldLabel(q.field)}
                   </span>
@@ -325,16 +375,30 @@ export function RequirementsWorkspace({
                   className="field-sizing-content max-h-48 min-h-16 resize-none overflow-y-auto text-base sm:text-sm"
                   maxLength={MAX_MESSAGE}
                 />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="icon"
-                  className="size-11 sm:size-8"
-                  aria-label="Send"
-                  disabled={!draft.trim() || sending || !state.ai.analystAvailable}
-                >
-                  {sending ? <LoaderCircle className="animate-spin" aria-hidden /> : <ArrowUp aria-hidden />}
-                </Button>
+                {sending ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="size-11 sm:size-8"
+                    aria-label="Stop"
+                    title="Stop (Esc)"
+                    onClick={stop}
+                  >
+                    <Square aria-hidden fill="currentColor" className="size-3" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="icon"
+                    className="size-11 sm:size-8"
+                    aria-label="Send"
+                    disabled={!draft.trim() || !state.ai.analystAvailable}
+                  >
+                    <ArrowUp aria-hidden />
+                  </Button>
+                )}
               </div>
               <p
                 id="draft-hint"
@@ -347,7 +411,7 @@ export function RequirementsWorkspace({
                 {draft.length >= MAX_MESSAGE * 0.8 ? (
                   <span aria-live="polite">
                     {draft.length.toLocaleString("en")} / {MAX_MESSAGE.toLocaleString("en")}
-                    {draft.length >= MAX_MESSAGE ? " · limit reached, shorten or split your message" : ""}
+                    {draft.length >= MAX_MESSAGE ? " – limit reached, shorten or split your message" : ""}
                   </span>
                 ) : null}
               </p>
@@ -366,7 +430,7 @@ export function RequirementsWorkspace({
           <div>
             <h3 className="text-base font-semibold">Requirements</h3>
             <p className="text-fg-2 text-[13px]">
-              {confirmed} of 8 critical requirements confirmed · {state.progress}%
+              {confirmed} of 8 critical requirements confirmed – {state.progress}%
             </p>
           </div>
           {state.missing.length === 0 ? (
@@ -400,6 +464,101 @@ export function RequirementsWorkspace({
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** A stored message. A just-written answer finishes its reveal here, continuing from what streaming already showed. */
+function MessageBubble({
+  m,
+  revealFrom,
+  onGrow,
+}: {
+  m: Message;
+  revealFrom: number | null;
+  onGrow: () => void;
+}) {
+  const isUser = m.role === "user";
+  return (
+    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+      <div
+        className={cn(
+          "max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
+          isUser ? "bg-elevated text-fg" : "border-line text-fg-2 border",
+        )}
+      >
+        {/* dir="auto": Arabic and other right-to-left text lays out correctly, mixed with Latin terms. */}
+        {revealFrom !== null ? (
+          <RevealedText text={m.content} from={revealFrom} onGrow={onGrow} />
+        ) : (
+          <div dir="auto">{m.content}</div>
+        )}
+        {m.role === "assistant" && typeof m.meta.provider === "string" ? (
+          <p
+            className="text-fg-muted mt-1.5 font-mono text-[11px]"
+            title={`${String(m.meta.provider)} / ${String(m.meta.model)}`}
+          >
+            rev {String(m.meta.revision)}
+            {Array.isArray(m.meta.applied)
+              ? ` – ${(m.meta.applied as unknown[]).length} field${(m.meta.applied as unknown[]).length === 1 ? "" : "s"} updated`
+              : ""}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Text that finishes being revealed. Assistive technology gets the full text at once (visually hidden) instead of
+ * hearing it character by character; the animated copy is hidden from it.
+ */
+function RevealedText({ text, from, onGrow }: { text: string; from: number; onGrow: () => void }) {
+  const r = useRevealedText(text, { from });
+  useEffect(onGrow, [r.shownLength, onGrow]);
+  return (
+    <>
+      <div dir="auto" aria-hidden className={cn(!r.complete && "atlas-caret")}>
+        {r.text}
+      </div>
+      <span className="sr-only">{text}</span>
+    </>
+  );
+}
+
+/**
+ * The answer being written. Before the first words arrive it shows a quiet "thinking" state (a light sweep across
+ * the label: no bouncing dots); afterwards the text appears at a steady pace with a soft caret at its end.
+ */
+function LiveAnswer({
+  text,
+  shownRef,
+  onGrow,
+}: {
+  text: string;
+  shownRef: RefObject<number>;
+  onGrow: () => void;
+}) {
+  const r = useRevealedText(text);
+  useEffect(() => {
+    shownRef.current = r.shownLength;
+    onGrow();
+  }, [r.shownLength, shownRef, onGrow]);
+  if (!text) {
+    return (
+      <div role="status" className="text-fg-muted flex items-center gap-2 text-[13px]">
+        <SparkIcon size={16} className="text-accent animate-pulse" />
+        <span className="atlas-shimmer">Atlas is thinking</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex justify-start" aria-live="off" aria-busy="true">
+      <div className="border-line text-fg-2 max-w-[85%] rounded-lg border px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+        <div dir="auto" className="atlas-caret">
+          {r.text}
+        </div>
+      </div>
     </div>
   );
 }
@@ -494,7 +653,7 @@ function FieldRow({
               className="text-fg-muted inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px]"
               title={s.label}
             >
-              <StatusDot status={s.status} />
+              <StatusIcon status={s.status} />
               <span className="sr-only sm:not-sr-only">{s.label}</span>
             </span>
             {editable ? (

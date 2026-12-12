@@ -2,12 +2,13 @@
 
 import { ExternalLink, LoaderCircle, Search, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StatusDot } from "@/components/ui/badges";
+import { StatusIcon } from "@/components/ui/badges";
+import { SeverityIcon } from "@/components/findings/severity-icon";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { ApiError, call, json } from "../architecture/api";
-import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "../findings/severity";
+import { SEVERITIES, SEVERITY_LABEL } from "../findings/severity";
 
 import { filterRules } from "./filters";
 
@@ -144,11 +145,11 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
           </select>
         </div>
         <p className="text-fg-muted text-xs" role="status">
-          {shown.length} of {rules.length} rules · {rules.filter((r) => !r.enabled).length} disabled in this
+          {shown.length} of {rules.length} rules – {rules.filter((r) => !r.enabled).length} disabled in this
           workspace
         </p>
         {shown.length ? (
-          <div className="border-line overflow-x-auto rounded-lg border">
+          <div className="border-line relative overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead className="bg-surface text-fg-muted text-xs">
                 <tr>
@@ -180,12 +181,12 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
                     <td className="text-fg-2 px-3">{CATEGORY[r.category]}</td>
                     <td className="px-3">
                       <span className="text-fg-2 flex items-center gap-1.5">
-                        <StatusDot status={SEVERITY_STATUS[r.severity]} /> {SEVERITY_LABEL[r.severity]}
+                        <SeverityIcon severity={r.severity} /> {SEVERITY_LABEL[r.severity]}
                       </span>
                     </td>
                     <td className="text-fg-2 px-3 text-xs">
                       {r.blocking ? "Blocking" : "Non-blocking"}
-                      {r.overridable ? " · overridable" : ""}
+                      {r.overridable ? " – overridable" : ""}
                     </td>
                     <td className="px-3 text-right text-xs">
                       {r.enabled ? (
@@ -266,7 +267,7 @@ function RuleDetail({
     <div className="space-y-4 text-[13px]">
       <div>
         <Mono className="text-fg-muted text-[11px]">
-          {rule.id} · version {rule.version}
+          {rule.id} – version {rule.version}
         </Mono>
         <h3 className="mt-1 text-[15px] font-semibold">{rule.name}</h3>
         <p className="text-fg-2 mt-1">{rule.description}</p>
@@ -274,7 +275,7 @@ function RuleDetail({
       <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2">
         <dt className="text-fg-muted text-xs">Severity</dt>
         <dd className="flex items-center gap-1.5">
-          <StatusDot status={SEVERITY_STATUS[rule.severity]} /> {SEVERITY_LABEL[rule.severity]}{" "}
+          <SeverityIcon severity={rule.severity} /> {SEVERITY_LABEL[rule.severity]}{" "}
           <span className="text-fg-muted text-xs">(default; evidence can raise it)</span>
         </dd>
         <dt className="text-fg-muted text-xs">Behaviour</dt>
@@ -320,7 +321,7 @@ function RuleDetail({
       </dl>
       <div className="border-line space-y-2 border-t pt-3">
         <p className="flex items-center gap-1.5">
-          <StatusDot status={rule.enabled ? "success" : "idle"} />{" "}
+          <StatusIcon status={rule.enabled ? "success" : "idle"} />{" "}
           {rule.enabled ? "Enabled in this workspace" : "Disabled in this workspace"}
         </p>
         {rule.setting?.reason ? (

@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { StatusIcon } from "@/components/ui/badges";
 import { cn } from "@/lib/cn";
 import type { LifecycleView, SegmentState } from "@/lib/lifecycle";
 
@@ -41,7 +42,7 @@ export function LifecycleStepper({ segments }: { segments: LifecycleView["segmen
                 s.state === "active" ? "text-fg-2" : "text-fg-muted",
               )}
             >
-              {s.state === "done" ? <span className="atlas-dot bg-success" aria-hidden /> : null}
+              {s.state === "done" ? <StatusIcon status="success" size={12} /> : null}
               {s.status}
             </p>
             {s.state === "done" || s.state === "active" ? (
@@ -61,11 +62,7 @@ export function LifecycleStepper({ segments }: { segments: LifecycleView["segmen
 
 function Marker({ state }: { state: SegmentState }) {
   if (state === "active") {
-    return (
-      <span className="bg-fg flex size-4 shrink-0 items-center justify-center rounded-full" aria-hidden>
-        <span className="bg-bg size-1.5 rounded-full" />
-      </span>
-    );
+    return <span className="border-brand size-4 shrink-0 rounded-full border-2" aria-hidden />;
   }
   if (state === "done") {
     return (

@@ -34,9 +34,13 @@ Requirements chat (AI proposes) → Requirements IR (provenance: specified | app
 - Prompt-injection stance: user text and retrieved docs are data in delimited sections; tools allow-listed.
 - **Anthropic adapter**: fixed on branch `fix/anthropic-current-models` — current models reject `temperature` and forced `tool_choice` (details in `ai-evals.md`). Gemini/OpenAI-compatible adapters still send `temperature` (unverified for newer models).
 
+## Streaming chat (ADR-0022)
+
+`POST …/requirements/messages/stream` (and `…/messages/retry/stream`) answers with SSE events `delta`, `done`, `error`. Only the analyst `reply` streams (incrementally decoded from the forced tool call); validation still runs on the complete result; only the first attempt of the first provider streams; closing the connection cancels the model call (ai run outcome `cancelled`). Caddy routes the two stream paths with `flush_interval -1` and no compression. Code: `apps/api/src/ai/{sse,reply-stream,structured,agents}.ts`, `common/sse-response.ts`, `requirements/*`; web: `lib/sse.ts`, `lib/text-reveal.ts`, `components/requirements/*`.
+
 ## Terraform generator (ADR-0007)
 
-- `generateTerraform({ ir, approved })` is pure and deterministic (byte-identical for the same IR + generator version; golden-file and order-independence tests).
+- `generateTerraform({ ir, approved })` is pure and deterministic (byte-identical for the same IR + generator version; golden trees for network-only and full stack, 25 seeded order shuffles, hygiene and purity tests: see the `atlas-deterministic-path` skill).
 - Refuses (returns blockers) when: not approved; blocking findings; kind without template; relationship without mapping (`connects_to`); unresolved property; duplicate relationship ids; template refusal (e.g. no `secured_by` security group).
 - Policy: `publicly_accessible = true` on RDS only if explicitly specified/approved, with a README warning; RDS uses `manage_master_user_password = true` (no password in the tree); `required_version >= 1.6.0`; IR text is escaped (no HCL injection).
 - Layout: root `versions.tf/main.tf/variables.tf/outputs.tf/README.md` + `modules/{network,edge,compute,data}`.

@@ -33,10 +33,10 @@ function detailLine(d: Decision): string | null {
     case "select":
     case "reject":
     case "reconsider":
-      return `${String(x.pattern)} · v${d.version}`;
+      return `${String(x.pattern)} – v${d.version}`;
     case "edit":
     case "approve_values":
-      return `v${x.parentVersion} → v${d.version} · ${(x.operations as string[]).join(", ")}`;
+      return `v${x.parentVersion} → v${d.version} – ${(x.operations as string[]).join(", ")}`;
     case "approve":
       return `v${d.version}`;
     case "combine":
@@ -44,7 +44,7 @@ function detailLine(d: Decision): string | null {
     case "restore":
       return `v${x.restoredFrom} → v${d.version}`;
     case "import":
-      return `${String(x.fileName)} → v${d.version} · ${x.recognized} resources, ${x.unmapped} unmapped, ${x.warnings} warnings`;
+      return `${String(x.fileName)} → v${d.version} – ${x.recognized} resources, ${x.unmapped} unmapped, ${x.warnings} warnings`;
     default:
       return null;
   }
@@ -156,7 +156,7 @@ function DecisionItem({
 
   return (
     <li className="relative text-[13px]">
-      <span className="bg-line-strong absolute top-[7px] -left-[23.5px] size-1.5 rounded-full" aria-hidden />
+      <span className="bg-line-strong absolute top-[11px] -left-5 h-px w-3" aria-hidden />
       <p className="text-fg-2">
         <span className="text-fg font-medium">{d.actorName ?? "Someone"}</span> {KIND[d.kind] ?? d.kind}
         {line ? <Mono className="text-fg-muted ml-2">{line}</Mono> : null}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-/** Spec §3. One primary (lime) button per view; disabled primaries turn neutral, never muddy lime. Icons are 16px, monochrome, currentColor. */
+/** Spec §3. One primary (accent) button per view; disabled primaries turn neutral, never a dimmed accent. Icons are 16px, monochrome, currentColor. */
 export const buttonVariants = cva(
   "inline-flex items-center justify-center gap-1.5 rounded border text-[13px] font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0",
   {

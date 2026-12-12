@@ -1,51 +1,88 @@
-import { Building2, Circle, Diamond } from "lucide-react";
+import {
+  Building2,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  Diamond,
+  LoaderCircle,
+  OctagonAlert,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Spec §4. All badges are monochrome; only status dots carry color. */
+/** Spec §4. All badges are monochrome; only status icons carry color, and never without a shape. */
 const base =
-  "inline-flex h-[22px] items-center gap-1.5 rounded border border-line bg-surface px-2 text-xs font-medium leading-none whitespace-nowrap text-fg-2";
+  "inline-flex h-[22px] items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-xs font-medium leading-none whitespace-nowrap text-fg-2";
 
 export type Status = "success" | "danger" | "warning" | "idle";
 
-const DOT: Record<Status, string> = {
-  success: "bg-success",
-  danger: "bg-danger",
-  warning: "bg-warning",
-  idle: "bg-fg-muted",
+const TONE: Record<Status, string> = {
+  success: "text-success",
+  danger: "text-danger",
+  warning: "text-warning",
+  idle: "text-fg-muted",
 };
 
-export function StatusDot({
+/** The shape says what the status is even without color (WCAG 1.4.1); the tone only reinforces it. */
+const SHAPE: Record<Status, LucideIcon> = {
+  success: CircleCheck,
+  danger: OctagonAlert,
+  warning: TriangleAlert,
+  idle: CircleDashed,
+};
+
+/**
+ * Status icon: replaces the old colored dot. Pass `icon` when a more specific shape reads better
+ * (a clock for "queued", a bell for "needs review"); `live` shows a spinner for work in progress.
+ */
+export function StatusIcon({
   status,
   live,
+  icon,
+  size = 14,
   className,
 }: {
   status: Status;
   live?: boolean;
+  icon?: LucideIcon;
+  size?: number;
   className?: string;
 }) {
-  return <span className={cn("atlas-dot", DOT[status], live && "live", className)} aria-hidden />;
+  const Icon = live ? LoaderCircle : (icon ?? SHAPE[status]);
+  return (
+    <Icon
+      size={size}
+      strokeWidth={2}
+      aria-hidden
+      className={cn("shrink-0", TONE[status], live && "animate-spin", className)}
+    />
+  );
 }
 
-/** E · status indicator — the only badge where color carries meaning. */
+/** E – status indicator: the only badge where color carries meaning. */
 export function StatusBadge({
   status,
   live,
+  icon,
   children,
 }: {
   status: Status;
   live?: boolean;
+  icon?: LucideIcon;
   children: ReactNode;
 }) {
   return (
     <span className={cn(base, status === "idle" && "text-fg-muted")}>
-      <StatusDot status={status} live={live} />
+      <StatusIcon status={status} live={live} icon={icon} size={13} />
       {children}
     </span>
   );
 }
 
-/** A · split key/value (project header). */
+/** A – split key/value (project header). */
 export function KeyValueBadge({
   k,
   children,
@@ -65,17 +102,17 @@ export function KeyValueBadge({
   );
 }
 
-/** C · demo / sandbox data: dashed border, mono label, amber dot ("not real data" is a real status). */
+/** C – demo / sandbox data: dashed border, mono label, amber icon ("not real data" is a real status). */
 export function DemoBadge() {
   return (
     <span className={cn(base, "border-dashed font-mono font-normal")}>
-      <StatusDot status="warning" />
+      <StatusIcon status="warning" icon={CircleAlert} size={13} />
       demo data
     </span>
   );
 }
 
-/** D · plan tier: contrast rises with tier, no color. */
+/** D – plan tier: contrast rises with tier, no color. */
 export function TierBadge({ planKey, name }: { planKey: string; name: string }) {
   if (planKey === "enterprise") {
     return (
@@ -101,7 +138,7 @@ export function TierBadge({ planKey, name }: { planKey: string; name: string }) 
   );
 }
 
-/** B · plain/icon badge. */
+/** B – plain/icon badge. */
 export function Badge({
   icon,
   children,

@@ -131,14 +131,14 @@ export function lifecycleView(
     if (i < current) return { ...base, state: "done" as const, status: "done", progress: 100 };
     if (i === current && approved)
       return stale
-        ? { ...base, state: "active" as const, status: "approved · review needed", progress: 100 }
+        ? { ...base, state: "active" as const, status: "approved – review needed", progress: 100 }
         : { ...base, state: "done" as const, status: "approved", progress: 100 };
     if (i === current) {
       const pct = Math.max(0, Math.min(100, Math.round(opts.progress ?? 0)));
       return {
         ...base,
         state: "active" as const,
-        status: pct > 0 ? `current · ${pct}%` : "current",
+        status: pct > 0 ? `current – ${pct}%` : "current",
         progress: pct,
       };
     }
@@ -151,7 +151,7 @@ export function lifecycleView(
       return {
         segments,
         approved,
-        title: "Architecture approved · review needed",
+        title: "Architecture approved – review needed",
         description: `${which} is approved, but it may no longer match the project: ${opts.approval!.reasons.join(" ")} Review it in the Architecture tab. ${NO_TERRAFORM}`,
       };
     return {
@@ -162,5 +162,5 @@ export function lifecycleView(
     };
   }
   const s = LIFECYCLE[current]!;
-  return { segments, approved, title: `Current stage · ${s.label}`, description: s.description };
+  return { segments, approved, title: `Current stage – ${s.label}`, description: s.description };
 }

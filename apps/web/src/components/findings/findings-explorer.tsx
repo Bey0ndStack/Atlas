@@ -4,9 +4,9 @@ import { ChevronDown, ExternalLink, LoaderCircle, MapPin, ShieldOff, Undo2 } fro
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Finding } from "@atlas/domain";
-import { SEVERITIES, SEVERITY_LABEL, SEVERITY_STATUS } from "./severity";
+import { SEVERITIES, SEVERITY_LABEL } from "./severity";
 import { filterFindings, statusOf, type FindingStatus } from "./filters";
-import { StatusDot } from "@/components/ui/badges";
+import { SeverityIcon } from "@/components/findings/severity-icon";
 import { Button } from "@/components/ui/button";
 import { Mono, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -112,7 +112,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
               severity.has(s) && "bg-elevated text-fg border-line-strong",
             )}
           >
-            <StatusDot status={SEVERITY_STATUS[s]} />
+            <SeverityIcon severity={s} />
             {SEVERITY_LABEL[s]}
             <Mono className="text-fg-muted text-[11px]">{n}</Mono>
           </button>
@@ -151,7 +151,7 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
             {ruleIds.map((id) => (
               <option key={id} value={id}>
                 {id}
-                {rules[id] ? ` · ${rules[id]!.name}` : ""}
+                {rules[id] ? ` – ${rules[id]!.name}` : ""}
               </option>
             ))}
           </select>
@@ -247,7 +247,7 @@ function FindingRow({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; rul
         onClick={() => setOpen((o) => !o)}
       >
         <span className="mt-[5px] flex w-24 shrink-0 items-center gap-1.5 max-sm:w-[4.25rem]">
-          <StatusDot status={SEVERITY_STATUS[f.severity]} />
+          <SeverityIcon severity={f.severity} />
           <span className="text-fg-2 text-xs">{SEVERITY_LABEL[f.severity]}</span>
         </span>
         <span className="min-w-0 flex-1">
@@ -257,9 +257,9 @@ function FindingRow({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; rul
               {f.ruleId} v{f.ruleVersion}
             </Mono>
             <span>{CATEGORY_LABEL[f.category]}</span>
-            <span>· {ASSESSMENT_LABEL[f.assessment]}</span>
+            <span>– {ASSESSMENT_LABEL[f.assessment]}</span>
             {f.override ? (
-              <span>· {f.override.state === "active" ? "overridden" : "override out of date"}</span>
+              <span>– {f.override.state === "active" ? "overridden" : "override out of date"}</span>
             ) : null}
           </span>
         </span>
@@ -340,7 +340,7 @@ function FindingDetail({ f, rule, ...p }: FindingsExplorerProps & { f: Finding; 
                     ) : (
                       <span className="text-fg-2">{r.title}</span>
                     )}
-                    <span className="text-fg-muted text-xs"> · {r.publisher}</span>
+                    <span className="text-fg-muted text-xs"> – {r.publisher}</span>
                   </li>
                 ))}
               </ul>
@@ -382,7 +382,7 @@ function OverrideControls({ f, editable, onOverride, onRevoke }: FindingsExplore
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-fg-2">
-          Overridden: “{f.override.reason}” ·{" "}
+          Overridden: “{f.override.reason}” –{" "}
           {new Date(f.override.at).toLocaleDateString("en", { dateStyle: "medium" })}
         </span>
         {onRevoke ? (

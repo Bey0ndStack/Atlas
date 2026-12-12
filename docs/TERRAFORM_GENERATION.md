@@ -56,3 +56,24 @@ authorization and user-scoped credentials, with destructive changes highlighted.
   environment has none of them. Formatting follows `terraform fmt` rules by construction; treat it as unconfirmed until
   the isolated runner (RUN-01) exists or someone runs it by hand.
 - Generator policy, not IR properties: `required_version >= 1.6.0` and the choice to give each NAT gateway its own Elastic IP.
+
+## Determinism guarantees (tested)
+
+The generator and the rules are the deterministic path: no model, clock, randomness, network or environment. These
+properties are pinned by `packages/domain/src/terraform/determinism.test.ts`:
+
+- **Golden tree.** The full-stack fixture (`fullStackExample()` – network, edge, compute and data modules) must match
+  `packages/domain/src/terraform/golden/full-stack/` byte for byte, and a stale golden file fails too. Regenerate with
+  `UPDATE_GOLDEN=1 npx vitest run src/terraform/determinism.test.ts` (from `packages/domain`) and review the diff
+  like code. This proves the output is stable, **not** that it passes `terraform validate` or `plan`.
+- **Order independence.** 25 seeded shuffles of resources, relationships and property keys produce identical bytes
+  (network-only and full stack); findings are identical under shuffles.
+- **Clean files.** LF only, one trailing newline, no tabs or trailing spaces, no timestamps, no machine paths, no
+  `undefined`/`NaN`/`[object Object]`, no credential-shaped values; files come out sorted with no duplicates.
+- **Purity of the core.** Source in `rules/`, `terraform/`, `ir/`, `architecture/` and `requirements/` may not use
+  `Date.now`, `new Date()`, `Math.random`, `randomUUID`, `fetch`, `process.env`, timers, or Node network/file modules.
+- **Registry shape.** Rule ids are unique; each rule has a name, description, remediation, required evidence, a
+  version ≥ 1 and at least one reference (https, or a `/docs/` path for Atlas's own); structural and provenance rules
+  cannot be disabled (ADR-0015).
+
+When you add a template module or a rule, extend the fixture and regenerate the golden tree in the same change.

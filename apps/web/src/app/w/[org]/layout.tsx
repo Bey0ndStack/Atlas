@@ -6,7 +6,7 @@ import { AtlasLogo } from "@/components/brand/atlas-logo";
 import { ThemeToggle } from "@/components/theme";
 import { TierBadge } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
-import { MobileNav, SidebarNav } from "@/components/workspace/sidebar-nav";
+import { BottomNav, SidebarNav } from "@/components/workspace/sidebar-nav";
 import { VerifyEmailBanner } from "@/components/workspace/verify-banner";
 import { getPlan } from "@/server/billing/plans";
 import { actorFrom, requireUser } from "@/server/auth/current";
@@ -84,10 +84,9 @@ export default async function WorkspaceLayout({
             {signOut}
           </div>
         </div>
-        <MobileNav orgSlug={ctx.organizationSlug} />
       </header>
 
-      <main id="main-content" className="min-w-0 flex-1">
+      <main id="main-content" className="min-w-0 flex-1 pb-20 md:pb-0">
         <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-6 sm:px-8 sm:py-8">
           {!user.emailVerifiedAt ? (
             <VerifyEmailBanner email={user.email} devMailbox={env().MAIL_TRANSPORT === "outbox"} />
@@ -95,6 +94,8 @@ export default async function WorkspaceLayout({
           {children}
         </div>
       </main>
+
+      <BottomNav orgSlug={ctx.organizationSlug} />
     </div>
   );
 }
