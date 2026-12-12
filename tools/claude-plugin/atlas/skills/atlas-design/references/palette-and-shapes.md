@@ -1,6 +1,6 @@
 # Palette and status shapes (snapshot)
 
-**Verified on 2026-12-12** against `apps/web/src/styles/tokens.css` on branch `feat/brand-design-streaming` (PR #143).
+**Verified on 2026-12-12** against `apps/web/src/styles/tokens.css` on `main` `f27cbb9` (PR #143, merged).
 If the file changed since, the file wins.
 
 | Role                       | Dark                              | Light                             |
