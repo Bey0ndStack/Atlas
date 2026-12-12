@@ -11,6 +11,8 @@ import { ApiError, call, json } from "../architecture/api";
 import { SEVERITIES, SEVERITY_LABEL } from "../findings/severity";
 
 import { filterRules } from "./filters";
+import { Select } from "@/components/ui/select";
+import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 
 type Rule = {
   id: string;
@@ -105,101 +107,95 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
               onChange={(e) => setQ(e.target.value)}
             />
           </label>
-          <select
+          <Select
             aria-label="Category"
-            className={select}
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">All categories</option>
-            {Object.entries(CATEGORY).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setCategory}
+            options={[
+              { value: "", label: "All categories" },
+              ...Object.entries(CATEGORY).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+          />
+          <Select
             aria-label="Severity"
-            className={select}
             value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
-          >
-            <option value="">All severities</option>
-            {SEVERITIES.map((s) => (
-              <option key={s} value={s}>
-                {SEVERITY_LABEL[s]}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setSeverity}
+            options={[
+              { value: "", label: "All severities" },
+              ...SEVERITIES.map((s) => ({
+                value: s,
+                label: SEVERITY_LABEL[s],
+                icon: <SeverityIcon severity={s} />,
+              })),
+            ]}
+          />
+          <Select
             aria-label="Behaviour"
-            className={select}
             value={mode}
-            onChange={(e) => setMode(e.target.value)}
-          >
-            <option value="">Any behaviour</option>
-            <option value="blocking">Blocking</option>
-            <option value="advisory">Non-blocking</option>
-            <option value="overridable">Overridable</option>
-            <option value="disabled">Disabled here</option>
-          </select>
+            onValueChange={setMode}
+            options={[
+              { value: "", label: "Any behaviour" },
+              { value: "blocking", label: "Blocking" },
+              { value: "advisory", label: "Non-blocking" },
+              { value: "overridable", label: "Overridable" },
+              { value: "disabled", label: "Disabled here" },
+            ]}
+          />
         </div>
         <p className="text-fg-muted text-xs" role="status">
           {shown.length} of {rules.length} rules – {rules.filter((r) => !r.enabled).length} disabled in this
           workspace
         </p>
         {shown.length ? (
-          <div className="border-line relative overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[640px] text-[13px]">
-              <thead className="bg-surface text-fg-muted text-xs">
-                <tr>
-                  <th className="h-9 px-3 text-left font-medium">Rule</th>
-                  <th className="px-3 text-left font-medium">Category</th>
-                  <th className="px-3 text-left font-medium">Severity</th>
-                  <th className="px-3 text-left font-medium">Behaviour</th>
-                  <th className="px-3 text-right font-medium">State</th>
-                </tr>
-              </thead>
-              <tbody className="divide-line divide-y">
-                {shown.map((r) => (
-                  <tr
-                    key={r.id}
-                    className={cn("hover:bg-elevated cursor-pointer", selected === r.id && "bg-surface")}
-                    onClick={() => choose(r.id)}
-                  >
-                    <td className="px-3 py-2.5">
-                      <button
-                        type="button"
-                        className="text-left outline-none focus-visible:underline"
-                        onClick={() => choose(r.id)}
-                        aria-pressed={selected === r.id}
-                      >
-                        <Mono className="text-fg-muted mr-2 text-[11px]">{r.id}</Mono>
-                        <span className="text-fg">{r.name}</span>
-                      </button>
-                    </td>
-                    <td className="text-fg-2 px-3">{CATEGORY[r.category]}</td>
-                    <td className="px-3">
-                      <span className="text-fg-2 flex items-center gap-1.5">
-                        <SeverityIcon severity={r.severity} /> {SEVERITY_LABEL[r.severity]}
-                      </span>
-                    </td>
-                    <td className="text-fg-2 px-3 text-xs">
-                      {r.blocking ? "Blocking" : "Non-blocking"}
-                      {r.overridable ? " – overridable" : ""}
-                    </td>
-                    <td className="px-3 text-right text-xs">
-                      {r.enabled ? (
-                        <span className="text-fg-2">Enabled</span>
-                      ) : (
-                        <span className="text-fg font-medium">Disabled</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="min-w-[640px] text-[13px]">
+            <THead>
+              <tr>
+                <TH className="text-left">Rule</TH>
+                <TH className="text-left">Category</TH>
+                <TH className="text-left">Severity</TH>
+                <TH className="text-left">Behaviour</TH>
+                <TH className="text-right">State</TH>
+              </tr>
+            </THead>
+            <tbody>
+              {shown.map((r) => (
+                <TR
+                  key={r.id}
+                  className={cn("cursor-pointer", selected === r.id && "bg-brand/10 hover:bg-brand/10")}
+                  onClick={() => choose(r.id)}
+                >
+                  <TD className="h-12">
+                    <button
+                      type="button"
+                      className="text-left outline-none focus-visible:underline"
+                      onClick={() => choose(r.id)}
+                      aria-pressed={selected === r.id}
+                    >
+                      <Mono className="text-fg-muted mr-2 text-[11px]">{r.id}</Mono>
+                      <span className="text-fg">{r.name}</span>
+                    </button>
+                  </TD>
+                  <TD className="text-fg-2 h-12">{CATEGORY[r.category]}</TD>
+                  <TD className="h-12">
+                    <span className="text-fg-2 flex items-center gap-1.5">
+                      <SeverityIcon severity={r.severity} /> {SEVERITY_LABEL[r.severity]}
+                    </span>
+                  </TD>
+                  <TD className="text-fg-2 h-12 text-xs">
+                    {r.blocking ? "Blocking" : "Non-blocking"}
+                    {r.overridable ? " – overridable" : ""}
+                  </TD>
+                  <TD className="h-12 text-right text-xs">
+                    {r.enabled ? (
+                      <span className="text-fg-2">Enabled</span>
+                    ) : (
+                      <span className="text-fg font-medium">Disabled</span>
+                    )}
+                  </TD>
+                </TR>
+              ))}
+            </tbody>
+          </Table>
         ) : (
           <EmptyState
             icon={<ShieldCheck />}
@@ -211,7 +207,7 @@ export function RulesRegistry({ org, canManage }: { org: string; canManage: bool
       <aside
         ref={detailRef}
         aria-label="Rule details"
-        className="border-line relative self-start rounded-lg border p-4 lg:sticky lg:top-4"
+        className="border-line bg-surface/40 shadow-card relative self-start rounded-xl border p-4 lg:sticky lg:top-4"
       >
         {current ? (
           <RuleDetail

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select";
 
 /**
  * M5 journeys against the real API (no AI provider, local embeddings, in-process ingestion worker):
@@ -47,7 +48,7 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   await expect(list).toBeVisible();
   const total = await list.locator(":scope > li").count();
   expect(total).toBeGreaterThan(1);
-  await page.getByLabel("Blocking").selectOption("blocking");
+  await choose(page, page.getByRole("combobox", { name: "Blocking" }), "Blocking");
   const blocking = await list.locator(":scope > li").count();
   expect(blocking).toBeGreaterThan(0);
   expect(blocking).toBeLessThanOrEqual(total);
@@ -79,10 +80,10 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   // E2E-04: making the database public raises SEC-001 on the canvas; fixing it on the canvas clears it.
   const inspector = page.getByRole("complementary", { name: "Inspector" });
   const publicProp = inspector.locator("#prop-orders_db-publicly_accessible");
-  await publicProp.selectOption("true");
+  await choose(page, publicProp, "true");
   await expect(inspector).toContainText("SEC-001");
   await expect(page.getByTestId("node-orders_db")).toBeVisible();
-  await publicProp.selectOption("false");
+  await choose(page, publicProp, "false");
   await expect(inspector).not.toContainText("SEC-001");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Unsaved changes (local)")).toHaveCount(0);
@@ -119,6 +120,7 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   await page.goto(`${workspace}/knowledge`);
   await expect(page.getByRole("heading", { name: "Knowledge base" })).toBeVisible();
   await expect(page.getByText("local lexical baseline, not semantic")).toBeVisible();
+  await page.getByRole("tab", { name: /^Sources/ }).click();
   await page.getByRole("button", { name: "Add a private document" }).click();
   await page.getByLabel("Name").fill("Payments runbook");
   await page
@@ -130,6 +132,7 @@ test("findings, public-DB fix on the canvas, rules, knowledge base and light the
   const row = page.getByRole("row").filter({ hasText: "Payments runbook" });
   await expect(row).toContainText("Indexed", { timeout: 30_000 });
   await expect(row).toContainText(/private/i);
+  await page.getByRole("tab", { name: /Ask and search/ }).click();
   await page.getByPlaceholder(/RDS database/).fill("quartzline payments ledger failover");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const hits = page.getByRole("list", { name: "Retrieved passages" });

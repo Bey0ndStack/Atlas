@@ -36,7 +36,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await page.goto(`${workspace}/projects/new`);
   await page.getByLabel("Project name").fill("Shop on AWS");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page.getByRole("heading", { name: "Shop on AWS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shop on AWS" })).toBeVisible({ timeout: 45_000 }); // a cold dev-server compile of the project route
   await expect(page.getByText("0 of 8 critical requirements confirmed")).toBeVisible();
 
   await page.getByLabel("Message").fill(PROMPT);
@@ -69,7 +69,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await expect(page.getByRole("list", { name: "Project progress" })).toContainText("current – 100%");
 
   // Alternatives (E2E-03).
-  await page.getByRole("link", { name: "Continue to architecture →" }).click();
+  await page.getByRole("link", { name: /Continue to architecture/ }).click();
   await page.getByRole("button", { name: "Approve revision 3" }).click();
   await page.getByRole("button", { name: "Generate alternatives" }).click();
   const fargate = page.getByRole("article", { name: "ECS on Fargate behind an ALB" });
@@ -152,9 +152,9 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
 
   // The project list uses the same truthful label.
   await page.goto(`${workspace}/projects`);
-  await expect(page.getByRole("row").filter({ hasText: "Shop on AWS" })).toContainText(
-    "Architecture approved",
-  );
+  await expect(
+    page.getByRole("list", { name: "Projects" }).getByRole("listitem").filter({ hasText: "Shop on AWS" }),
+  ).toContainText("Architecture approved");
 
   // Landing page: what works today is listed; generated Terraform is described as not validated.
   await page.goto("/");

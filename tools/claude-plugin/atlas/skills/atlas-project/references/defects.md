@@ -57,4 +57,6 @@ Zero axe `color-contrast` violations in both themes on 26 pages; (the 2026-12-11
 | D-26 dots as status and decoration | #143 | 2026-12-12 | Owner asked for no dots: status now icon shapes, dashes in lists, line grids; `no-dots.test.ts` enforces it |
 | D-27 reply appeared only after the whole model answer | #143 | 2026-12-12 | Chat streams over SSE with Stop; live-provider behaviour not yet verified (ADR-0022) |
 
+| D-28 native browser dropdowns, plain tables, history column leaving a large empty area, flat buttons, bare search, heavy scrollbars, cramped chat | #145 | 2026-12-12 | Reported by the owner with 9 screenshots of the live app (ADR-0023). Also fixed on the way: `rounded-xl/2xl` produced no CSS because the theme had removed those radii; the chat widened the page on a phone (grid column without `minmax(0,1fr)`) |
+
 Still open: D-13 … D-17, D-20 … D-22. New since 2026-12-11: **D-24** the SMTP transport is only unit-tested with a mocked `nodemailer`; no real mail has been sent.

@@ -1,13 +1,14 @@
-import { Alert, Section } from "@/components/ui/primitives";
+import Link from "next/link";
+import { Card } from "@/components/ui/card";
+import { Alert } from "@/components/ui/primitives";
+import { ActivityFeed } from "@/components/workspace/activity-feed";
 import { RequirementsWorkspace } from "@/components/requirements/requirements-workspace";
 import { ProjectLifecycle } from "@/components/workspace/project-lifecycle";
-import { describeActivity, timeAgo } from "@/lib/format";
 import { actorFrom, requireUser } from "@/server/auth/current";
 import { orNotFound } from "@/server/pages";
 import { getProject, getProjectActivity } from "@/server/projects/service";
 import { getRequirementsProgress } from "@/server/requirements/progress";
 import { can } from "@/server/tenancy/permissions";
-import { ArchiveProjectForm, EditProjectForm } from "../project-forms";
 
 export async function generateMetadata({ params }: { params: Promise<{ project: string }> }) {
   return { title: (await params).project };
@@ -26,6 +27,7 @@ export default async function ProjectWorkspacePage({
     project.stage === "REQUIREMENTS" ? getRequirementsProgress(ctx, project.id) : Promise.resolve(0),
   ]);
   const archived = Boolean(project.archivedAt);
+  const base = `/w/${ctx.organizationSlug}/projects/${project.slug}`;
 
   return (
     <>
@@ -50,85 +52,48 @@ export default async function ProjectWorkspacePage({
         )}
       </ProjectLifecycle>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-10">
-          {archived ? (
-            <p className="text-fg-2 border-line border-l-2 pl-3 text-[13px]">
-              This project is archived and read-only until restored. Its history is preserved.
-            </p>
-          ) : null}
+      {archived ? (
+        <p className="text-fg-2 border-line mt-8 border-l-2 pl-3 text-[13px]">
+          This project is archived and read-only until restored. Its history is preserved.
+        </p>
+      ) : null}
 
-          <Section title="Details">
-            <EditProjectForm
-              orgSlug={ctx.organizationSlug}
-              projectId={project.id}
-              name={project.name}
-              description={project.description}
-              readOnly={archived || !can(ctx.role, "project:update")}
-            />
-          </Section>
-
-          {can(ctx.role, "project:archive") ? (
-            <Section
-              title={archived ? "Restore project" : "Archive project"}
-              description={
-                archived
-                  ? "Make this project active and editable again."
-                  : "Archived projects are read-only and don’t count toward your plan’s limit. Nothing is deleted."
-              }
-              className="border-line border-t pt-8"
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <Card
+          title="Recent activity"
+          action={
+            <Link
+              href={`${base}/activity`}
+              className="text-fg-2 hover:text-fg text-xs font-medium underline-offset-4 hover:underline"
             >
-              <ArchiveProjectForm orgSlug={ctx.organizationSlug} projectId={project.id} archived={archived} />
-            </Section>
-          ) : null}
-        </div>
+              All activity
+            </Link>
+          }
+        >
+          <ActivityFeed items={activity} compact allHref={`${base}/activity`} />
+        </Card>
 
-        <aside aria-label="Project summary" className="space-y-8">
-          <Section title="Properties">
-            <dl className="divide-line border-line divide-y border-y text-[13px]">
-              {[
-                ["identifier", project.slug],
-                ["id", project.id.slice(0, 8)],
-                ["provider", project.cloudProvider.toLowerCase()],
-                ["iac", "terraform"],
-                ["created", project.createdAt.toISOString().slice(0, 10)],
-              ].map(([k, v]) => (
-                <div key={k} className="flex h-9 items-center justify-between gap-3">
-                  <dt className="text-fg-muted">{k}</dt>
-                  <dd
-                    className="text-fg-2 truncate font-mono text-xs"
-                    title={k === "id" ? project.id : undefined}
-                  >
-                    {v}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-
-          <Section title="History">
-            <ol className="border-line space-y-4 border-l pl-4">
-              {activity.map((a) => (
-                <li key={a.id} className="relative text-[13px]">
-                  <span className="bg-line-strong absolute top-[11px] -left-4 h-px w-3" aria-hidden />
-                  <p className="text-fg-2">
-                    <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
-                    {describeActivity(a.action)}
-                    {Array.isArray(a.metadata.fields) ? (
-                      <span className="text-fg-muted font-mono text-xs">
-                        {" "}
-                        ({(a.metadata.fields as string[]).join(", ")})
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="text-fg-muted text-xs" title={a.createdAt.toISOString()}>
-                    {timeAgo(a.createdAt)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        </aside>
+        <Card title="Properties" aria-label="Project summary">
+          <dl className="divide-line divide-y text-[13px]">
+            {[
+              ["identifier", project.slug],
+              ["id", project.id.slice(0, 8)],
+              ["provider", project.cloudProvider.toLowerCase()],
+              ["iac", "terraform"],
+              ["created", project.createdAt.toISOString().slice(0, 10)],
+            ].map(([k, v]) => (
+              <div key={k} className="flex h-9 items-center justify-between gap-3 first:pt-0 last:pb-0">
+                <dt className="text-fg-muted">{k}</dt>
+                <dd
+                  className="text-fg-2 truncate font-mono text-xs"
+                  title={k === "id" ? project.id : undefined}
+                >
+                  {v}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       </div>
     </>
   );

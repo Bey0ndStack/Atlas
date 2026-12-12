@@ -3,7 +3,8 @@
 **Direction:** a precise developer tool that is easy to sit in for hours. Cool slate surfaces, soft off-white type
 and **one calm azure accent** for the single primary action, active navigation, focus and selection. Status colors
 appear only for real status, are muted, and are always paired with an icon shape – there are no dots anywhere.
-Decision records: [ADR-0021](adr/0021-contour-calm.md) (palette, no dots, mobile bottom bar),
+Decision records: [ADR-0023](adr/0023-ui-components-pass.md) (Select, buttons, card tables, Activity page, tabs, chat),
+[ADR-0021](adr/0021-contour-calm.md) (palette, no dots, mobile bottom bar),
 [ADR-0018](adr/0018-contour-identity.md) (logo geometry, typeface), [ADR-0010](adr/0010-monochrome-design-system.md)
 (token structure and restraint), [ADR-0017](adr/0017-official-aws-icons-and-lucide.md) (icons).
 
@@ -64,18 +65,22 @@ display (landing) 48/600 −0.03em. Sentence case.
 
 ## Components (`apps/web/src/components/ui`, `apps/web/src/components/workspace`)
 
-| Component                                                                                                | Notes                                                                                                       |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Button` / `ButtonLink`                                                                                  | primary (azure, one per view; neutral when disabled), secondary, ghost, danger; 32px (36px mobile)          |
-| `KeyValueBadge`                                                                                          | split `key │ value` — project header (`cloud │ AWS`)                                                        |
-| `DemoBadge`                                                                                              | dashed border, mono `demo data`, alert icon                                                                 |
-| `TierBadge`                                                                                              | Community → Pro/Team → Enterprise: rising contrast (Enterprise inverted), no accent color                   |
-| `StatusBadge` / `StatusIcon`                                                                             | the only colored elements; shape per state (check, octagon, triangle, dashed circle); `live` = spinning arc |
-| `LifecycleStepper`                                                                                       | one hairline container, equal segments; done / active / planned from the real project stage                 |
-| `Table`, `THead`, `TH`, `TR`, `TD`                                                                       | surface header, 44px rows, hairline dividers, elevated hover                                                |
-| `Section`, `Divider`, `Alert` (icon per tone), `EmptyState`, `Field`, `Input`, `Textarea`, `Mono`, `Kbd` |                                                                                                             |
-| `PageHeader`                                                                                             | back link, title + badges, description, divider                                                             |
-| `SidebarNav` / `BottomNav`                                                                               | 240px sidebar on ≥768px; fixed bottom tab bar (5 items, safe-area padding) on mobile                        |
+| Component                                                                                                | Notes                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button` / `ButtonLink`                                                                                  | primary (azure with lit edge, hover sheen and glow; one per view; neutral when disabled), secondary, ghost, danger; 32px (36px mobile); `atlas-btn-nudge` moves an arrow icon on hover |
+| `Select`                                                                                                 | the only dropdown (ARIA select-only combobox, portal menu, icons/hints, typeahead); never a native `<select>`                                                                          |
+| `Tabs`                                                                                                   | WAI-ARIA tabs: `underline` for pages, `segmented` for switches inside a panel                                                                                                          |
+| `Card`                                                                                                   | titled card for side information (recent activity, properties, settings sections)                                                                                                      |
+| `ProjectList`, `ActivityFeed`                                                                            | project rows with a stage icon tile; timeline with an icon per event kind, grouped by day                                                                                              |
+| `KeyValueBadge`                                                                                          | split `key │ value` — project header (`cloud │ AWS`)                                                                                                                                   |
+| `DemoBadge`                                                                                              | dashed border, mono `demo data`, alert icon                                                                                                                                            |
+| `TierBadge`                                                                                              | plan chip with a plan icon (Sprout, Zap, Users, Building2); Enterprise inverted                                                                                                        |
+| `StatusBadge` / `StatusIcon`                                                                             | the only colored elements; shape per state (check, octagon, triangle, dashed circle); `live` = spinning arc                                                                            |
+| `LifecycleStepper`                                                                                       | one hairline container, equal segments; done / active / planned from the real project stage                                                                                            |
+| `Table`, `THead`, `TH`, `TR`, `TD`                                                                       | rounded card, small-caps header band, 56px rows (48px dense), hairline dividers, accent edge on hover                                                                                  |
+| `Section`, `Divider`, `Alert` (icon per tone), `EmptyState`, `Field`, `Input`, `Textarea`, `Mono`, `Kbd` |                                                                                                                                                                                        |
+| `PageHeader`                                                                                             | back link, title + badges, description, divider                                                                                                                                        |
+| `SidebarNav` / `BottomNav`                                                                               | 240px sidebar on ≥768px; fixed bottom tab bar (5 items, safe-area padding) on mobile                                                                                                   |
 
 Icons ([ADR-0017](adr/0017-official-aws-icons-and-lucide.md)):
 
@@ -92,7 +97,9 @@ Icons ([ADR-0017](adr/0017-official-aws-icons-and-lucide.md)):
 ## Layout rules
 
 Prefer whitespace and dividers to containers — don't put everything in a card. Main content max 1200px,
-32px padding (16px mobile). Settings use two-column rows. Lists of projects are tables, not card grids.
+32px padding (16px mobile). Settings use two-column rows. Lists of projects are rows (`ProjectList`), not card grids.
+A project's overview stays about the work; its history is the Activity tab and Details/Archive are the Settings tab.
+Scrollbars are thin and themed (`globals.css`).
 
 ## Mobile (below 768px)
 

@@ -19,5 +19,10 @@ Status shapes: success `CircleCheck`, danger/critical `OctagonAlert`, warning/hi
 Atlas icon set (15): contour, requirements, alternatives, design, validation, terraform, review, knowledge, rules,
 cost, region, export, security, analyst, spark.
 
+Shape and effect tokens (same in both themes unless noted): radius `sm 6 / md 8 / lg 12 / xl 14 / 2xl 20` px;
+button shadows and gradients are tokens (`--atlas-btn-top-light`, `--atlas-btn-sheen`, `--atlas-btn-shadow-primary`,
+`…-primary-hover`, `…-secondary`, `…-secondary-hover`, `--atlas-btn-glow`, `--atlas-highlight`,
+`--atlas-highlight-strong`, `--atlas-seg-shadow`), each with a dark and a light value.
+
 Why cool slate and azure: long sessions in a developer tool; saturated lime on warm graphite (ADR-0018) was loud and
 looked unlike the mature tools the owner pointed to. This is a comfort hypothesis, not a measurement.

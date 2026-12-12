@@ -24,5 +24,6 @@
 | [0020](0020-single-instance-aws-deployment.md)            | Single-instance AWS deployment for development and first customers      | Accepted                                           |
 | [0021](0021-contour-calm.md)                              | Contour Calm: calmer palette, shapes instead of dots, mobile bottom bar | Accepted                                           |
 | [0022](0022-streaming-chat-replies.md)                    | Streaming chat replies over Server-Sent Events                          | Accepted                                           |
+| [0023](0023-ui-components-pass.md)                        | Component pass: themed Select, buttons, card tables, Activity, tabs     | Accepted                                           |
 
 Format: Context · Decision · Consequences. New ADRs are append-only; superseded ones are marked, not deleted.

@@ -2,13 +2,14 @@
 
 Knowledge and update protocol for **Atlas by BeyondStack** (AI architecture → Terraform SaaS).
 
-| Skill                      | Use it when you ask…                                                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `atlas-project`            | "where is Atlas now?", "what is blocked?", "what are the known bugs?", "why did we decide X?", "what did the Claude evaluation show?", "what do we need to deploy?" |
-| `atlas-research`           | "who are the competitors?", "how do we improve the UI/UX / the chat / the AI architecture / frontend or backend performance?"                                       |
-| `atlas-design`             | "what are the design rules?", "is this on-brand?", "why no dots?", "phone layout", "how should the chat reply animate?"                                             |
-| `atlas-deterministic-path` | "strengthen the generator / rules", "golden tree", "add a template module or a rule", "is the Terraform validated?"                                                 |
-| `atlas-refresh`            | "update the plugin", "refresh Atlas state", "sync the plugin with the repo", or at the end of any working session                                                   |
+| Skill                      | Use it when you ask…                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atlas-project`            | "where is Atlas now?", "what is blocked?", "what are the known bugs?", "why did we decide X?", "what did the Claude evaluation show?", "what do we need to deploy?"  |
+| `atlas-research`           | "who are the competitors?", "how do we improve the UI/UX / the chat / the AI architecture / frontend or backend performance?"                                        |
+| `atlas-design`             | "what are the design rules?", "is this on-brand?", "why no dots?", "which dropdown / button / table do I use?", "phone layout", "how should the chat reply animate?" |
+| `atlas-ui-review`          | "review the UI", "take screenshots", "does it fit a phone?", the owner sends screenshots and asks to fix the look                                                    |
+| `atlas-deterministic-path` | "strengthen the generator / rules", "golden tree", "add a template module or a rule", "is the Terraform validated?"                                                  |
+| `atlas-refresh`            | "update the plugin", "refresh Atlas state", "sync the plugin with the repo", or at the end of any working session                                                    |
 
 ## How "live" works (read this)
 
@@ -31,7 +32,8 @@ Run the refresh at least: after every merged PR, after every working session, an
 .claude-plugin/plugin.json
 skills/atlas-project/        SKILL.md + references/{status,architecture,decisions,defects,ai-evals,deploy-and-owner-inputs,changelog}.md
 skills/atlas-research/       SKILL.md + references/{competitors,ux-ui,ai-architecture,performance}.md
-skills/atlas-design/         SKILL.md + references/palette-and-shapes.md
+skills/atlas-design/         SKILL.md + references/{palette-and-shapes,components}.md
+skills/atlas-ui-review/      SKILL.md + scripts/ui-shots.mjs (screenshots at 1440px and 390px, dark and light, overflow numbers)
 skills/atlas-deterministic-path/  SKILL.md (invariants, tests, how to extend the generator and the rules)
 skills/atlas-refresh/        SKILL.md (the update protocol)
 ```

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { choose, optionLabels } from "./select";
 
 /**
  * M4 designer journey (VIS-01…05) without any AI provider: import a draw.io diagram, edit on the canvas with
@@ -79,16 +80,18 @@ test("import, edit, undo/redo, save, reload, export and restore (VIS-01…05)", 
   const before = await blockingCount(page);
   const inspector = page.getByRole("complementary", { name: "Inspector" });
   await expect(inspector.getByLabel("Name")).toHaveValue("S3 bucket 1");
-  await inspector.locator("#prop-s3_bucket_1-versioning").selectOption("true");
+  await choose(page, inspector.locator("#prop-s3_bucket_1-versioning"), "true");
   await expect(inspector.locator("form").filter({ hasText: "versioning" })).toContainText("set by you");
   await expect(inspector.locator("form").filter({ hasText: "encryption" })).toContainText("unknown");
   await expect.poll(() => blockingCount(page)).toBe(before - 1);
 
   // Only catalog-valid connection types are offered.
-  await inspector.getByLabel("Connect to").selectOption({ label: "Orders DB (RDS PostgreSQL)" });
-  await expect(inspector.getByLabel("Connection type").locator("option")).toHaveText(["depends on"]);
-  await inspector.getByLabel("Connect to").selectOption({ label: "Storefront service (ECS service)" });
-  await expect(inspector.getByLabel("Connection type").locator("option")).toHaveText(["depends on"]);
+  const connectTo = inspector.getByRole("combobox", { name: "Connect to" });
+  const connectionType = inspector.getByRole("combobox", { name: "Connection type" });
+  await choose(page, connectTo, "Orders DB (RDS PostgreSQL)");
+  expect(await optionLabels(page, connectionType)).toEqual(["depends on"]);
+  await choose(page, connectTo, "Storefront service (ECS service)");
+  expect(await optionLabels(page, connectionType)).toEqual(["depends on"]);
 
   // Canvas connect: an unambiguous typed connection is added directly; otherwise only allowed types are offered.
   async function drag(fromId: string, toId: string) {
@@ -123,7 +126,7 @@ test("import, edit, undo/redo, save, reload, export and restore (VIS-01…05)", 
   await node(page, "s3_bucket_1").click();
   await expect(
     page.getByRole("complementary", { name: "Inspector" }).locator("#prop-s3_bucket_1-versioning"),
-  ).toHaveValue("true");
+  ).toContainText("true"); // the themed Select shows the chosen option as its text
   await expect(page.getByRole("complementary", { name: "Inspector" })).toContainText("connects to");
 
   // Export: real files.

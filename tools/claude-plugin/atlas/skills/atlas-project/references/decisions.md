@@ -4,28 +4,29 @@
 
 ## ADRs (docs/adr)
 
-| ADR         | Decision (one line)                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| 0001        | Modular monolith on Next.js (superseded in part by 0012)                                                 |
-| 0002        | Drizzle ORM · 0003 PostgreSQL                                                                            |
-| 0004        | Server-side session auth (hashed tokens in DB)                                                           |
-| 0005        | Organization tenancy (404 for non-members)                                                               |
-| 0006        | Requirements IR and Architecture IR are separate                                                         |
-| 0007        | **Deterministic Terraform generation** — templates, never the LLM                                        |
-| 0008        | Isolated Terraform runner (planned, not built)                                                           |
-| 0009        | Plans as configuration                                                                                   |
-| 0010 / 0011 | Monochrome design system / eye logo — **superseded by 0018**                                             |
-| 0012        | Next.js (web) + NestJS (API) hybrid monorepo                                                             |
-| 0013        | Multi-provider, multi-agent AI; independent architect panel                                              |
-| 0014        | Visual designer on the shared edit engine                                                                |
-| 0015        | Deterministic rule registry (30 rules)                                                                   |
-| 0016        | Knowledge base on pgvector (job table + in-process poller, not BullMQ)                                   |
-| 0017        | Official AWS Architecture Icons + Lucide                                                                 |
-| 0018        | Contour identity: logo geometry, Schibsted Grotesk (palette superseded by 0021)                          |
-| 0019        | AI cost accounting from an operator-supplied, dated price table                                          |
-| 0020        | Single-instance AWS deployment (EC2 + Docker Compose + Caddy)                                            |
-| 0021        | **Contour Calm**: cool slate + one azure accent, shapes instead of dots, mobile bottom bar               |
-| 0022        | **Streaming chat replies over SSE** (reply only; validation on the complete result; cancel = disconnect) |
+| ADR         | Decision (one line)                                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0001        | Modular monolith on Next.js (superseded in part by 0012)                                                                                       |
+| 0002        | Drizzle ORM · 0003 PostgreSQL                                                                                                                  |
+| 0004        | Server-side session auth (hashed tokens in DB)                                                                                                 |
+| 0005        | Organization tenancy (404 for non-members)                                                                                                     |
+| 0006        | Requirements IR and Architecture IR are separate                                                                                               |
+| 0007        | **Deterministic Terraform generation** — templates, never the LLM                                                                              |
+| 0008        | Isolated Terraform runner (planned, not built)                                                                                                 |
+| 0009        | Plans as configuration                                                                                                                         |
+| 0010 / 0011 | Monochrome design system / eye logo — **superseded by 0018**                                                                                   |
+| 0012        | Next.js (web) + NestJS (API) hybrid monorepo                                                                                                   |
+| 0013        | Multi-provider, multi-agent AI; independent architect panel                                                                                    |
+| 0014        | Visual designer on the shared edit engine                                                                                                      |
+| 0015        | Deterministic rule registry (30 rules)                                                                                                         |
+| 0016        | Knowledge base on pgvector (job table + in-process poller, not BullMQ)                                                                         |
+| 0017        | Official AWS Architecture Icons + Lucide                                                                                                       |
+| 0018        | Contour identity: logo geometry, Schibsted Grotesk (palette superseded by 0021)                                                                |
+| 0019        | AI cost accounting from an operator-supplied, dated price table                                                                                |
+| 0020        | Single-instance AWS deployment (EC2 + Docker Compose + Caddy)                                                                                  |
+| 0021        | **Contour Calm**: cool slate + one azure accent, shapes instead of dots, mobile bottom bar                                                     |
+| 0022        | **Streaming chat replies over SSE** (reply only; validation on the complete result; cancel = disconnect)                                       |
+| 0023        | **Component pass**: themed `Select` (no native dropdowns), new buttons, card tables, Activity and Settings tabs, knowledge tabs, chat redesign |
 
 ## Product decisions (owner-confirmed unless noted)
 

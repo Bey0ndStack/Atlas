@@ -1,7 +1,7 @@
 {
   "name": "atlas",
-  "version": "0.2.0",
-  "description": "Living knowledge base for Atlas by BeyondStack: current project state, architecture, decisions, known defects, AI/Terraform evaluation results, a research section (competitors, UI/UX, AI architecture, frontend/backend performance) and a refresh protocol that keeps all of it current. Also holds the design rules (Contour Calm) and the deterministic-path invariants.",
+  "version": "0.3.0",
+  "description": "Living knowledge base for Atlas by BeyondStack: current project state, architecture, decisions, known defects, AI/Terraform evaluation results, a research section (competitors, UI/UX, AI architecture, frontend/backend performance) and a refresh protocol that keeps all of it current. Also holds the design rules (Contour Calm + component pass), a UI review procedure with a screenshot script, and the deterministic-path invariants.",
   "author": {
     "name": "BeyondStack"
   },
@@ -13,6 +13,7 @@
     "project-state",
     "research",
     "design-system",
+    "ui-review",
     "deterministic"
   ]
 }

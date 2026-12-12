@@ -17,6 +17,7 @@ import { SeverityIcon } from "@/components/findings/severity-icon";
 import { Button } from "@/components/ui/button";
 import { Mono } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { Select } from "@/components/ui/select";
 
 export type EditFn = (label: string, edits: ArchitectureEdit[]) => boolean;
 
@@ -118,14 +119,21 @@ function PropertyRow({
       </div>
       <div className="flex gap-1.5">
         {spec.type === "enum" || spec.type === "boolean" ? (
-          <select
+          <Select
             id={id}
-            className={field}
+            size="sm"
+            className="min-w-0 flex-1"
             value={value}
             disabled={!editable}
-            onChange={(e) => {
-              setValue(e.target.value);
-              const raw = e.target.value;
+            options={[
+              { value: "", label: t?.value === undefined ? "Choose…" : "—" },
+              ...(spec.type === "boolean" ? ["true", "false"] : (spec.values ?? [])).map((o) => ({
+                value: o,
+                label: o,
+              })),
+            ]}
+            onValueChange={(raw) => {
+              setValue(raw);
               if (!raw) return;
               onEdit(`Set ${r.name} ${k}`, [
                 {
@@ -136,14 +144,7 @@ function PropertyRow({
                 },
               ]);
             }}
-          >
-            <option value="">{t?.value === undefined ? "Choose…" : "—"}</option>
-            {(spec.type === "boolean" ? ["true", "false"] : (spec.values ?? [])).map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
+          />
         ) : (
           <input
             id={id}
@@ -270,37 +271,30 @@ function Connections({
           <label className="sr-only" htmlFor={`conn-target-${r.id}`}>
             Connect to
           </label>
-          <select
+          <Select
             id={`conn-target-${r.id}`}
-            className={field}
+            size="sm"
             value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            <option value="">Connect to…</option>
-            {others.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name} ({CATALOG[o.kind].label})
-              </option>
-            ))}
-          </select>
+            onValueChange={setTarget}
+            options={[
+              { value: "", label: "Connect to…" },
+              ...others.map((o) => ({ value: o.id, label: `${o.name} (${CATALOG[o.kind].label})` })),
+            ]}
+          />
           {targetRes ? (
             types.length ? (
               <div className="flex gap-1.5">
                 <label className="sr-only" htmlFor={`conn-type-${r.id}`}>
                   Connection type
                 </label>
-                <select
+                <Select
                   id={`conn-type-${r.id}`}
-                  className={field}
+                  size="sm"
+                  className="min-w-0 flex-1"
                   value={type}
-                  onChange={(e) => setType(e.target.value as RelationshipType)}
-                >
-                  {types.map((t) => (
-                    <option key={t} value={t}>
-                      {t.replace(/_/g, " ")}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setType(v as RelationshipType)}
+                  options={types.map((t) => ({ value: t, label: t.replace(/_/g, " ") }))}
+                />
                 <Button type="submit" size="sm">
                   <Link2 aria-hidden /> Add
                 </Button>
@@ -389,24 +383,21 @@ export function ResourceInspector({
           <label className="text-fg-muted text-xs font-medium" htmlFor="inspector-parent">
             Placed in
           </label>
-          <select
+          <Select
             id="inspector-parent"
-            className={field}
+            size="sm"
             value={r.parentId ?? ""}
             disabled={!editable}
-            onChange={(e) =>
-              onEdit("Move into", [{ op: "set_parent", resourceId: r.id, parentId: e.target.value || null }])
+            onValueChange={(v) =>
+              onEdit("Move into", [{ op: "set_parent", resourceId: r.id, parentId: v || null }])
             }
-          >
-            {!spec.parentRequired || !r.parentId ? (
-              <option value="">{spec.parentRequired ? "Choose…" : "Outside any network"}</option>
-            ) : null}
-            {parents.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              ...(!spec.parentRequired || !r.parentId
+                ? [{ value: "", label: spec.parentRequired ? "Choose…" : "Outside any network" }]
+                : []),
+              ...parents.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
         </div>
       ) : null}
 

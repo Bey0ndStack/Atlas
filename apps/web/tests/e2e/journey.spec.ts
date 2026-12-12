@@ -64,11 +64,20 @@ test("register → verify → create project → edit → archive → reset pass
   await expect(page.getByText("created project")).toBeVisible();
   await snap(page, "04-project-workspace");
 
+  // Details and Archive live on the Settings tab; the overview stays a working surface.
+  await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/projects\/storefront-platform\/settings$/);
   await page.getByLabel("Description").fill("Updated: e-commerce on AWS, ECS-friendly team.");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Project details saved.")).toBeVisible();
-  await expect(page.getByText("(description)")).toBeVisible();
 
+  // The history is its own page now, grouped by day.
+  await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Activity" }).click();
+  await expect(page).toHaveURL(/\/projects\/storefront-platform\/activity$/);
+  await expect(page.getByText("(description)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Archive project" }).click();
   await expect(page.getByText("Project archived.")).toBeVisible();
   await page.goto(`${workspaceUrl}/projects?view=archived`);

@@ -1,13 +1,14 @@
 import {
   Building2,
-  Circle,
   CircleAlert,
   CircleCheck,
   CircleDashed,
-  Diamond,
   LoaderCircle,
   OctagonAlert,
+  Sprout,
   TriangleAlert,
+  Users,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -62,20 +63,39 @@ export function StatusIcon({
   );
 }
 
-/** E – status indicator: the only badge where color carries meaning. */
+const CHIP: Record<Status, string> = {
+  success: "border-success/25 bg-success-bg",
+  danger: "border-danger/25 bg-danger-bg",
+  warning: "border-warning/25 bg-warning-bg",
+  idle: "border-line bg-elevated/60",
+};
+
+/**
+ * E – status chip: a soft tinted pill with the status shape in front. The tint is a hint; the shape and the word
+ * carry the meaning. Used for every state shown in lists and headers.
+ */
 export function StatusBadge({
   status,
   live,
   icon,
   children,
+  className,
 }: {
   status: Status;
   live?: boolean;
   icon?: LucideIcon;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <span className={cn(base, status === "idle" && "text-fg-muted")}>
+    <span
+      className={cn(
+        "text-fg-2 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs leading-none font-medium whitespace-nowrap",
+        CHIP[status],
+        status === "idle" && "text-fg-muted",
+        className,
+      )}
+    >
       <StatusIcon status={status} live={live} icon={icon} size={13} />
       {children}
     </span>
@@ -112,27 +132,30 @@ export function DemoBadge() {
   );
 }
 
-/** D – plan tier: contrast rises with tier, no color. */
+const PLAN_ICON: Record<string, LucideIcon> = {
+  community: Sprout,
+  pro: Zap,
+  team: Users,
+  enterprise: Building2,
+};
+
+/**
+ * D – plan chip: a small pill with the plan's icon in a tinted tile. Community, Pro and Team use the accent tint;
+ * Enterprise is inverted (light on dark, dark on light) so it reads as the top tier without another color.
+ */
 export function TierBadge({ planKey, name }: { planKey: string; name: string }) {
-  if (planKey === "enterprise") {
-    return (
-      <span className={cn(base, "bg-fg text-bg border-transparent")}>
-        <Building2 size={13} aria-hidden />
-        {name}
-      </span>
-    );
-  }
-  if (planKey === "pro" || planKey === "team") {
-    return (
-      <span className={cn(base, "bg-elevated border-line-strong text-fg")}>
-        <Diamond size={13} aria-hidden />
-        {name}
-      </span>
-    );
-  }
+  const Icon = PLAN_ICON[planKey] ?? Sprout;
+  const top = planKey === "enterprise";
   return (
-    <span className={cn(base, "bg-transparent")}>
-      <Circle size={13} className="text-fg-muted" aria-hidden />
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 rounded-full border py-0 pr-2.5 pl-1 text-xs leading-none font-medium whitespace-nowrap",
+        top ? "bg-fg text-bg border-transparent" : "border-brand/30 bg-brand/10 text-accent",
+      )}
+    >
+      <span className={cn("grid size-4 place-items-center rounded-full", top ? "bg-bg/15" : "bg-brand/20")}>
+        <Icon size={11} aria-hidden />
+      </span>
       {name}
     </span>
   );
