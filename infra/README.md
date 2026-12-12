@@ -82,16 +82,16 @@ infra/
 
 ## Operations
 
-| Task                  | How                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell on the instance | `aws ssm start-session --target <instance_id>` (no SSH, no open port 22)                                                                                      |
-| Logs                  | `cd /opt/atlas && sudo docker compose --env-file .env -f compose.prod.yaml logs -f web api`                                                                   |
-| Back up now           | `sudo /opt/atlas/bin/backup.sh manual` (nightly at about 01:15 UTC by `atlas-backup.timer`, kept 30 days)                                                     |
-| Restore               | `sudo /opt/atlas/bin/restore.sh latest --yes` (replaces the database; takes a safety dump first)                                                              |
-| Roll back             | Deploy an earlier commit with the workflow. The script also rolls back by itself if the new tag is not healthy within 5 minutes. Migrations are not reverted. |
-| Rotate a secret       | `put NAME value` (step 4), then run the Deploy workflow; changing `POSTGRES_PASSWORD` later needs a manual `ALTER USER` first                                 |
-| Change a setting      | Edit the repository variable, run Infra (`plan`, `apply`)                                                                                                     |
-| Switch to x86         | Variables `ATLAS_INSTANCE_TYPE=t3a.small` and `DOCKER_PLATFORM=linux/amd64`, then Infra apply (replaces the instance; restore the latest dump) and Deploy     |
+| Task                  | How                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell on the instance | `aws ssm start-session --target <instance_id>` (no SSH, no open port 22)                                                                                         |
+| Logs                  | `cd /opt/atlas && sudo docker compose --env-file .env -f compose.prod.yaml logs -f web api`                                                                      |
+| Back up now           | `sudo /opt/atlas/bin/backup.sh manual` (nightly at about 01:15 UTC by `atlas-backup.timer`, kept 30 days)                                                        |
+| Restore               | `sudo /opt/atlas/bin/restore.sh latest --yes` (replaces the database; takes a safety dump first)                                                                 |
+| Roll back             | Deploy an earlier commit with the workflow. The script also rolls back by itself if the new tag is not healthy within 5 minutes. Migrations are not reverted.    |
+| Rotate a secret       | `put NAME value` (step 4), then run the Deploy workflow; changing `POSTGRES_PASSWORD` later needs a manual `ALTER USER` first                                    |
+| Change a setting      | Edit the repository variable, run Infra (`plan`, `apply`)                                                                                                        |
+| Switch to x86         | Variables `ATLAS_INSTANCE_TYPE=t3a.small` and `DOCKER_PLATFORM=linux/amd64`, then Infra apply (replaces the instance; restore the latest dump) and Deploy        |
 | Tear down             | `infra/scripts/teardown.sh` (below), or set `protect_instance = false`, apply, then `terraform destroy`; the bootstrap state bucket is retained by the template. |
 
 ## Cost (Frankfurt, on demand, 730 h per month, AWS Pricing API 2026-12-12)
