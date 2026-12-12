@@ -5,7 +5,7 @@ import { StatusIcon } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState, Section } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/workspace/page-header";
-import { ProjectsTable } from "@/components/workspace/projects-table";
+import { ProjectList } from "@/components/workspace/project-list";
 import { describeActivity, timeAgo } from "@/lib/format";
 import { LIFECYCLE } from "@/lib/lifecycle";
 import { actorFrom, requireUser } from "@/server/auth/current";
@@ -69,7 +69,7 @@ export default async function OverviewPage({
           }
         >
           {recentProjects.length ? (
-            <ProjectsTable orgSlug={ctx.organizationSlug} projects={recentProjects} compact />
+            <ProjectList orgSlug={ctx.organizationSlug} projects={recentProjects} compact />
           ) : (
             <div className="border-line rounded-lg border border-dashed">
               <EmptyState

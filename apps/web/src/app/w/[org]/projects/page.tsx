@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/workspace/page-header";
-import { ProjectsTable } from "@/components/workspace/projects-table";
+import { ProjectList } from "@/components/workspace/project-list";
 import { cn } from "@/lib/cn";
 import { actorFrom, requireUser } from "@/server/auth/current";
 import { orNotFound } from "@/server/pages";
@@ -56,7 +56,7 @@ export default async function ProjectsPage({
           ))}
         </div>
         {projects.length ? (
-          <ProjectsTable orgSlug={ctx.organizationSlug} projects={projects} />
+          <ProjectList orgSlug={ctx.organizationSlug} projects={projects} />
         ) : (
           <div className="border-line rounded-lg border border-dashed">
             {archived ? (

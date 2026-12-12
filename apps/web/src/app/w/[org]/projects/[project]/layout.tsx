@@ -45,6 +45,8 @@ export default async function ProjectLayout({
           { href: `${base}/terraform`, label: "Terraform" },
           { href: `${base}/findings`, label: "Findings" },
           { href: `${base}/decisions`, label: "Decisions" },
+          { href: `${base}/activity`, label: "Activity" },
+          { href: `${base}/settings`, label: "Settings" },
         ]}
       />
       {children}

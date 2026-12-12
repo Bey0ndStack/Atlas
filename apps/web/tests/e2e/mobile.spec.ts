@@ -65,16 +65,28 @@ test("workspace pages fit a phone screen and use the bottom tab bar", async ({ p
       [`/w/${ORG}/knowledge`, "Knowledge base"],
       [`/w/${ORG}/rules`, "Rule registry"],
       [`/w/${ORG}/settings`, "Settings"],
+      // A project: the chat, the requirements list, the activity page and the project settings (ADR-0023).
+      [`/w/${ORG}/projects/storefront-platform`, "Storefront platform"],
+      [`/w/${ORG}/projects/storefront-platform/activity`, "Storefront platform"],
+      [`/w/${ORG}/projects/storefront-platform/settings`, "Storefront platform"],
     ];
     for (const [path, heading] of pages) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: heading, level: 1 }).first()).toBeVisible();
-      if (path.endsWith("/knowledge")) await expect(page.getByTestId(/^source-/).first()).toBeVisible();
-      const w = await widths(page);
-      expect(
-        Math.max(w.scrollWidth, w.rightmost),
-        `${path} is wider than a ${PHONE_WIDTH}px phone: ${JSON.stringify(w)}`,
-      ).toBeLessThanOrEqual(PHONE_WIDTH);
+      const fits = async (what: string) => {
+        const w = await widths(page);
+        expect(
+          Math.max(w.scrollWidth, w.rightmost),
+          `${what} is wider than a ${PHONE_WIDTH}px phone: ${JSON.stringify(w)}`,
+        ).toBeLessThanOrEqual(PHONE_WIDTH);
+      };
+      await fits(path);
+      if (path.endsWith("/knowledge")) {
+        // The Sources tab holds the table that once pushed the whole page to twice the screen.
+        await page.getByRole("tab", { name: /^Sources/ }).click();
+        await expect(page.getByTestId(/^source-/).first()).toBeVisible();
+        await fits(`${path} (Sources)`);
+      }
     }
 
     // Navigation: bottom tab bar on a phone, no sidebar.

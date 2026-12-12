@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, LoaderCircle, Pencil, Square, X } from "lucide-react";
-import Link from "next/link";
+import { ArrowRight, ArrowUp, Check, CircleHelp, LoaderCircle, Pencil, Square, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -15,12 +14,13 @@ import type { RequirementField } from "@atlas/domain";
 // Deep import keeps the rest of the domain bundle (zod, XML parser, rules) out of this client chunk.
 import { REQUIREMENT_FIELDS } from "@atlas/domain-dist/requirements/fields";
 import { SparkIcon } from "@/components/brand/atlas-icons";
-import { StatusIcon, type Status } from "@/components/ui/badges";
-import { Button } from "@/components/ui/button";
+import { StatusBadge, type Status } from "@/components/ui/badges";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Input, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { ApiError, formatValue, requirementsApi, tracked, type Message, type RequirementsState } from "./api";
 import { useRevealedText } from "./use-revealed-text";
+import { Select } from "@/components/ui/select";
 
 const STATE: Record<string, { status: Status; label: string }> = {
   specified: { status: "success", label: "you said" },
@@ -255,18 +255,25 @@ export function RequirementsWorkspace({
   const unanswered = state.messages.at(-1)?.role === "user";
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Conversation */}
       <section
         aria-label="Conversation with the requirements analyst"
-        className="border-line flex min-h-[28rem] flex-col self-start rounded-lg border xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)]"
+        className="border-line bg-surface/40 shadow-card flex h-[min(46rem,calc(100dvh-10rem))] min-h-[30rem] flex-col self-start overflow-hidden rounded-2xl border xl:sticky xl:top-6"
       >
-        <header className="border-line flex items-center justify-between gap-3 border-b px-4 py-3">
-          <div className="flex items-center gap-2 text-[13px] font-medium">
-            <SparkIcon size={16} className="text-accent" />
-            Requirements analyst
+        <header className="border-line bg-sidebar/50 flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-3">
+            <span className="bg-brand/15 text-accent border-brand/25 grid size-9 place-items-center rounded-xl border">
+              <SparkIcon size={18} />
+            </span>
+            <div className="leading-tight">
+              <p className="text-[13px] font-semibold">Requirements analyst</p>
+              <p className="text-fg-muted text-xs">Asks only what changes the design</p>
+            </div>
           </div>
-          <span className="text-fg-muted font-mono text-[11px]">rev {state.revision}</span>
+          <span className="text-fg-muted border-line bg-elevated/60 rounded-md border px-1.5 py-0.5 font-mono text-[11px]">
+            rev {state.revision}
+          </span>
         </header>
 
         <div
@@ -279,16 +286,35 @@ export function RequirementsWorkspace({
             const el = e.currentTarget;
             stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           }}
-          className="max-h-[32rem] min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 xl:max-h-none"
+          className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5"
         >
           {state.messages.length === 0 && !live ? (
-            <div className="text-fg-2 py-6 text-[13px] leading-relaxed">
-              <p className="text-fg font-medium">Describe what you want to build.</p>
-              <p className="mt-1">
-                For example: “An e-commerce app on AWS for about 50,000 users. It should be highly available,
-                cost-conscious, and use containers.” Atlas extracts structured requirements, marks what it
-                doesn’t know, and asks only the questions that matter.
+            <div className="flex h-full flex-col justify-center py-4">
+              <span className="bg-brand/15 text-accent border-brand/25 grid size-11 place-items-center rounded-2xl border">
+                <SparkIcon size={22} />
+              </span>
+              <p className="text-fg mt-4 text-base font-semibold">Describe what you want to build</p>
+              <p className="text-fg-2 mt-1 max-w-md text-[13px] leading-relaxed">
+                Atlas turns it into structured requirements, marks what it doesn’t know, and asks only the
+                questions that matter. Start from an example or write your own.
               </p>
+              {editable && state.ai.analystAvailable ? (
+                <div className="mt-4 flex flex-col items-start gap-2">
+                  {STARTERS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        setDraft(t);
+                        inputRef.current?.focus();
+                      }}
+                      className="border-line bg-elevated/50 text-fg-2 hover:border-line-strong hover:bg-elevated hover:text-fg rounded-xl border px-3 py-2 text-left text-[13px] transition-colors"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : (
             state.messages.map((m) => (
@@ -304,7 +330,7 @@ export function RequirementsWorkspace({
             <>
               {live.user ? (
                 <div className="flex justify-end">
-                  <div className="bg-elevated text-fg max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+                  <div className={USER_BUBBLE}>
                     <div dir="auto">{live.user}</div>
                   </div>
                 </div>
@@ -315,12 +341,17 @@ export function RequirementsWorkspace({
         </div>
 
         {state.openQuestions.length ? (
-          <div className="border-line border-t px-4 py-3">
-            <p className="text-fg-muted text-xs font-medium">Atlas needs to know</p>
-            <ol className="mt-1.5 space-y-1">
+          <div className="border-line bg-warning-bg/60 max-h-40 overflow-y-auto border-t px-4 py-3 sm:px-5">
+            <p className="text-fg flex items-center gap-1.5 text-xs font-semibold">
+              <CircleHelp size={14} className="text-warning" aria-hidden /> Atlas needs to know
+            </p>
+            <ol className="mt-1.5 space-y-1.5">
               {state.openQuestions.map((q) => (
                 <li key={q.id} className="text-fg-2 flex flex-col gap-0.5 text-[13px] sm:flex-row sm:gap-2">
-                  <span className="text-fg-muted shrink-0 text-xs font-medium" title={q.field}>
+                  <span
+                    className="text-fg bg-elevated/70 border-line shrink-0 self-start rounded-md border px-1.5 py-px text-xs font-medium"
+                    title={q.field}
+                  >
                     {fieldLabel(q.field)}
                   </span>
                   <span>{q.question}</span>
@@ -330,7 +361,7 @@ export function RequirementsWorkspace({
           </div>
         ) : null}
 
-        <div className="border-line border-t p-3">
+        <div className="border-line border-t p-3 sm:p-4">
           {error ? (
             <Alert tone="danger" className="mb-3">
               {error}
@@ -358,7 +389,7 @@ export function RequirementsWorkspace({
           ) : null}
           {editable ? (
             <form onSubmit={send} aria-label="Reply composer">
-              <div className="flex items-end gap-2">
+              <div className="border-control bg-surface focus-within:border-focus flex items-end gap-2 rounded-2xl border p-2 transition-shadow focus-within:shadow-[0_0_0_3px_var(--atlas-focus-halo)]">
                 <Textarea
                   ref={inputRef}
                   dir="auto"
@@ -372,7 +403,7 @@ export function RequirementsWorkspace({
                   onKeyDown={onKey}
                   disabled={sending || !state.ai.analystAvailable}
                   // 16px on phones stops iOS from zooming the page on focus; the box grows with its content.
-                  className="field-sizing-content max-h-48 min-h-16 resize-none overflow-y-auto text-base sm:text-sm"
+                  className="field-sizing-content max-h-48 min-h-12 resize-none overflow-y-auto border-0 bg-transparent text-base shadow-none hover:border-0 focus-visible:shadow-none sm:text-sm"
                   maxLength={MAX_MESSAGE}
                 />
                 {sending ? (
@@ -380,7 +411,7 @@ export function RequirementsWorkspace({
                     type="button"
                     variant="secondary"
                     size="icon"
-                    className="size-11 sm:size-8"
+                    className="size-10 shrink-0 rounded-xl sm:size-9"
                     aria-label="Stop"
                     title="Stop (Esc)"
                     onClick={stop}
@@ -392,7 +423,7 @@ export function RequirementsWorkspace({
                     type="submit"
                     variant="primary"
                     size="icon"
-                    className="size-11 sm:size-8"
+                    className="size-10 shrink-0 rounded-xl sm:size-9"
                     aria-label="Send"
                     disabled={!draft.trim() || !state.ai.analystAvailable}
                   >
@@ -426,42 +457,67 @@ export function RequirementsWorkspace({
 
       {/* Requirements IR */}
       <section aria-label="Structured requirements">
-        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-          <div>
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+          <div className="min-w-0">
             <h3 className="text-base font-semibold">Requirements</h3>
             <p className="text-fg-2 text-[13px]">
               {confirmed} of 8 critical requirements confirmed – {state.progress}%
             </p>
           </div>
           {state.missing.length === 0 ? (
-            <Link
-              href={`/w/${org}/projects/${project}/architecture`}
-              className="text-fg hover:text-fg-2 text-[13px] font-medium underline underline-offset-4"
-            >
-              Continue to architecture →
-            </Link>
+            <ButtonLink href={`/w/${org}/projects/${project}/architecture`} variant="primary" size="sm">
+              Continue to architecture <ArrowRight className="atlas-btn-nudge" aria-hidden />
+            </ButtonLink>
           ) : (
             <span className="text-fg-muted font-mono text-[11px]">atlas.requirements/v0</span>
           )}
         </div>
-        <div className="border-line mt-3 overflow-hidden rounded-lg border">
-          {SECTIONS.map((section) => (
-            <div key={section.id}>
-              <div className="bg-surface border-line text-fg-muted border-b px-4 py-1.5 text-xs font-medium">
-                {section.label}
+        <div
+          className="bg-elevated mt-3 h-1.5 overflow-hidden rounded-full"
+          role="progressbar"
+          aria-label="Requirements confirmed"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={state.progress}
+        >
+          <div
+            className="bg-brand h-full rounded-full transition-[width] duration-500"
+            style={{ width: `${state.progress}%` }}
+          />
+        </div>
+        <div className="mt-4 space-y-3">
+          {SECTIONS.map((section) => {
+            const fields = REQUIREMENT_FIELDS.filter((f) => f.section === section.id);
+            const done = fields.filter((f) => {
+              const st = tracked(state.ir, f.path).provenance.state;
+              return st === "specified" || st === "approved";
+            }).length;
+            return (
+              <div
+                key={section.id}
+                className="border-line bg-surface/40 shadow-card overflow-hidden rounded-xl border"
+              >
+                <div className="bg-sidebar/60 border-line flex items-center justify-between border-b px-4 py-2">
+                  <h4 className="text-fg-muted text-[11px] font-semibold tracking-[0.08em] uppercase">
+                    {section.label}
+                  </h4>
+                  <span className="text-fg-muted text-[11px] tabular-nums">
+                    {done} of {fields.length}
+                  </span>
+                </div>
+                {fields.map((f) => (
+                  <FieldRow
+                    key={f.path}
+                    field={f}
+                    t={tracked(state.ir, f.path)}
+                    editable={editable}
+                    busy={pending === f.path}
+                    onDecide={decide}
+                  />
+                ))}
               </div>
-              {REQUIREMENT_FIELDS.filter((f) => f.section === section.id).map((f) => (
-                <FieldRow
-                  key={f.path}
-                  field={f}
-                  t={tracked(state.ir, f.path)}
-                  editable={editable}
-                  busy={pending === f.path}
-                  onDecide={decide}
-                />
-              ))}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     </div>
@@ -469,6 +525,26 @@ export function RequirementsWorkspace({
 }
 
 /** A stored message. A just-written answer finishes its reveal here, continuing from what streaming already showed. */
+const USER_BUBBLE =
+  "bg-brand/10 border-brand/25 text-fg max-w-[88%] rounded-2xl rounded-br-md border px-4 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap";
+
+const STARTERS = [
+  "An e-commerce app on AWS for about 50,000 users, highly available and cost-conscious, using containers.",
+  "An internal REST API with PostgreSQL for a team of 200, in one region, with a small budget.",
+  "A static marketing site with a contact form and a few thousand visits a day.",
+];
+
+function AnalystAvatar() {
+  return (
+    <span
+      className="bg-brand/15 text-accent border-brand/25 mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border"
+      aria-hidden
+    >
+      <SparkIcon size={14} />
+    </span>
+  );
+}
+
 function MessageBubble({
   m,
   revealFrom,
@@ -480,11 +556,13 @@ function MessageBubble({
 }) {
   const isUser = m.role === "user";
   return (
-    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+    <div className={cn("flex gap-2.5", isUser ? "justify-end" : "justify-start")}>
+      {isUser ? null : <AnalystAvatar />}
       <div
         className={cn(
-          "max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
-          isUser ? "bg-elevated text-fg" : "border-line text-fg-2 border",
+          isUser
+            ? USER_BUBBLE
+            : "text-fg max-w-[92%] min-w-0 text-[13.5px] leading-relaxed whitespace-pre-wrap",
         )}
       >
         {/* dir="auto": Arabic and other right-to-left text lays out correctly, mixed with Latin terms. */}
@@ -495,7 +573,7 @@ function MessageBubble({
         )}
         {m.role === "assistant" && typeof m.meta.provider === "string" ? (
           <p
-            className="text-fg-muted mt-1.5 font-mono text-[11px]"
+            className="text-fg-muted mt-2 font-mono text-[11px]"
             title={`${String(m.meta.provider)} / ${String(m.meta.model)}`}
           >
             rev {String(m.meta.revision)}
@@ -546,15 +624,16 @@ function LiveAnswer({
   }, [r.shownLength, shownRef, onGrow]);
   if (!text) {
     return (
-      <div role="status" className="text-fg-muted flex items-center gap-2 text-[13px]">
-        <SparkIcon size={16} className="text-accent animate-pulse" />
+      <div role="status" className="text-fg-muted flex items-center gap-2.5 text-[13px]">
+        <AnalystAvatar />
         <span className="atlas-shimmer">Atlas is thinking</span>
       </div>
     );
   }
   return (
-    <div className="flex justify-start" aria-live="off" aria-busy="true">
-      <div className="border-line text-fg-2 max-w-[85%] rounded-lg border px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+    <div className="flex justify-start gap-2.5" aria-live="off" aria-busy="true">
+      <AnalystAvatar />
+      <div className="text-fg max-w-[92%] min-w-0 text-[13.5px] leading-relaxed whitespace-pre-wrap">
         <div dir="auto" className="atlas-caret">
           {r.text}
         </div>
@@ -596,27 +675,25 @@ function FieldRow({
 
   return (
     <div
-      className="border-line hover:bg-elevated/60 border-b px-3 py-2.5 transition-colors last:border-b-0 sm:px-4"
+      className="border-line group hover:bg-hover/40 border-b px-3 py-2.5 transition-colors last:border-b-0 sm:px-4"
       data-path={field.path}
     >
-      <div className="flex min-h-7 items-center gap-2 sm:gap-3">
-        <span className="text-fg-2 w-28 shrink-0 text-[13px] leading-tight sm:w-44">{field.label}</span>
+      <div className="flex min-h-8 items-center gap-2 sm:gap-3">
+        <span className="text-fg-2 w-28 shrink-0 text-[13px] leading-tight sm:w-36">{field.label}</span>
         {editing ? (
           <form onSubmit={save} className="flex flex-1 items-center gap-1.5">
             {field.values && field.kind === "enum" ? (
-              <select
+              <Select
                 aria-label={field.label}
-                className="border-control bg-surface text-fg h-8 flex-1 rounded border px-2 text-[13px]"
+                size="sm"
+                className="flex-1"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
-              >
-                <option value="">Choose…</option>
-                {field.values.map((v) => (
-                  <option key={v} value={v}>
-                    {v.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setText}
+                options={[
+                  { value: "", label: "Choose…" },
+                  ...field.values.map((v) => ({ value: v, label: v.replace(/_/g, " ") })),
+                ]}
+              />
             ) : (
               <Input
                 aria-label={field.label}
@@ -640,30 +717,30 @@ function FieldRow({
           </form>
         ) : (
           <>
-            <span
-              className={cn(
-                "min-w-0 flex-1 truncate font-mono text-xs",
-                t.value === undefined ? "text-fg-muted" : "text-fg",
-              )}
-            >
-              {formatValue(t.value)}
-              {field.unit && t.value !== undefined ? ` ${field.unit}` : ""}
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  "inline-block max-w-full truncate rounded-md px-2 py-0.5 align-middle font-mono text-xs",
+                  t.value === undefined ? "text-fg-muted" : "bg-elevated text-fg",
+                )}
+              >
+                {formatValue(t.value)}
+                {field.unit && t.value !== undefined ? ` ${field.unit}` : ""}
+              </span>
             </span>
-            <span
-              className="text-fg-muted inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px]"
-              title={s.label}
-            >
-              <StatusIcon status={s.status} />
-              <span className="sr-only sm:not-sr-only">{s.label}</span>
+            <span className="flex shrink-0 sm:w-[8.75rem]">
+              <StatusBadge status={s.status} className="!px-1.5 sm:!px-2.5">
+                <span className="sr-only sm:not-sr-only">{s.label}</span>
+              </StatusBadge>
             </span>
             {editable ? (
-              <span className="flex shrink-0 gap-0.5">
+              <span className="flex w-[4.75rem] shrink-0 justify-end gap-0.5 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 {reviewable ? (
                   <>
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-7"
+                      className="size-6 [&_svg]:size-3.5"
                       aria-label={`Approve ${field.label}`}
                       disabled={busy}
                       onClick={() => void onDecide({ action: "approve", path: field.path })}
@@ -673,7 +750,7 @@ function FieldRow({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-7"
+                      className="size-6 [&_svg]:size-3.5"
                       aria-label={`Reject ${field.label}`}
                       disabled={busy}
                       onClick={() => void onDecide({ action: "reject", path: field.path })}
@@ -686,7 +763,7 @@ function FieldRow({
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="size-7"
+                    className="size-6 [&_svg]:size-3.5"
                     aria-label={`Edit ${field.label}`}
                     disabled={busy}
                     onClick={() => {

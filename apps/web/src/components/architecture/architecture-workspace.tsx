@@ -39,6 +39,7 @@ import {
   type VersionDetail,
   type VersionStatus,
 } from "./api";
+import { Select } from "@/components/ui/select";
 
 const VERSION_STATUS: Record<VersionStatus, { status: Status; label: string }> = {
   proposed: { status: "idle", label: "proposed" },
@@ -617,19 +618,29 @@ function ScoreTable({ alts }: { alts: Alternative[] }) {
     [alts],
   );
   return (
-    <div className="border-line relative overflow-x-auto rounded-lg border">
-      <table className="w-full text-[13px]">
+    <div className="border-line bg-surface/40 shadow-card relative overflow-x-auto rounded-xl border">
+      <table className="w-full border-separate border-spacing-0 text-[13px]">
         <caption className="sr-only">Scores by dimension with the rules that produced them</caption>
-        <thead className="bg-surface text-fg-muted text-xs">
+        <thead className="bg-sidebar/60">
           <tr>
-            <th scope="col" className="h-9 px-3 text-left font-medium">
+            <th
+              scope="col"
+              className="text-fg-muted border-line h-10 border-b px-3 text-left text-[11px] font-semibold tracking-[0.08em] uppercase"
+            >
               Dimension
             </th>
-            <th scope="col" className="w-16 px-3 text-right font-medium">
+            <th
+              scope="col"
+              className="text-fg-muted border-line h-10 w-16 border-b px-3 text-right text-[11px] font-semibold tracking-[0.08em] uppercase"
+            >
               Weight
             </th>
             {alts.map((a) => (
-              <th key={a.version} scope="col" className="px-3 text-right font-medium">
+              <th
+                key={a.version}
+                scope="col"
+                className="text-fg-muted border-line h-10 border-b px-3 text-right text-xs font-semibold"
+              >
                 {a.summary.name.split(" ")[0]} <Mono className="text-fg-muted">v{a.version}</Mono>
               </th>
             ))}
@@ -655,9 +666,9 @@ function ScoreRow({
   const [open, setOpen] = useState(false);
   const best = Math.max(...cells.map((c) => c.score));
   return (
-    <tbody className="border-line border-t">
-      <tr className="hover:bg-elevated cursor-pointer" onClick={() => setOpen((o) => !o)}>
-        <th scope="row" className="h-10 px-3 text-left font-normal">
+    <tbody className="[&>tr>td]:border-line [&>tr>th]:border-line [&:not(:last-child)>tr:first-child>td]:border-b [&:not(:last-child)>tr:first-child>th]:border-b">
+      <tr className="hover:bg-hover/50 cursor-pointer transition-colors" onClick={() => setOpen((o) => !o)}>
+        <th scope="row" className="h-11 px-3 text-left font-normal">
           <button
             type="button"
             className="flex items-center gap-1.5 text-left"
@@ -783,31 +794,27 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Start from</span>
-              <select
-                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
-                value={base}
-                onChange={(e) => setBase(Number(e.target.value))}
-              >
-                {candidates.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} – {v.label}
-                  </option>
-                ))}
-              </select>
+              <Select
+                aria-label="Start from"
+                value={String(base)}
+                onValueChange={(v) => setBase(Number(v))}
+                options={candidates.map((v) => ({
+                  value: String(v.version),
+                  label: `v${v.version} – ${v.label}`,
+                }))}
+              />
             </label>
             <label className="space-y-1">
               <span className="text-fg-muted text-xs">Take layers from</span>
-              <select
-                className="border-control bg-surface text-fg h-9 w-full rounded border px-2"
-                value={donor}
-                onChange={(e) => setDonor(Number(e.target.value))}
-              >
-                {candidates.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} – {v.label}
-                  </option>
-                ))}
-              </select>
+              <Select
+                aria-label="Take layers from"
+                value={String(donor)}
+                onValueChange={(v) => setDonor(Number(v))}
+                options={candidates.map((v) => ({
+                  value: String(v.version),
+                  label: `v${v.version} – ${v.label}`,
+                }))}
+              />
             </label>
           </div>
           <fieldset className="space-y-1.5">
@@ -1106,17 +1113,21 @@ function ResourceList({ detail }: { detail: VersionDetail }) {
         />
         {detail.ir.resources.length} resources – {detail.ir.relationships.length} connections
       </summary>
-      <div className="border-line relative mt-3 overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[560px] text-[13px]">
-          <thead className="bg-surface text-fg-muted text-xs">
+      <div className="border-line bg-surface/40 shadow-card relative mt-3 overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[560px] border-separate border-spacing-0 text-[13px]">
+          <thead className="bg-sidebar/60">
             <tr>
-              <th className="h-9 px-3 text-left font-medium">Resource</th>
-              <th className="px-3 text-left font-medium">Properties</th>
+              <th className="text-fg-muted border-line h-10 border-b px-3 text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
+                Resource
+              </th>
+              <th className="text-fg-muted border-line h-10 border-b px-3 text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
+                Properties
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-line divide-y">
+          <tbody className="[&>tr:not(:last-child)>td]:border-line [&>tr:not(:last-child)>td]:border-b">
             {detail.ir.resources.map((r) => (
-              <tr key={r.id} className="align-top">
+              <tr key={r.id} className="hover:bg-hover/40 align-top transition-colors">
                 <td className="px-3 py-2.5">
                   <p className="text-fg">{r.name}</p>
                   <Mono className="text-fg-muted text-[11px]">{CATALOG[r.kind].label}</Mono>

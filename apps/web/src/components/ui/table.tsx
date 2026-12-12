@@ -2,20 +2,24 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Spec §6 tables: surface header, 12/500 muted labels, 44px rows, hairline dividers, elevated hover.
- * The wrapper is `relative` on purpose: an `sr-only` cell label is absolutely positioned, and without a
- * positioned ancestor inside the scroll box it escapes the clipping and widens the whole page on phones.
+ * Tables (ADR-0023): a rounded card with a quiet small-caps header, roomy 56px rows, hairline dividers and a soft
+ * accent edge on the hovered row. The wrapper is `relative` on purpose: an `sr-only` cell label is absolutely
+ * positioned, and without a positioned ancestor inside the scroll box it escapes the clipping and widens the whole
+ * page on phones.
  */
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div className="border-line relative overflow-x-auto rounded-lg border">
-      <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
+    <div className="border-line bg-surface/40 shadow-card relative overflow-x-auto rounded-xl border">
+      <table
+        className={cn("w-full border-separate border-spacing-0 text-left text-sm", className)}
+        {...props}
+      />
     </div>
   );
 }
 
 export function THead(props: ComponentProps<"thead">) {
-  return <thead className="bg-surface" {...props} />;
+  return <thead className="bg-sidebar/60" {...props} />;
 }
 
 export function TH({ className, ...props }: ComponentProps<"th">) {
@@ -23,7 +27,7 @@ export function TH({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "text-fg-muted border-line h-9 border-b px-4 text-xs font-medium whitespace-nowrap",
+        "text-fg-muted border-line h-10 border-b px-4 text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase",
         className,
       )}
       {...props}
@@ -34,12 +38,17 @@ export function TH({ className, ...props }: ComponentProps<"th">) {
 export function TR({ className, ...props }: ComponentProps<"tr">) {
   return (
     <tr
-      className={cn("border-line hover:bg-elevated border-b transition-colors last:border-b-0", className)}
+      className={cn(
+        "hover:bg-hover/50 transition-colors",
+        "[&>td]:border-line [&:last-child>td]:border-b-0 [&>td]:border-b",
+        "[&>td:first-child]:transition-shadow hover:[&>td:first-child]:shadow-[inset_2px_0_0_var(--atlas-brand)]",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 export function TD({ className, ...props }: ComponentProps<"td">) {
-  return <td className={cn("h-11 px-4 align-middle", className)} {...props} />;
+  return <td className={cn("h-14 px-4 align-middle", className)} {...props} />;
 }

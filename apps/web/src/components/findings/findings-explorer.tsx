@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Mono, Textarea } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { call } from "../architecture/api";
+import { Select } from "@/components/ui/select";
 
 // Related documentation only appears once a finding is expanded, so its code (and the zod schemas behind
 // the knowledge query builder) loads on demand instead of with the page.
@@ -133,66 +134,63 @@ export function FindingsExplorer(props: FindingsExplorerProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <select
+          <Select
             aria-label="Category"
-            className={select}
+            className="sm:w-44"
+            size="sm"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">All categories</option>
-            {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Rule" className={select} value={rule} onChange={(e) => setRule(e.target.value)}>
-            <option value="">All rules</option>
-            {ruleIds.map((id) => (
-              <option key={id} value={id}>
-                {id}
-                {rules[id] ? ` – ${rules[id]!.name}` : ""}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setCategory}
+            options={[
+              { value: "", label: "All categories" },
+              ...Object.entries(CATEGORY_LABEL).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+          />
+          <Select
+            aria-label="Rule"
+            className="sm:w-48"
+            size="sm"
+            value={rule}
+            onValueChange={setRule}
+            menuMinWidth={280}
+            options={[
+              { value: "", label: "All rules" },
+              ...ruleIds.map((id) => ({ value: id, label: id, hint: rules[id]?.name })),
+            ]}
+          />
+          <Select
             aria-label="Resource"
-            className={select}
+            className="sm:w-48"
+            size="sm"
             value={resource}
-            onChange={(e) => setResource(e.target.value)}
-          >
-            <option value="">All resources</option>
-            {resourceIds.map((id) => (
-              <option key={id} value={id}>
-                {props.resourceName(id) ?? id}
-              </option>
-            ))}
-          </select>
-          <div className="contents">
-            <select
-              aria-label="Blocking"
-              className={select}
-              value={blocking}
-              onChange={(e) => setBlocking(e.target.value as typeof blocking)}
-            >
-              <option value="">Any blocking</option>
-              <option value="blocking">Blocking</option>
-              <option value="non_blocking">Non-blocking</option>
-            </select>
-            <select
-              aria-label="Approval status"
-              className={select}
-              value={status}
-              onChange={(e) => setStatus(e.target.value as typeof status)}
-            >
-              <option value="">Any status</option>
-              {Object.entries(STATUS_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
+            onValueChange={setResource}
+            options={[
+              { value: "", label: "All resources" },
+              ...resourceIds.map((id) => ({ value: id, label: props.resourceName(id) ?? id })),
+            ]}
+          />
+          <Select
+            aria-label="Blocking"
+            className="sm:w-40"
+            size="sm"
+            value={blocking}
+            onValueChange={(v) => setBlocking(v as typeof blocking)}
+            options={[
+              { value: "", label: "Any blocking" },
+              { value: "blocking", label: "Blocking" },
+              { value: "non_blocking", label: "Non-blocking" },
+            ]}
+          />
+          <Select
+            aria-label="Approval status"
+            className="sm:w-44"
+            size="sm"
+            value={status}
+            onValueChange={(v) => setStatus(v as typeof status)}
+            options={[
+              { value: "", label: "Any status" },
+              ...Object.entries(STATUS_LABEL).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+          />
         </div>
       ) : null}
       {filtered ? (

@@ -2,21 +2,33 @@
 
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
+  Boxes,
   Clock,
+  Cpu,
   ExternalLink,
+  FileCode2,
+  Layers,
   LoaderCircle,
+  Lock,
   Plus,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { StatusIcon, type Status } from "@/components/ui/badges";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { SparkIcon } from "@/components/brand/atlas-icons";
+import { StatusBadge, type Status } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
-import { Alert, EmptyState, Input, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
+import { Alert, EmptyState, Input, Kbd, Mono, SkeletonRows, Textarea } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/select";
+import { Table, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { ApiError, call, json } from "../architecture/api";
 
@@ -98,6 +110,20 @@ const KIND_LABEL: Record<string, string> = {
   provider_schema: "Provider schema",
   org_private: "Private",
 };
+const KIND_ICON: Record<string, LucideIcon> = {
+  aws_docs: BookOpen,
+  well_architected: ShieldCheck,
+  aws_architecture: Boxes,
+  terraform_docs: FileCode2,
+  provider_docs: FileCode2,
+  provider_schema: Layers,
+  org_private: Lock,
+};
+const EXAMPLES = [
+  "How do I keep an RDS database out of public subnets?",
+  "When should an ECS service use a NAT gateway?",
+  "What does Multi-AZ change for failover?",
+];
 const STATE: Record<Source["status"], { status: Status; label: string; icon?: LucideIcon }> = {
   pending: { status: "idle", label: "Queued", icon: Clock },
   ingesting: { status: "warning", label: "Ingesting" },
@@ -113,6 +139,7 @@ export function KnowledgeBase({ org, canManage }: { org: string; canManage: bool
   const [status, setStatus] = useState<Status_ | null>(null);
   const [sources, setSources] = useState<Source[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"search" | "sources">("search");
 
   const load = useCallback(async () => {
     try {
@@ -167,54 +194,89 @@ export function KnowledgeBase({ org, canManage }: { org: string; canManage: bool
     );
 
   return (
-    <div className="space-y-10">
-      <StatusBar status={status} />
-      <SearchAndAsk base={base} answering={status.answering} hasIndex={status.chunks > 0} />
-      <section aria-labelledby="sources-title" className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="sources-title" className="text-base font-semibold">
-              Sources
-            </h2>
-            <p className="text-fg-2 mt-0.5 text-[13px]">
-              Platform library curated by Atlas, plus your organization’s private documents (visible only to
-              this workspace).
-            </p>
-          </div>
-          {busy ? (
-            <span className="text-fg-2 flex items-center gap-1.5 text-xs" role="status">
-              <LoaderCircle size={13} className="animate-spin" aria-hidden /> Ingestion in progress
-            </span>
-          ) : null}
+    <div className="space-y-6">
+      <StatTiles status={status} />
+      <div>
+        <Tabs
+          idPrefix="kb"
+          label="Knowledge base"
+          value={tab}
+          onValueChange={(v) => setTab(v as "search" | "sources")}
+          tabs={[
+            { id: "search", label: "Ask and search", icon: <Search aria-hidden /> },
+            { id: "sources", label: "Sources", count: sources.length, icon: <BookOpen aria-hidden /> },
+          ]}
+        />
+        <div
+          role="tabpanel"
+          id={`kb-panel-${tab}`}
+          aria-labelledby={`kb-tab-${tab}`}
+          tabIndex={-1}
+          className="pt-6 outline-none"
+        >
+          {tab === "search" ? (
+            <SearchAndAsk base={base} answering={status.answering} hasIndex={status.chunks > 0} />
+          ) : (
+            <SourcesPanel
+              sources={sources}
+              canManage={canManage}
+              base={base}
+              busy={!!busy}
+              onChanged={load}
+            />
+          )}
         </div>
-        {canManage ? <AddSource base={base} onAdded={load} /> : null}
-        <SourcesTable sources={sources} canManage={canManage} base={base} onChanged={load} />
-      </section>
+      </div>
     </div>
   );
 }
 
-function StatusBar({ status }: { status: Status_ }) {
+function StatTiles({ status }: { status: Status_ }) {
   const e = status.embeddings;
+  const tiles: { icon: LucideIcon; label: string; value: string; tone?: "danger" }[] = [
+    {
+      icon: BookOpen,
+      label: "Indexed sources",
+      value: `${status.ready} of ${status.sources}${status.failed ? ` – ${status.failed} failed` : ""}`,
+      tone: status.failed ? "danger" : undefined,
+    },
+    { icon: Layers, label: "Passages", value: status.chunks.toLocaleString("en") },
+    {
+      icon: Cpu,
+      label: "Embeddings",
+      value: e.configured
+        ? `${e.provider} – ${e.model}${e.live ? "" : " (local lexical baseline, not semantic)"}`
+        : `${e.provider} not configured (${e.reason ?? "missing key"})`,
+    },
+    {
+      icon: Sparkles,
+      label: "Answers",
+      value: status.answering ? "AI answers with citations" : "No AI provider: sources only",
+    },
+  ];
   return (
-    <dl className="border-line grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
-      {[
-        [
-          "Indexed sources",
-          `${status.ready} of ${status.sources}${status.failed ? ` – ${status.failed} failed` : ""}`,
-        ],
-        ["Passages", String(status.chunks)],
-        [
-          "Embeddings",
-          e.configured
-            ? `${e.provider} – ${e.model}${e.live ? "" : " (local lexical baseline, not semantic)"}`
-            : `${e.provider} not configured (${e.reason ?? "missing key"})`,
-        ],
-        ["Answers", status.answering ? "AI answers with citations" : "No AI provider: sources only"],
-      ].map(([k, v]) => (
-        <div key={k} className="bg-surface px-4 py-3">
-          <dt className="text-fg-muted text-xs">{k}</dt>
-          <dd className="text-fg mt-0.5 text-[13px]">{v}</dd>
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((t) => (
+        <div
+          key={t.label}
+          className={cn(
+            "border-line bg-surface/40 shadow-card flex items-start gap-3 rounded-xl border p-3 sm:p-3.5",
+            t.label === "Embeddings" && "col-span-2 lg:col-span-1",
+          )}
+        >
+          <span
+            className={cn(
+              "border-line bg-elevated hidden size-9 shrink-0 place-items-center rounded-lg border sm:grid",
+              t.tone === "danger" ? "text-danger" : "text-accent",
+            )}
+            aria-hidden
+          >
+            <t.icon size={17} />
+          </span>
+          <div className="min-w-0">
+            <dt className="text-fg-muted text-xs">{t.label}</dt>
+            <dd className="text-fg mt-0.5 text-[13px] leading-snug">{t.value}</dd>
+          </div>
         </div>
       ))}
     </dl>
@@ -232,14 +294,28 @@ function SearchAndAsk({
 }) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
+  const [mode, setMode] = useState<"search" | "ask">("search");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [busy, setBusy] = useState<"search" | "ask" | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const effective = answering ? mode : "search";
 
-  async function search(e?: FormEvent) {
-    e?.preventDefault();
-    if (!q.trim()) return;
+  // "/" jumps to the search box from anywhere on the page, like the tools people already use.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  async function search() {
     setBusy("search");
     setErr(null);
     setAnswer(null);
@@ -255,7 +331,6 @@ function SearchAndAsk({
     }
   }
   async function ask() {
-    if (!q.trim()) return;
     setBusy("ask");
     setErr(null);
     try {
@@ -268,66 +343,144 @@ function SearchAndAsk({
       setBusy(null);
     }
   }
+  function submit(e?: FormEvent) {
+    e?.preventDefault();
+    if (!q.trim() || busy || !hasIndex) return;
+    void (effective === "ask" ? ask() : search());
+  }
+  const disabled = !q.trim() || busy !== null || !hasIndex;
 
   return (
-    <section aria-labelledby="search-title" className="space-y-3">
-      <h2 id="search-title" className="text-base font-semibold">
-        Search the documentation
-      </h2>
-      <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
-        <label className="relative flex-1">
+    <section aria-label="Ask and search" className="space-y-5">
+      <form
+        onSubmit={submit}
+        role="search"
+        className="border-control bg-surface shadow-card focus-within:border-focus rounded-2xl border transition-shadow focus-within:shadow-[0_0_0_3px_var(--atlas-focus-halo)]"
+      >
+        <label className="flex items-center gap-3 px-4">
           <span className="sr-only">Question or keywords</span>
-          <Search size={15} className="text-fg-muted absolute top-2.5 left-3" aria-hidden />
-          <Input
-            className="h-9 pl-9"
+          <Search size={18} className="text-fg-muted shrink-0" aria-hidden />
+          <input
+            ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="e.g. How do I keep an RDS database out of public subnets?"
             maxLength={500}
+            autoComplete="off"
+            className="placeholder:text-fg-muted h-14 min-w-0 flex-1 bg-transparent text-base outline-none focus-visible:shadow-none sm:text-[15px]"
           />
+          {q ? (
+            <button
+              type="button"
+              aria-label="Clear"
+              onClick={() => {
+                setQ("");
+                inputRef.current?.focus();
+              }}
+              className="text-fg-muted hover:text-fg hover:bg-elevated grid size-7 shrink-0 place-items-center rounded-lg transition-colors"
+            >
+              <X size={15} aria-hidden />
+            </button>
+          ) : (
+            <span className="hidden shrink-0 sm:block" aria-hidden>
+              <Kbd>/</Kbd>
+            </span>
+          )}
         </label>
-        <select
-          aria-label="Source type"
-          className="border-control bg-surface text-fg h-9 rounded border px-2 text-[13px]"
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
-        >
-          <option value="">All sources</option>
-          {Object.entries(KIND_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" disabled={!q.trim() || busy !== null || !hasIndex}>
-          {busy === "search" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Search aria-hidden />}{" "}
-          Search
-        </Button>
-        {answering ? (
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!q.trim() || busy !== null || !hasIndex}
-            onClick={() => void ask()}
-          >
-            {busy === "ask" ? (
+        <div className="border-line flex flex-wrap items-center gap-2 border-t px-2.5 py-2">
+          <Select
+            aria-label="Source type"
+            size="sm"
+            className="w-auto min-w-40 border-transparent bg-transparent shadow-none"
+            menuMinWidth={260}
+            value={kind}
+            onValueChange={setKind}
+            options={[
+              { value: "", label: "All sources" },
+              ...Object.entries(KIND_LABEL).map(([k, v]) => ({
+                value: k,
+                label: v,
+                icon: (() => {
+                  const I = KIND_ICON[k] ?? BookOpen;
+                  return <I />;
+                })(),
+              })),
+            ]}
+          />
+          {answering ? (
+            <div
+              role="radiogroup"
+              aria-label="Mode"
+              className="border-line bg-sidebar/60 inline-flex gap-0.5 rounded-xl border p-0.5"
+            >
+              {(["search", "ask"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  onClick={() => setMode(m)}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-[9px] px-2.5 text-xs font-medium transition-colors [&_svg]:size-3.5",
+                    mode === m
+                      ? "bg-elevated text-fg shadow-[var(--atlas-seg-shadow)]"
+                      : "text-fg-muted hover:text-fg-2",
+                  )}
+                >
+                  {m === "search" ? <Search aria-hidden /> : <Sparkles aria-hidden />}
+                  {m === "search" ? "Search" : "Ask"}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <Button type="submit" variant="primary" size="sm" className="ml-auto" disabled={disabled}>
+            {busy ? (
               <LoaderCircle className="animate-spin" aria-hidden />
-            ) : (
+            ) : effective === "ask" ? (
               <Sparkles aria-hidden />
-            )}{" "}
-            Ask
+            ) : (
+              <Search aria-hidden />
+            )}
+            {effective === "ask" ? "Ask Atlas" : "Search"}
+            {!busy ? <ArrowRight className="atlas-btn-nudge" aria-hidden /> : null}
           </Button>
-        ) : null}
+        </div>
       </form>
+
       {!hasIndex ? (
         <p className="text-fg-muted text-xs">Nothing is indexed yet; add or ingest a source first.</p>
       ) : null}
       {err ? <Alert tone="danger">{err}</Alert> : null}
+
+      {!hits && !answer && !busy && hasIndex ? (
+        <div>
+          <p className="text-fg-muted mb-2 text-xs font-medium">Try asking</p>
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => {
+                  setQ(ex);
+                  inputRef.current?.focus();
+                }}
+                className="border-line bg-surface/40 text-fg-2 hover:border-line-strong hover:bg-elevated hover:text-fg rounded-full border px-3 py-1.5 text-[13px] transition-colors"
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {answer?.mode === "answer" && answer.answer ? (
-        <div className="border-line bg-surface space-y-2 rounded-lg border p-4" aria-label="Answer">
-          <p className="text-fg text-[14px] leading-relaxed">{answer.answer}</p>
+        <div className="border-brand/25 bg-brand/5 space-y-3 rounded-2xl border p-5" aria-label="Answer">
+          <p className="text-accent flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+            <SparkIcon size={15} /> Answer
+          </p>
+          <p className="text-fg text-[14.5px] leading-relaxed">{answer.answer}</p>
           {answer.citations.length ? (
-            <ol className="text-fg-2 space-y-1 text-xs">
+            <ol className="text-fg-2 border-line space-y-1 border-t pt-3 text-xs">
               {answer.citations.map((c, i) => (
                 <li key={c.chunkId}>
                   [{i + 1}]{" "}
@@ -363,45 +516,54 @@ function SearchAndAsk({
       ) : answer?.note ? (
         <p className="text-fg-muted text-xs">{answer.note}</p>
       ) : null}
+
       {hits ? (
         hits.length ? (
-          <ul className="divide-line border-line divide-y rounded-lg border" aria-label="Retrieved passages">
-            {hits.map((h, i) => (
-              <li key={h.chunkId} className="space-y-1 px-4 py-3 text-[13px]">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Mono className="text-fg-muted text-[11px]">
-                    #{i + 1} – {h.score.toFixed(3)}
-                  </Mono>
-                  {h.source.citationUrl ? (
-                    <a
-                      href={h.source.citationUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-fg inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
-                    >
-                      {h.heading} <ExternalLink size={11} aria-hidden />
-                    </a>
-                  ) : (
-                    <span className="text-fg font-medium">{h.heading}</span>
-                  )}
-                  {h.flags.includes("possible_prompt_injection") ? (
-                    <span
-                      className="text-fg inline-flex items-center gap-1 rounded border border-[var(--atlas-warning)] px-1.5 text-[11px]"
-                      title="This passage contains text that tries to instruct an AI. Atlas treats it as data only."
-                    >
-                      <AlertTriangle size={11} aria-hidden /> instructions detected
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-fg-muted text-xs">
-                  {h.source.scope === "organization"
-                    ? `${h.source.publisher} – private to this workspace`
-                    : `${h.source.publisher} – ${KIND_LABEL[h.source.kind] ?? h.source.kind} – ${h.source.license || "license n/a"}${h.source.version ? ` – ${h.source.version}` : ""}`}
-                </p>
-                <p className="text-fg-2 line-clamp-3 whitespace-pre-line">{h.excerpt}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2">
+            <h3 className="text-fg-muted text-[11px] font-semibold tracking-[0.08em] uppercase">
+              {hits.length} retrieved passage{hits.length === 1 ? "" : "s"}
+            </h3>
+            <ul className="space-y-2" aria-label="Retrieved passages">
+              {hits.map((h, i) => (
+                <li
+                  key={h.chunkId}
+                  className="border-line bg-surface/40 hover:border-line-strong space-y-1.5 rounded-xl border px-4 py-3 text-[13px] transition-colors"
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Mono className="bg-elevated rounded-md px-1.5 py-0.5 text-[11px]">
+                      #{i + 1} – {h.score.toFixed(3)}
+                    </Mono>
+                    {h.source.citationUrl ? (
+                      <a
+                        href={h.source.citationUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-fg inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+                      >
+                        {h.heading} <ExternalLink size={11} aria-hidden />
+                      </a>
+                    ) : (
+                      <span className="text-fg font-medium">{h.heading}</span>
+                    )}
+                    {h.flags.includes("possible_prompt_injection") ? (
+                      <span
+                        className="text-fg inline-flex items-center gap-1 rounded-md border border-[var(--atlas-warning)] px-1.5 text-[11px]"
+                        title="This passage contains text that tries to instruct an AI. Atlas treats it as data only."
+                      >
+                        <AlertTriangle size={11} aria-hidden /> instructions detected
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-fg-muted text-xs">
+                    {h.source.scope === "organization"
+                      ? `${h.source.publisher} – private to this workspace`
+                      : `${h.source.publisher} – ${KIND_LABEL[h.source.kind] ?? h.source.kind} – ${h.source.license || "license n/a"}${h.source.version ? ` – ${h.source.version}` : ""}`}
+                  </p>
+                  <p className="text-fg-2 line-clamp-3 whitespace-pre-line">{h.excerpt}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <p className="text-fg-muted text-[13px]">No passages match.</p>
         )
@@ -410,8 +572,99 @@ function SearchAndAsk({
   );
 }
 
-function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<void> }) {
-  const [open, setOpen] = useState(false);
+function SourcesPanel({
+  sources,
+  canManage,
+  base,
+  busy,
+  onChanged,
+}: {
+  sources: Source[];
+  canManage: boolean;
+  base: string;
+  busy: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const [filter, setFilter] = useState("");
+  const [kind, setKind] = useState("");
+  const [adding, setAdding] = useState(false);
+  const shown = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return sources.filter(
+      (s) =>
+        (!kind || s.kind === kind) &&
+        (!f || s.name.toLowerCase().includes(f) || s.publisher.toLowerCase().includes(f)),
+    );
+  }, [sources, filter, kind]);
+  const maxChunks = useMemo(() => Math.max(1, ...sources.map((s) => s.chunkCount)), [sources]);
+
+  return (
+    <section aria-label="Sources" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative min-w-48 flex-1 sm:max-w-sm">
+          <span className="sr-only">Filter sources</span>
+          <Search
+            size={15}
+            className="text-fg-muted pointer-events-none absolute top-2.5 left-3"
+            aria-hidden
+          />
+          <Input
+            className="h-9 rounded-[10px] pl-9"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter by name or publisher"
+          />
+        </label>
+        <Select
+          aria-label="Filter by type"
+          className="w-48"
+          menuMinWidth={260}
+          value={kind}
+          onValueChange={setKind}
+          options={[
+            { value: "", label: "All types" },
+            ...Object.entries(KIND_LABEL).map(([k, v]) => ({ value: k, label: v })),
+          ]}
+        />
+        {busy ? (
+          <span className="text-fg-2 flex items-center gap-1.5 text-xs" role="status">
+            <LoaderCircle size={13} className="animate-spin" aria-hidden /> Ingestion in progress
+          </span>
+        ) : null}
+        {canManage && !adding ? (
+          <Button variant="primary" className="ml-auto" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Add a private document
+          </Button>
+        ) : null}
+      </div>
+      <p className="text-fg-muted text-[13px]">
+        Platform library curated by Atlas, plus your organization’s private documents (visible only to this
+        workspace).
+      </p>
+      {canManage && adding ? (
+        <AddSource base={base} onAdded={onChanged} onClose={() => setAdding(false)} />
+      ) : null}
+      <SourcesTable
+        sources={shown}
+        total={sources.length}
+        maxChunks={maxChunks}
+        canManage={canManage}
+        base={base}
+        onChanged={onChanged}
+      />
+    </section>
+  );
+}
+
+function AddSource({
+  base,
+  onAdded,
+  onClose,
+}: {
+  base: string;
+  onAdded: () => Promise<void>;
+  onClose: () => void;
+}) {
   const [mode, setMode] = useState<"text" | "url">("text");
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
@@ -426,10 +679,7 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
     setErr(null);
     try {
       await call(`${base}/sources`, json(mode === "url" ? { name, url } : { name, content }));
-      setName("");
-      setUrl("");
-      setContent("");
-      setOpen(false);
+      onClose();
       await onAdded();
     } catch (e2) {
       setErr(msg(e2, "Could not add the source."));
@@ -438,34 +688,28 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
     }
   }
 
-  if (!open)
-    return (
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Add a private document
-      </Button>
-    );
   return (
     <form
       onSubmit={submit}
-      className="border-line bg-surface space-y-3 rounded-lg border p-4"
+      className="border-line bg-surface/40 shadow-card space-y-4 rounded-2xl border p-5"
       aria-label="Add a document"
     >
-      <div className="flex gap-1" role="tablist" aria-label="Source type">
-        {(["text", "url"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            onClick={() => setMode(m)}
-            className={cn(
-              "h-7 rounded px-2.5 text-xs",
-              mode === m ? "bg-elevated text-fg" : "text-fg-2 hover:text-fg",
-            )}
-          >
-            {m === "text" ? "Paste or upload text" : "Documentation URL"}
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-3">
+        <Tabs
+          idPrefix="kb-add"
+          label="Source type"
+          variant="segmented"
+          panels={false}
+          value={mode}
+          onValueChange={(v) => setMode(v as "text" | "url")}
+          tabs={[
+            { id: "text", label: "Paste or upload text" },
+            { id: "url", label: "Documentation URL" },
+          ]}
+        />
+        <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
+          <X aria-hidden />
+        </Button>
       </div>
       <label className="block space-y-1">
         <span className="text-fg-muted text-xs">Name</span>
@@ -492,7 +736,7 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
           />
         </label>
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label htmlFor="kb-text" className="text-fg-muted text-xs">
             Markdown or plain text (up to 500 KB). Stays private to this workspace.
           </label>
@@ -508,7 +752,7 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
             ref={fileRef}
             type="file"
             accept=".md,.markdown,.txt,text/markdown,text/plain"
-            className="text-fg-2 file:border-line file:bg-elevated file:text-fg text-xs file:mr-2 file:rounded file:border file:px-2 file:py-1"
+            className="text-fg-2 file:border-line file:bg-elevated file:text-fg text-xs file:mr-2 file:rounded-lg file:border file:px-2.5 file:py-1"
             aria-label="Upload a Markdown or text file"
             onChange={async (e) => {
               const f = e.target.files?.[0];
@@ -521,10 +765,10 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
       )}
       {err ? <p className="text-danger text-xs">{err}</p> : null}
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" size="sm" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null} Add and index
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
       </div>
@@ -534,17 +778,21 @@ function AddSource({ base, onAdded }: { base: string; onAdded: () => Promise<voi
 
 function SourcesTable({
   sources,
+  total,
+  maxChunks,
   canManage,
   base,
   onChanged,
 }: {
   sources: Source[];
+  total: number;
+  maxChunks: number;
   canManage: boolean;
   base: string;
   onChanged: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
-  if (!sources.length)
+  if (!total)
     return (
       <EmptyState
         icon={<BookOpen />}
@@ -552,6 +800,8 @@ function SourcesTable({
         description="Operators seed the platform library with `npm run kb -- seed`; you can add private documents above."
       />
     );
+  if (!sources.length)
+    return <p className="text-fg-muted py-6 text-center text-[13px]">No source matches the filter.</p>;
   async function act(id: string, fn: () => Promise<unknown>) {
     setBusy(id);
     try {
@@ -562,106 +812,129 @@ function SourcesTable({
     }
   }
   return (
-    <div className="border-line relative overflow-x-auto rounded-lg border">
-      <table className="w-full text-[13px] sm:min-w-[640px]">
-        <thead className="bg-surface text-fg-muted text-xs">
-          <tr>
-            <th className="h-9 px-3 text-left font-medium">Source</th>
-            <th className="hidden px-3 text-left font-medium sm:table-cell">Type</th>
-            <th className="px-3 text-left font-medium">Status</th>
-            <th className="px-3 text-right font-medium">Passages</th>
-            <th className="hidden px-3 text-left font-medium md:table-cell">Last indexed</th>
-            <th className="px-3 text-right font-medium">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-line divide-y">
-          {sources.map((s) => {
-            const st = STATE[s.status];
-            const job = s.latestJob;
-            return (
-              <tr key={s.id} className="align-top" data-testid={`source-${s.documentId}`}>
-                <td className="max-w-[340px] min-w-0 px-3 py-2.5">
-                  {s.citationUrl ? (
-                    <a
-                      href={s.citationUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-fg underline-offset-4 hover:underline"
-                    >
-                      {s.name}
-                    </a>
-                  ) : (
-                    <span className="text-fg">{s.name}</span>
-                  )}
-                  <p className="text-fg-muted text-xs">
-                    {s.scope === "organization"
-                      ? "Private to this workspace"
-                      : `${s.publisher} – platform – ${s.license}${s.version ? ` – ${s.version}` : ""}`}
-                  </p>
-                  <p className="text-fg-muted text-xs sm:hidden">{KIND_LABEL[s.kind] ?? s.kind}</p>
-                </td>
-                <td className="text-fg-2 hidden px-3 py-2.5 text-xs sm:table-cell">
-                  {KIND_LABEL[s.kind] ?? s.kind}
-                </td>
-                <td className="px-3 py-2.5">
-                  <span className="flex items-center gap-1.5 text-xs">
-                    <StatusIcon
-                      status={st.status}
-                      icon={st.icon}
-                      live={s.status === "ingesting" || job?.status === "running"}
-                    />{" "}
-                    {st.label}
-                    {job && (job.status === "running" || job.status === "queued") ? (
-                      <Mono className="text-fg-muted text-[11px]">
-                        {job.status === "running" ? job.stage : `retry ${job.attempts}/${job.maxAttempts}`}
-                      </Mono>
-                    ) : null}
+    <Table className="sm:min-w-[680px]">
+      <THead>
+        <tr>
+          <TH>Source</TH>
+          <TH className="hidden md:table-cell">Type</TH>
+          <TH>Status</TH>
+          <TH className="hidden sm:table-cell">Passages</TH>
+          <TH className="hidden lg:table-cell">Last indexed</TH>
+          <TH className="w-px">
+            <span className="sr-only">Actions</span>
+          </TH>
+        </tr>
+      </THead>
+      <tbody>
+        {sources.map((s) => {
+          const st = STATE[s.status];
+          const job = s.latestJob;
+          const Icon = KIND_ICON[s.kind] ?? BookOpen;
+          return (
+            <TR key={s.id} className="align-top" data-testid={`source-${s.documentId}`}>
+              <TD className="h-auto max-w-[360px] min-w-0 py-3">
+                <div className="flex items-start gap-3">
+                  <span
+                    className="border-line bg-elevated text-fg-2 mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border"
+                    aria-hidden
+                  >
+                    <Icon size={15} />
                   </span>
-                  {s.lastError ? (
-                    <p className="text-fg-muted mt-1 max-w-[260px] text-[11px] break-words">
-                      {s.status === "ready" ? "Last update failed: " : ""}
-                      {s.lastError}
+                  <div className="min-w-0">
+                    {s.citationUrl ? (
+                      <a
+                        href={s.citationUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-fg font-medium underline-offset-4 hover:underline"
+                      >
+                        {s.name}
+                      </a>
+                    ) : (
+                      <span className="text-fg font-medium">{s.name}</span>
+                    )}
+                    <p className="text-fg-muted text-xs">
+                      {s.scope === "organization"
+                        ? "Private to this workspace"
+                        : `${s.publisher} – platform – ${s.license}${s.version ? ` – ${s.version}` : ""}`}
                     </p>
-                  ) : null}
-                </td>
-                <td className="text-fg-2 px-3 py-2.5 text-right tabular-nums">{s.chunkCount}</td>
-                <td className="text-fg-muted hidden px-3 py-2.5 text-xs md:table-cell">
-                  {when(s.lastIngestedAt)}
-                </td>
-                <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                  {canManage && s.scope === "organization" ? (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy === s.id}
-                        aria-label={`Re-index ${s.name}`}
-                        onClick={() => void act(s.id, () => call(`${base}/sources/${s.id}/ingest`, json({})))}
-                      >
-                        <RefreshCw aria-hidden />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy === s.id}
-                        aria-label={`Delete ${s.name}`}
-                        onClick={() =>
-                          window.confirm(`Delete “${s.name}” and its passages?`) &&
-                          void act(s.id, () => call(`${base}/sources/${s.id}`, { method: "DELETE" }))
-                        }
-                      >
-                        <Trash2 aria-hidden />
-                      </Button>
-                    </>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                    <p className="text-fg-muted text-xs md:hidden">{KIND_LABEL[s.kind] ?? s.kind}</p>
+                  </div>
+                </div>
+              </TD>
+              <TD className="text-fg-2 hidden h-auto py-3 text-xs md:table-cell">
+                {KIND_LABEL[s.kind] ?? s.kind}
+              </TD>
+              <TD className="h-auto py-3">
+                <StatusBadge
+                  status={st.status}
+                  icon={st.icon}
+                  live={s.status === "ingesting" || job?.status === "running"}
+                >
+                  {st.label}
+                </StatusBadge>
+                {job && (job.status === "running" || job.status === "queued") ? (
+                  <Mono className="text-fg-muted mt-1 block text-[11px]">
+                    {job.status === "running" ? job.stage : `retry ${job.attempts}/${job.maxAttempts}`}
+                  </Mono>
+                ) : null}
+                {s.lastError ? (
+                  <p className="text-fg-muted mt-1 max-w-[260px] text-[11px] break-words">
+                    {s.status === "ready" ? "Last update failed: " : ""}
+                    {s.lastError}
+                  </p>
+                ) : null}
+              </TD>
+              <TD className="hidden h-auto py-3 sm:table-cell">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="bg-elevated hidden h-1.5 w-16 overflow-hidden rounded-full lg:block"
+                    aria-hidden
+                  >
+                    <span
+                      className="bg-brand/70 block h-full rounded-full"
+                      style={{ width: `${Math.max(4, Math.round((s.chunkCount / maxChunks) * 100))}%` }}
+                    />
+                  </span>
+                  <span className="text-fg-2 text-[13px] tabular-nums">{s.chunkCount}</span>
+                </div>
+              </TD>
+              <TD className="text-fg-muted hidden h-auto py-3 text-xs lg:table-cell">
+                {when(s.lastIngestedAt)}
+              </TD>
+              <TD className="h-auto py-3 text-right whitespace-nowrap">
+                {canManage && s.scope === "organization" ? (
+                  <>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={busy === s.id}
+                      aria-label={`Re-index ${s.name}`}
+                      onClick={() => void act(s.id, () => call(`${base}/sources/${s.id}/ingest`, json({})))}
+                    >
+                      <RefreshCw aria-hidden />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={busy === s.id}
+                      aria-label={`Delete ${s.name}`}
+                      onClick={() =>
+                        window.confirm(`Delete “${s.name}” and its passages?`) &&
+                        void act(s.id, () => call(`${base}/sources/${s.id}`, { method: "DELETE" }))
+                      }
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </>
+                ) : null}
+              </TD>
+            </TR>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
