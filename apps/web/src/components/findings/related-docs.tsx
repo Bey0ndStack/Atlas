@@ -47,7 +47,7 @@ export function RelatedDocs({
       <p className="text-fg-muted mb-1.5 flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
         <BookOpen size={13} aria-hidden /> Related documentation
         <span className="font-normal max-sm:basis-full">
-          · from the knowledge base; supporting information, not part of the rule result
+          – from the knowledge base; supporting information, not part of the rule result
         </span>
       </p>
       {error ? (
@@ -72,7 +72,7 @@ export function RelatedDocs({
               ) : (
                 <span className="text-fg">{h.heading}</span>
               )}
-              <span className="text-fg-muted"> · {h.source.publisher}</span>
+              <span className="text-fg-muted"> – {h.source.publisher}</span>
               <p className="text-fg-2 mt-0.5 line-clamp-2">{h.excerpt}</p>
             </li>
           ))}

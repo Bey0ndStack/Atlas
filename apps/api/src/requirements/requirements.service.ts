@@ -30,14 +30,31 @@ import {
   type UserDecision,
 } from "@atlas/domain";
 import { NoProviderError, runAgent, type AgentAttempt } from "../ai/agents";
+import { ReplyStreamExtractor } from "../ai/reply-stream";
 import { ProviderRegistry } from "../ai/registry";
-import { LlmOutputError, LlmProviderError } from "../ai/types";
+import { LlmAbortedError, LlmOutputError, LlmProviderError } from "../ai/types";
 import { AiUsageService } from "../ai/usage.service";
 import type { ApiTenant, ApiUser } from "../common/request";
 import { DB } from "../database/database.module";
 import { ANALYST_SYSTEM, analystMessages } from "./prompt";
 
 const HISTORY_LIMIT = 30;
+
+/** The caller went away (pressed Stop or closed the tab) while the analyst was working. Nothing was answered. */
+export class RequestCancelledError extends Error {
+  constructor() {
+    super("The request was cancelled.");
+    this.name = "RequestCancelledError";
+  }
+}
+
+export type PostMessageOptions = {
+  retry?: boolean;
+  /** Receives the analyst's reply text as it is written. Display-only: the stored reply is the validated one. */
+  onReplyDelta?: (text: string) => void;
+  /** Aborts the model call. The user's message stays saved and can be retried. */
+  signal?: AbortSignal;
+};
 
 @Injectable()
 export class RequirementsService {
@@ -145,7 +162,7 @@ export class RequirementsService {
     user: ApiUser,
     slug: string,
     content: string,
-    opts: { retry?: boolean } = {},
+    opts: PostMessageOptions = {},
   ) {
     const p = await this.project(tenant, slug);
     if (p.archivedAt) throw new BadRequestException("Restore this project before editing its requirements.");
@@ -200,15 +217,39 @@ export class RequirementsService {
 
     const { ir: current } = await this.latest(p.id);
     let result;
+    const replyText = new ReplyStreamExtractor();
+    const onText = opts.onReplyDelta
+      ? (chunk: string) => {
+          const piece = replyText.push(chunk);
+          if (piece) opts.onReplyDelta!(piece);
+        }
+      : undefined;
     try {
-      result = await runAgent(this.registry, "analyst", {
-        system: ANALYST_SYSTEM,
-        messages: analystMessages(current, history),
-        schema: analystOutputSchema,
-        schemaName: "requirements_update",
-        maxOutputTokens: 2048,
-      });
+      result = await runAgent(
+        this.registry,
+        "analyst",
+        {
+          system: ANALYST_SYSTEM,
+          messages: analystMessages(current, history),
+          schema: analystOutputSchema,
+          schemaName: "requirements_update",
+          maxOutputTokens: 2048,
+          signal: opts.signal,
+        },
+        { onText },
+      );
     } catch (err) {
+      if (err instanceof LlmAbortedError) {
+        await this.db.insert(aiRuns).values({
+          organizationId: tenant.organizationId,
+          projectId: p.id,
+          role: "analyst",
+          outcome: "cancelled",
+          attempts: [{ outcome: "cancelled" }],
+          createdById: user.id,
+        });
+        throw new RequestCancelledError();
+      }
       const attempts = (err as { attemptsLog?: AgentAttempt[] }).attemptsLog ?? [];
       await this.db.insert(aiRuns).values({
         organizationId: tenant.organizationId,

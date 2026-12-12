@@ -81,7 +81,7 @@ export function HeroContour({ className }: { className?: string }) {
         strokeDasharray="4 4"
       />
       <text x={114} y={156} fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--atlas-text-muted)">
-        vpc · eu-west-1 · 2 AZ
+        vpc – eu-west-1 – 2 AZ
       </text>
 
       {/* edges */}
@@ -129,7 +129,7 @@ export function HeroContour({ className }: { className?: string }) {
           strokeLinejoin="round"
         />
         <text x={332} y={374} fontSize={12} fontWeight={500} fill="var(--atlas-text)">
-          0 blocking · approved
+          0 blocking – approved
         </text>
       </g>
     </svg>

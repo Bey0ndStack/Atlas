@@ -1,5 +1,7 @@
+import { CircleCheck, Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { StatusIcon } from "./badges";
 
 /** In-flow panel. Use sparingly — prefer whitespace and dividers (spec §6). */
 export function Panel({ className, ...props }: ComponentProps<"div">) {
@@ -85,14 +87,14 @@ export function Field({
   );
 }
 
-const ALERT_DOT = {
-  neutral: "bg-fg-muted",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
-};
+const ALERT_TONE = {
+  neutral: { status: "idle", icon: Info },
+  success: { status: "success", icon: CircleCheck },
+  warning: { status: "warning", icon: TriangleAlert },
+  danger: { status: "danger", icon: OctagonAlert },
+} as const;
 
-/** Monochrome notice; color appears only as the status dot. */
+/** Monochrome notice; color appears only on the status icon, whose shape also says what it is. */
 export function Alert({
   tone = "neutral",
   title,
@@ -100,7 +102,7 @@ export function Alert({
   action,
   className,
 }: {
-  tone?: keyof typeof ALERT_DOT;
+  tone?: keyof typeof ALERT_TONE;
   title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
@@ -110,12 +112,17 @@ export function Alert({
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cn(
-        "border-line bg-surface flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded border px-3.5 py-2.5",
+        "border-line bg-surface flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-3.5 py-2.5",
         className,
       )}
     >
       <div className="flex min-w-0 items-start gap-2.5">
-        <span className={cn("atlas-dot mt-[7px]", ALERT_DOT[tone])} aria-hidden />
+        <StatusIcon
+          status={ALERT_TONE[tone].status}
+          icon={ALERT_TONE[tone].icon}
+          size={16}
+          className="mt-[3px]"
+        />
         <div className="min-w-0">
           {title ? <p className="text-fg font-medium">{title}</p> : null}
           {children ? <div className="text-fg-2">{children}</div> : null}

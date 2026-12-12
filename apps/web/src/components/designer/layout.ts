@@ -282,7 +282,7 @@ export function irToFlow(
         data: {
           kind: r.kind === "aws.vpc" ? "vpc" : "subnet",
           label: r.name,
-          detail: [r.kind === "aws.vpc" ? "VPC" : `${tier ?? "subnet"}`, cidr].filter(Boolean).join(" · "),
+          detail: [r.kind === "aws.vpc" ? "VPC" : `${tier ?? "subnet"}`, cidr].filter(Boolean).join(" – "),
           tier,
           resource: r,
           severity: severityFor(r.id, findings),

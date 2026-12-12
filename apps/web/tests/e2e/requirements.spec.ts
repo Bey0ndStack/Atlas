@@ -45,7 +45,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
 
   await expect(row(page, "traffic.expectedUsers")).toContainText("50,000");
   await expect(row(page, "traffic.expectedUsers")).toContainText("you said");
-  await expect(row(page, "data.stores")).toContainText("inferred · review");
+  await expect(row(page, "data.stores")).toContainText("inferred – review");
   await expect(row(page, "data.stores")).toContainText("Orders, carts and inventory are relational data.");
   await expect(row(page, "cloud.regions")).toContainText("unknown");
   await expect(page.getByText("Which AWS region should host the store")).toBeVisible();
@@ -59,14 +59,14 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
     .fill("Host it in eu-west-1. We keep confidential customer data and run a public storefront.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/critical requirements are now complete/)).toBeVisible();
-  await expect(page.getByText("8 of 8 critical requirements confirmed · 100%")).toBeVisible();
+  await expect(page.getByText("8 of 8 critical requirements confirmed – 100%")).toBeVisible();
   await expect(row(page, "cloud.regions")).toContainText("eu-west-1");
 
   // Persistence (AI-08): reload keeps the conversation and the revision.
   await page.reload();
   await expect(page.getByText(/I understood an e-commerce web application/)).toBeVisible();
   await expect(page.getByText("rev 3", { exact: true })).toBeVisible(); // 1 AI turn, 2 approval, 3 AI turn
-  await expect(page.getByRole("list", { name: "Project progress" })).toContainText("current · 100%");
+  await expect(page.getByRole("list", { name: "Project progress" })).toContainText("current – 100%");
 
   // Alternatives (E2E-03).
   await page.getByRole("link", { name: "Continue to architecture →" }).click();
@@ -77,7 +77,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await expect(fargate).toContainText("AI pick");
   await expect(fargate).toContainText("No container hosts to patch");
   await expect(page.getByRole("article", { name: /Kubernetes/ })).toHaveCount(0);
-  await expect(page.getByText(/narrative fixture · fixture-1/)).toBeVisible();
+  await expect(page.getByText(/narrative fixture – fixture-1/)).toBeVisible();
 
   // Explainable scores: expand a dimension to see the rules.
   await page.getByRole("button", { name: "Operational simplicity" }).click();
@@ -119,7 +119,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   const projectUrl = page.url().split("/design")[0]!;
   await page.goto(projectUrl);
   const progress = page.getByRole("list", { name: "Project progress" });
-  await expect(page.getByRole("heading", { name: "Architecture approved · review needed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Architecture approved – review needed" })).toBeVisible();
   await expect(page.getByText(/v5 has changes that are not approved/)).toBeVisible();
   await expect(progress.locator('[data-state="unavailable"]')).toHaveCount(2);
   await page.goto(`${projectUrl}/design`);
@@ -146,7 +146,7 @@ test("describe a system, then choose and approve an architecture (E2E-02, E2E-03
   await expect(progress.locator('[data-state="unavailable"]').first()).toContainText("generator only");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("Architecture validation");
   await expect(progress.locator('[data-state="done"]').last()).toContainText("approved");
-  await expect(page.getByText("Current stage · Terraform")).toHaveCount(0);
+  await expect(page.getByText("Current stage – Terraform")).toHaveCount(0);
   await expect(page.getByText(/TFLint|Checkov/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the approved architecture" })).toBeVisible();
 

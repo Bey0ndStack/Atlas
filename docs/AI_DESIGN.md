@@ -43,6 +43,20 @@ Deterministic pattern selection narrows candidates from requirements (e.g. conta
 EKS, EC2+Docker). The model parameterizes and explains; values it sets are `proposed`. Scoring is rule-based
 and explainable; the model writes the narrative, not the numbers. Kubernetes is never the default.
 
+## Streaming (ADR-0022)
+
+The requirements chat can stream the analyst's `reply` while the model is still answering
+(`POST …/requirements/messages/stream`, `…/messages/retry/stream`; events `delta`, `done`, `error`). Rules:
+
+- The structured result is still validated in full before anything is applied; streaming only shows the reply early.
+- Only the first attempt of the first provider streams; repairs and fallbacks run silently and the client replaces
+  the live text with the final state.
+- Closing the connection cancels the model call; the user's message is kept and the run is recorded as `cancelled`.
+- A provider adapter opts in by implementing `stream()`; the Anthropic adapter does, others use the normal path.
+- Tests: `apps/api/src/ai/streaming.test.ts`, `reply-stream.test.ts`, `sse.test.ts`,
+  `apps/api/test/requirements-stream.test.ts`. Fixture replies stream in 7-character pieces (set
+  `ATLAS_AI_FIXTURE_STREAM_MS` to slow them down for demos).
+
 ## Prompt injection
 
 User text and retrieved documents are **data**: placed in delimited data sections, never concatenated

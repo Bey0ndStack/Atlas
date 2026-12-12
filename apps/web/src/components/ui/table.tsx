@@ -1,10 +1,14 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-/** Spec §6 tables: surface header, 12/500 muted labels, 44px rows, hairline dividers, elevated hover. */
+/**
+ * Spec §6 tables: surface header, 12/500 muted labels, 44px rows, hairline dividers, elevated hover.
+ * The wrapper is `relative` on purpose: an `sr-only` cell label is absolutely positioned, and without a
+ * positioned ancestor inside the scroll box it escapes the clipping and widens the whole page on phones.
+ */
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div className="border-line overflow-x-auto rounded-lg border">
+    <div className="border-line relative overflow-x-auto rounded-lg border">
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
     </div>
   );

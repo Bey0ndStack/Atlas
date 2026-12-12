@@ -52,11 +52,11 @@ describe("lifecycle availability (M5.1)", () => {
     const req = lifecycleView("REQUIREMENTS", { progress: 62.4 });
     expect(stateOf(req, "REQUIREMENTS")).toMatchObject({
       state: "active",
-      status: "current · 62%",
+      status: "current – 62%",
       progress: 62,
     });
     expect(stateOf(req, "ARCHITECTURE").state).toBe("planned");
-    expect(req.title).toBe("Current stage · Requirements");
+    expect(req.title).toBe("Current stage – Requirements");
 
     const design = lifecycleView("DESIGN");
     expect(design.segments.map((s) => s.state)).toEqual([
@@ -110,15 +110,15 @@ describe("after architecture approval", () => {
         reasons: ["v4 has changes that are not approved; the approval still applies to v3."],
       },
     });
-    expect(v.title).toBe("Architecture approved · review needed");
+    expect(v.title).toBe("Architecture approved – review needed");
     expect(v.description).toMatch(/v4 has changes that are not approved/);
-    expect(stateOf(v, "VALIDATION")).toMatchObject({ state: "active", status: "approved · review needed" });
+    expect(stateOf(v, "VALIDATION")).toMatchObject({ state: "active", status: "approved – review needed" });
   });
 
   it("does not claim approval when the API reports no approved version", () => {
     const v = lifecycleView("VALIDATION", { approval: null });
     expect(v.approved).toBe(false);
-    expect(v.title).toBe("Current stage · Architecture validation");
+    expect(v.title).toBe("Current stage – Architecture validation");
     expect(stateOf(v, "VALIDATION").state).toBe("active");
   });
 });

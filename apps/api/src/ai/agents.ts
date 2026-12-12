@@ -3,6 +3,7 @@ import type { AgentRole } from "./config";
 import type { ProviderRegistry } from "./registry";
 import { generateStructured } from "./structured";
 import {
+  LlmAbortedError,
   LlmOutputError,
   LlmProviderError,
   type ProviderId,
@@ -35,22 +36,25 @@ export async function runAgent<S extends z.ZodType>(
   registry: ProviderRegistry,
   role: AgentRole,
   req: StructuredRequest<S>,
-  opts: { exclude?: ProviderId[]; only?: ProviderId } = {},
+  opts: { exclude?: ProviderId[]; only?: ProviderId; onText?: (chunk: string) => void } = {},
 ): Promise<AgentResult<z.output<S>>> {
   let candidates = registry.forRole(role).filter((p) => !opts.exclude?.includes(p.id));
   if (opts.only) candidates = candidates.filter((p) => p.id === opts.only);
   if (!candidates.length) throw new NoProviderError(role);
   const attemptsLog: AgentAttempt[] = [];
   let lastError: unknown;
-  for (const provider of candidates) {
+  for (const [i, provider] of candidates.entries()) {
     try {
-      const res = await generateStructured(provider, {
-        ...req,
-        timeoutMs: req.timeoutMs ?? registry.config.timeoutMs,
-      });
+      const res = await generateStructured(
+        provider,
+        { ...req, timeoutMs: req.timeoutMs ?? registry.config.timeoutMs },
+        // Only the preferred provider streams; a fallback after a failure answers in one piece.
+        { onText: i === 0 ? opts.onText : undefined },
+      );
       attemptsLog.push({ provider: provider.id, outcome: "ok" });
       return { ...res, role, attemptsLog };
     } catch (err) {
+      if (err instanceof LlmAbortedError) throw err; // the user cancelled: no retries, no fallback
       lastError = err;
       if (err instanceof LlmProviderError)
         attemptsLog.push({ provider: provider.id, outcome: "provider_error", detail: err.message });

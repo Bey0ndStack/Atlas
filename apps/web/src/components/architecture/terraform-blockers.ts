@@ -22,7 +22,7 @@ export function blockerLines(b: TerraformBlocker): string[] {
         lines.push(`${item.relationshipId}`);
         break;
       default:
-        lines.push(Object.values(item).join(" · "));
+        lines.push(Object.values(item).join(" – "));
     }
   }
   return lines;

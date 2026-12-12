@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Atlas logo — Contour (ADR-0018). The mark is an "A" drawn as three map contour lines rising to a summit;
- * the innermost line carries the lime accent. It is inline SVG on theme tokens, so it follows dark and light
+ * the innermost line carries the azure accent. It is inline SVG on theme tokens, so it follows dark and light
  * themes without separate files. The wordmark is set in Schibsted Grotesk (the product typeface).
  * Static exports (favicon, app icons, OG image, public/brand/*.svg) come from scripts/brand/render-contour-assets.mjs.
  */

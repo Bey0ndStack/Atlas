@@ -43,7 +43,7 @@
 
 ## Verified good (keep it that way)
 
-Zero axe `color-contrast` violations in both themes on 26 pages; no horizontal overflow at 390 px on all 26 pages; every page has one `h1` and one `main`; focus indicators visible on the 4 walked pages; 48 internal links return 200 (2 external not checked); AA contrast is enforced by 97 token pairs in unit tests; designer palette items are buttons with `aria-label="Add …"` plus click-to-add.
+Zero axe `color-contrast` violations in both themes on 26 pages; (the 2026-12-11 claim of "no horizontal overflow at 390 px on all 26 pages" was wrong for the knowledge page, see D-25;) every page has one `h1` and one `main`; focus indicators visible on the 4 walked pages; 48 internal links return 200 (2 external not checked); AA contrast is enforced by 97 token pairs in unit tests; designer palette items are buttons with `aria-label="Add …"` plus click-to-add.
 
 ## Fixed
 
@@ -52,5 +52,9 @@ Zero axe `color-contrast` violations in both themes on 26 pages; no horizontal o
 | D-01 … D-12             | #133 | 2026-12-11 | Chat and copy fixes (Enter hint, `dir="auto"`, counter, retry without duplicates, draft in sessionStorage, ARIA, labels, …)                        |
 | D-18, D-19              | #133 | 2026-12-11 | Named `<aside>` landmarks; skip link and `id="main-content"`                                                                                       |
 | D-23 `/api/health` lies | #136 | 2026-12-12 | Found while measuring production memory: any configuration error was reported as "database unreachable". Now `reason: configuration` or `database` |
+
+| D-25 knowledge page 765px wide on a 390px phone | #143 | 2026-12-12 | Reported by the owner with a phone screenshot. Cause: an `sr-only` table header escaped a non-`relative` `overflow-x-auto` wrapper. Fix: `relative` wrappers, responsive columns, `overflow-x: clip` net; guarded by `tests/e2e/mobile.spec.ts` |
+| D-26 dots as status and decoration | #143 | 2026-12-12 | Owner asked for no dots: status now icon shapes, dashes in lists, line grids; `no-dots.test.ts` enforces it |
+| D-27 reply appeared only after the whole model answer | #143 | 2026-12-12 | Chat streams over SSE with Stop; live-provider behaviour not yet verified (ADR-0022) |
 
 Still open: D-13 … D-17, D-20 … D-22. New since 2026-12-11: **D-24** the SMTP transport is only unit-tested with a mocked `nodemailer`; no real mail has been sent.

@@ -19,8 +19,10 @@
 | [0015](0015-deterministic-rule-registry.md)               | Deterministic rule registry with overrides                              | Accepted                                           |
 | [0016](0016-knowledge-base-pgvector.md)                   | Knowledge base on PostgreSQL + pgvector with table-backed jobs          | Accepted                                           |
 | [0017](0017-official-aws-icons-and-lucide.md)             | Official AWS Architecture Icons; Lucide for interface icons             | Accepted                                           |
-| [0018](0018-contour-identity.md)                          | Contour identity — new logo, typeface and palette                       | Accepted                                           |
+| [0018](0018-contour-identity.md)                          | Contour identity — new logo, typeface and palette                       | Accepted (palette superseded by 0021)              |
 | [0019](0019-ai-cost-accounting.md)                        | AI cost accounting from an operator-supplied price table                | Accepted                                           |
 | [0020](0020-single-instance-aws-deployment.md)            | Single-instance AWS deployment for development and first customers      | Accepted                                           |
+| [0021](0021-contour-calm.md)                              | Contour Calm: calmer palette, shapes instead of dots, mobile bottom bar | Accepted                                           |
+| [0022](0022-streaming-chat-replies.md)                    | Streaming chat replies over Server-Sent Events                          | Accepted                                           |
 
 Format: Context · Decision · Consequences. New ADRs are append-only; superseded ones are marked, not deleted.

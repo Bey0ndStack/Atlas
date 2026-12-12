@@ -34,17 +34,26 @@ export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
  * Calls a provider and returns schema-valid data (AI-02). Invalid output gets at most MAX_REPAIRS repair turns
  * that quote the validation errors; after that an LlmOutputError is thrown and nothing is returned, so invalid
  * model output can never reach persistence. Transport errors propagate for the caller to handle (fallback).
+ * With `onText`, the first attempt streams raw text to the caller for display; validation still runs on the
+ * complete text, so streaming changes what the user sees while waiting, never what is accepted.
  */
 export async function generateStructured<S extends z.ZodType>(
   provider: LlmProvider,
   req: StructuredRequest<S>,
+  opts: { onText?: (chunk: string) => void } = {},
 ): Promise<StructuredResult<z.output<S>>> {
   const jsonSchema = toJsonSchema(req.schema);
   const messages: ChatMessage[] = [...req.messages];
   const usage = { inputTokens: 0, outputTokens: 0 };
   let issues: string[] = [];
   for (let attempt = 1; attempt <= MAX_REPAIRS + 1; attempt++) {
-    const res = await provider.complete({ ...req, messages, jsonSchema });
+    // Only the first attempt streams: it is the answer the user is waiting for. Repair turns run quietly and the
+    // validated result replaces whatever was shown.
+    const call = { ...req, messages, jsonSchema };
+    const res =
+      attempt === 1 && opts.onText && provider.stream
+        ? await provider.stream(call, { onText: opts.onText })
+        : await provider.complete(call);
     usage.inputTokens += res.usage.inputTokens;
     usage.outputTokens += res.usage.outputTokens;
     let parsed: unknown;

@@ -44,6 +44,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       body,
       req.timeoutMs ?? 60_000,
       this.fetchImpl,
+      req.signal,
     )) as ChatCompletion;
     const text = json.choices?.[0]?.message?.content;
     if (typeof text !== "string")

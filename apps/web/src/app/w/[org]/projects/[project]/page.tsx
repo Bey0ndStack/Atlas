@@ -110,10 +110,7 @@ export default async function ProjectWorkspacePage({
             <ol className="border-line space-y-4 border-l pl-4">
               {activity.map((a) => (
                 <li key={a.id} className="relative text-[13px]">
-                  <span
-                    className="bg-line-strong absolute top-[7px] -left-[19.5px] size-1.5 rounded-full"
-                    aria-hidden
-                  />
+                  <span className="bg-line-strong absolute top-[11px] -left-4 h-px w-3" aria-hidden />
                   <p className="text-fg-2">
                     <span className="text-fg font-medium">{a.actorName ?? "Someone"}</span>{" "}
                     {describeActivity(a.action)}

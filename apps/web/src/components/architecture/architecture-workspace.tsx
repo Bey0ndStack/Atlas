@@ -21,12 +21,13 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import type { ArchitectureEdit, Dimension, Finding, Layer, Priorities } from "@atlas/domain";
+import type { ArchitectureEdit, Dimension, Layer, Priorities } from "@atlas/domain";
 // Deep imports keep the rest of the domain bundle (XML parser, rules, Terraform) out of this client chunk.
 import { CATALOG } from "@atlas/domain-dist/ir/catalog";
 import { LAYER_LABELS, LAYERS } from "@atlas/domain-dist/architecture/combine";
 import { DIMENSIONS, DIMENSION_LABELS } from "@atlas/domain-dist/architecture/scoring";
-import { StatusBadge, StatusDot, type Status } from "@/components/ui/badges";
+import { StatusBadge, StatusIcon, type Status } from "@/components/ui/badges";
+import { SeverityIcon } from "@/components/findings/severity-icon";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Input, Mono } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -55,14 +56,6 @@ const PROP_STATE: Record<string, { status: Status; label: string }> = {
   inferred: { status: "warning", label: "inferred" },
   unknown: { status: "idle", label: "unknown" },
   rejected: { status: "danger", label: "rejected" },
-};
-
-const SEVERITY: Record<Finding["severity"], Status> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "idle",
-  info: "idle",
 };
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
@@ -301,10 +294,10 @@ function Alternatives({
             Alternatives
           </h2>
           <p className="text-fg-2 mt-0.5">
-            From requirements <Mono>rev {set.requirementsRevision}</Mono> · narrative{" "}
+            From requirements <Mono>rev {set.requirementsRevision}</Mono> – narrative{" "}
             {report.narrative === "ai" && report.architect ? (
               <Mono>
-                {report.architect.provider} · {report.architect.model}
+                {report.architect.provider} – {report.architect.model}
               </Mono>
             ) : (
               <Mono>rules</Mono>
@@ -312,7 +305,7 @@ function Alternatives({
             {report.review?.provider ? (
               <>
                 {" "}
-                · reviewed by <Mono>{report.review.provider}</Mono>
+                – reviewed by <Mono>{report.review.provider}</Mono>
               </>
             ) : null}
           </p>
@@ -349,11 +342,11 @@ function Alternatives({
           <p className="flex items-center gap-2 font-medium">
             {report.architectDisagreement ? (
               <>
-                <StatusDot status="warning" /> The architects disagree
+                <StatusIcon status="warning" /> The architects disagree
               </>
             ) : (
               <>
-                <StatusDot status="success" /> The architects agree
+                <StatusIcon status="success" /> The architects agree
               </>
             )}
             <span className="text-fg-muted text-xs font-normal">
@@ -484,7 +477,7 @@ function AlternativeCard({
       <header className="border-line space-y-2 border-b p-4">
         <div className="flex items-center justify-between gap-2">
           <Mono className="text-fg-muted">
-            #{alt.rank ?? "–"} · v{alt.version}
+            #{alt.rank ?? "–"} – v{alt.version}
           </Mono>
           <div className="flex items-center gap-1.5">
             {recommended ? <StatusBadge status="idle">AI pick</StatusBadge> : null}
@@ -511,8 +504,8 @@ function AlternativeCard({
         <List title="Cons" items={s.cons} />
         <List title="Security" items={s.security} />
         <div>
-          <p className="text-fg-muted mb-1 text-xs font-medium">Rough cost assumptions · not a price</p>
-          <ul className="text-fg-2 list-disc space-y-0.5 pl-4 marker:text-[var(--atlas-text-disabled)]">
+          <p className="text-fg-muted mb-1 text-xs font-medium">Rough cost assumptions – not a price</p>
+          <ul className="text-fg-2 list-dash space-y-0.5 pl-4 marker:text-[var(--atlas-text-disabled)]">
             {s.costAssumptions.map((i) => (
               <li key={i}>{i}</li>
             ))}
@@ -526,21 +519,21 @@ function AlternativeCard({
         <List title="Open questions" items={s.openQuestions} />
         {review?.concerns.length ? (
           <List
-            title={`Reviewer${review.agreesWithRecommendation ? "" : " · disagrees"}`}
+            title={`Reviewer${review.agreesWithRecommendation ? "" : " – disagrees"}`}
             items={review.concerns.map((c) => `${c.severity}: ${c.text}`)}
           />
         ) : null}
         <p className="text-fg-muted text-xs">
-          {s.components.map((c) => `${c.count}× ${c.label}`).join(" · ")}
+          {s.components.map((c) => `${c.count}× ${c.label}`).join(" – ")}
         </p>
         <p className="flex items-center gap-1.5 text-xs">
-          <StatusDot status={blocking ? "warning" : "success"} />
+          <StatusIcon status={blocking ? "warning" : "success"} />
           <span className="text-fg-2">
             {blocking
               ? `${blocking} item${blocking === 1 ? "" : "s"} to resolve before approval`
               : "No blocking findings"}
           </span>
-          <span className="text-fg-muted">· confidence {Math.round(s.confidence * 100)}%</span>
+          <span className="text-fg-muted">– confidence {Math.round(s.confidence * 100)}%</span>
         </p>
       </div>
 
@@ -603,7 +596,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
       <p className="text-fg-muted mb-1 text-xs font-medium">{title}</p>
-      <ul className="text-fg-2 list-disc space-y-0.5 pl-4 marker:text-[var(--atlas-text-disabled)]">
+      <ul className="text-fg-2 list-dash space-y-0.5 pl-4 marker:text-[var(--atlas-text-disabled)]">
         {items.map((i) => (
           <li key={i}>{i}</li>
         ))}
@@ -624,7 +617,7 @@ function ScoreTable({ alts }: { alts: Alternative[] }) {
     [alts],
   );
   return (
-    <div className="border-line overflow-x-auto rounded-lg border">
+    <div className="border-line relative overflow-x-auto rounded-lg border">
       <table className="w-full text-[13px]">
         <caption className="sr-only">Scores by dimension with the rules that produced them</caption>
         <thead className="bg-surface text-fg-muted text-xs">
@@ -797,7 +790,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
               >
                 {candidates.map((v) => (
                   <option key={v.version} value={v.version}>
-                    v{v.version} · {v.label}
+                    v{v.version} – {v.label}
                   </option>
                 ))}
               </select>
@@ -811,7 +804,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
               >
                 {candidates.map((v) => (
                   <option key={v.version} value={v.version}>
-                    v{v.version} · {v.label}
+                    v{v.version} – {v.label}
                   </option>
                 ))}
               </select>
@@ -856,7 +849,7 @@ function CombinePanel({ state, onDone }: { state: ArchitectureOverview; onDone: 
                   </Link>
                 </>
               ) : result.reasons?.length ? (
-                <ul className="list-disc pl-4">
+                <ul className="list-dash pl-4">
                   {result.reasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
@@ -972,7 +965,7 @@ function WorkingVersion({
             {detail.parentVersion ? (
               <>
                 {" "}
-                · edited from <Mono>v{detail.parentVersion}</Mono>
+                – edited from <Mono>v{detail.parentVersion}</Mono>
               </>
             ) : null}
             . Every change creates a new version; nothing is overwritten.{" "}
@@ -1086,7 +1079,7 @@ function WorkingVersion({
             {otherFindings.map((f) => (
               <li key={f.id} className="px-3 py-2.5 text-[13px]">
                 <p className="flex items-center gap-2">
-                  <StatusDot status={SEVERITY[f.severity]} />
+                  <SeverityIcon severity={f.severity} />
                   <Mono>{f.ruleId}</Mono>
                   <span className="text-fg">{f.message}</span>
                 </p>
@@ -1111,9 +1104,9 @@ function ResourceList({ detail }: { detail: VersionDetail }) {
           className="text-fg-muted transition-transform group-not-open:-rotate-90"
           aria-hidden
         />
-        {detail.ir.resources.length} resources · {detail.ir.relationships.length} connections
+        {detail.ir.resources.length} resources – {detail.ir.relationships.length} connections
       </summary>
-      <div className="border-line mt-3 overflow-x-auto rounded-lg border">
+      <div className="border-line relative mt-3 overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[560px] text-[13px]">
           <thead className="bg-surface text-fg-muted text-xs">
             <tr>
@@ -1134,7 +1127,7 @@ function ResourceList({ detail }: { detail: VersionDetail }) {
                       const ps = PROP_STATE[t.provenance.state] ?? PROP_STATE.unknown!;
                       return (
                         <div key={k} className="flex items-center gap-1.5 text-xs" title={ps.label}>
-                          <StatusDot status={ps.status} />
+                          <StatusIcon status={ps.status} />
                           <dt className="text-fg-muted">{k}</dt>
                           <dd className="text-fg-2 font-mono">
                             {t.value === undefined ? "—" : String(t.value)}

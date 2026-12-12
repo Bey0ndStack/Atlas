@@ -12,7 +12,8 @@ import {
   type RelationshipType,
   type Resource,
 } from "@atlas/domain";
-import { StatusDot, type Status } from "@/components/ui/badges";
+import { StatusIcon, type Status } from "@/components/ui/badges";
+import { SeverityIcon } from "@/components/findings/severity-icon";
 import { Button } from "@/components/ui/button";
 import { Mono } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -26,13 +27,6 @@ const STATE: Record<string, { status: Status; label: string }> = {
   inferred: { status: "warning", label: "inferred" },
   unknown: { status: "idle", label: "unknown" },
   rejected: { status: "danger", label: "rejected" },
-};
-const SEV: Record<Finding["severity"], Status> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "idle",
-  info: "idle",
 };
 const needsReview = (s: string) => s === "proposed" || s === "inferred";
 const field =
@@ -56,7 +50,7 @@ export function FindingList({
             onClick={() => f.resourceIds[0] && onSelect?.(f.resourceIds[0])}
           >
             <span className="flex items-center gap-1.5">
-              <StatusDot status={SEV[f.severity]} />
+              <SeverityIcon severity={f.severity} />
               <span className="text-fg-2 text-[11px]">
                 {f.severity === "info" ? "informational" : f.severity}
               </span>
@@ -118,7 +112,7 @@ function PropertyRow({
           {spec.required ? <span className="text-fg-muted"> *</span> : null}
         </label>
         <span className="flex items-center gap-1.5 text-[11px]" title={t?.provenance.rationale}>
-          <StatusDot status={st.status} />
+          <StatusIcon status={st.status} />
           <span className="text-fg-muted">{st.label}</span>
         </span>
       </div>
@@ -224,7 +218,7 @@ function Connections({
         <ul className="space-y-1">
           {rels.map((x) => (
             <li key={x.id} className="flex items-center gap-1.5 text-[12px]">
-              <StatusDot status={(STATE[x.provenance.state] ?? STATE.unknown!).status} />
+              <StatusIcon status={(STATE[x.provenance.state] ?? STATE.unknown!).status} />
               <button
                 type="button"
                 className="text-fg-2 hover:text-fg min-w-0 flex-1 truncate text-left"
@@ -353,7 +347,7 @@ export function ResourceInspector({
         <div className="flex items-center justify-between gap-2">
           <Mono className="text-fg-muted text-[11px]">{spec.label}</Mono>
           <span className="flex items-center gap-1.5 text-[11px]" title={r.provenance.rationale}>
-            <StatusDot status={st.status} />
+            <StatusIcon status={st.status} />
             <span className="text-fg-muted">{st.label}</span>
           </span>
         </div>
@@ -470,7 +464,7 @@ export function EdgeInspector({
       <p className="flex items-center gap-1.5">
         <Mono>{rel.type.replace(/_/g, " ")}</Mono>
         {rel.port?.value ? <Mono>port {String(rel.port.value)}</Mono> : null}
-        <StatusDot status={st.status} />
+        <StatusIcon status={st.status} />
         <span className="text-fg-muted text-[11px]">{st.label}</span>
       </p>
       {rel.provenance.rationale ? <p className="text-fg-2 text-xs">{rel.provenance.rationale}</p> : null}

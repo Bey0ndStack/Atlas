@@ -5,7 +5,7 @@ import { HeroContour } from "@/components/brand/hero-contour";
 import { LifecycleShowcase } from "@/components/brand/lifecycle-showcase";
 import { AwsLogo, TechLogo } from "@/components/brand/tech-logo";
 import { ThemeToggle } from "@/components/theme";
-import { StatusDot } from "@/components/ui/badges";
+import { StatusIcon } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
 import { getCurrentUser } from "@/server/auth/current";
 
@@ -86,7 +86,6 @@ export default async function LandingPage() {
 
       <main id="main-content">
         <div className="relative">
-          <div className="atlas-dot-grid pointer-events-none absolute inset-0" aria-hidden />
           <section className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-20 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px]">
             <div>
               <a
@@ -95,7 +94,7 @@ export default async function LandingPage() {
               >
                 <span className="bg-elevated text-fg flex items-center px-2.5 font-medium">Early access</span>
                 <span className="border-line text-fg-2 flex items-center gap-1.5 border-l px-2.5 font-mono">
-                  v0.2 · AWS + Terraform
+                  v0.2 – AWS + Terraform
                   <ArrowRight
                     size={12}
                     className="text-fg-muted group-hover:text-fg transition-colors"
@@ -165,7 +164,7 @@ export default async function LandingPage() {
               <ul className="divide-line border-line mt-3 divide-y border-y">
                 {NOW.map((t) => (
                   <li key={t} className="flex min-h-10 items-center gap-3 py-2 text-[13px]">
-                    <StatusDot status="success" /> {t}
+                    <StatusIcon status="success" /> {t}
                   </li>
                 ))}
               </ul>
@@ -175,7 +174,7 @@ export default async function LandingPage() {
               <ul className="divide-line border-line mt-3 divide-y border-y">
                 {LATER.map((s) => (
                   <li key={s.label} className="text-fg-2 flex min-h-10 items-center gap-3 py-2 text-[13px]">
-                    <StatusDot status="idle" /> {s.label}
+                    <StatusIcon status="idle" /> {s.label}
                     <span className="text-fg-muted ml-auto font-mono text-xs">M{s.milestone}</span>
                   </li>
                 ))}

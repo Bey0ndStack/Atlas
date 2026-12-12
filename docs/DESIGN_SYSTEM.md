@@ -1,10 +1,11 @@
-# Design System — Atlas (Contour)
+# Design System – Atlas (Contour Calm)
 
-**Direction:** a precise developer platform with one confident accent. Warm graphite surfaces, off-white type,
-and **Contour lime** for the single primary action, active navigation, focus and selection. Status colors appear
-only for real status and are kept apart from the accent. Decision records: [ADR-0018](adr/0018-contour-identity.md)
-(identity), [ADR-0010](adr/0010-monochrome-design-system.md) (token structure and restraint),
-[ADR-0017](adr/0017-official-aws-icons-and-lucide.md) (icons).
+**Direction:** a precise developer tool that is easy to sit in for hours. Cool slate surfaces, soft off-white type
+and **one calm azure accent** for the single primary action, active navigation, focus and selection. Status colors
+appear only for real status, are muted, and are always paired with an icon shape – there are no dots anywhere.
+Decision records: [ADR-0021](adr/0021-contour-calm.md) (palette, no dots, mobile bottom bar),
+[ADR-0018](adr/0018-contour-identity.md) (logo geometry, typeface), [ADR-0010](adr/0010-monochrome-design-system.md)
+(token structure and restraint), [ADR-0017](adr/0017-official-aws-icons-and-lucide.md) (icons).
 
 ## Tokens
 
@@ -12,41 +13,48 @@ Single source: [`apps/web/src/styles/tokens.css`](../apps/web/src/styles/tokens.
 [`apps/web/src/app/globals.css`](../apps/web/src/app/globals.css). Tailwind's default palette is disabled (`--color-*: initial`), so
 components _cannot_ use non-token colors.
 
-| Token                                             | Dark                                          | Light                                         | Utility                                                     |
-| ------------------------------------------------- | --------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| `--atlas-bg` / `-sidebar`                         | `#0C0D0C` / `#101110`                         | `#FAFAF7` / `#F3F4EF`                         | `bg-bg`, `bg-sidebar`                                       |
-| `--atlas-surface` / `-elevated` / `-hover`        | `#151715` / `#1B1E1B` / `#232723`             | `#EFF0EA` / `#E8EAE2` / `#E1E3DA`             | `bg-surface`, `bg-elevated`, `bg-hover`                     |
-| `--atlas-border` / `-strong` / `-focus`           | `#262A25` / `#3A3F38` / `#C6F432`             | `#DCDED5` / `#C3C6BA` / `#4F7A00`             | `border-line`, `border-line-strong`                         |
-| `--atlas-text` / `-2` / `-muted` / `-disabled`    | `#EDEEE9` / `#A6AA9F` / `#7C8176` / `#545950` | `#121411` / `#4B4F45` / `#666B5F` / `#A5A99D` | `text-fg`, `text-fg-2`, `text-fg-muted`, `text-fg-disabled` |
-| `--atlas-btn-bg` / `-text` / `-hover` / `-border` | `#C6F432` / `#141A03` / `#D5FB5E` / none      | `#C6F432` / `#141A03` / `#B6E620` / `#5F8F00` | `bg-btn`, `text-btn-fg`, `border-btn-border`                |
-| `--atlas-success` / `danger` / `warning`          | `#3DD68C` / `#F2555A` / `#F5A524`             | `#12804B` / `#D02B30` / `#9A5B00`             | status only                                                 |
-| `--atlas-brand` / `--atlas-accent-text`           | `#C6F432` / `#C6F432`                         | `#5F8F00` / `#4F7A00`                         | `bg-brand`, `text-accent`                                   |
-| `--atlas-grid-dot` / `--atlas-edge`               | `#1F231E` / `#3F453D`                         | `#D8DACF` / `#B9BCAF`                         | canvas                                                      |
+| Token                                          | Dark                                          | Light                                         | Utility                                                     |
+| ---------------------------------------------- | --------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
+| `--atlas-bg` / `-sidebar`                      | `#14171B` / `#181B20`                         | `#FAFBFC` / `#F3F5F8`                         | `bg-bg`, `bg-sidebar`                                       |
+| `--atlas-surface` / `-elevated` / `-hover`     | `#1C2025` / `#23282E` / `#2A3037`             | `#EEF1F5` / `#E7EBF0` / `#DFE4EA`             | `bg-surface`, `bg-elevated`, `bg-hover`                     |
+| `--atlas-border` / `-strong` / `-control`      | `#2A2F36` / `#3A414A` / `#6B7480`             | `#DDE2E8` / `#C4CCD5` / `#7A838F`             | `border-line`, `border-line-strong`                         |
+| `--atlas-text` / `-2` / `-muted` / `-disabled` | `#E6E9ED` / `#AEB5BF` / `#8F97A3` / `#596069` | `#171A1F` / `#464D57` / `#596170` / `#A3AAB4` | `text-fg`, `text-fg-2`, `text-fg-muted`, `text-fg-disabled` |
+| `--atlas-btn-bg` / `-text` / `-hover`          | `#8FB4F0` / `#0D1829` / `#A4C3F5`             | `#2F5FB3` / `#FFFFFF` / `#264F98`             | `bg-btn`, `text-btn-fg`                                     |
+| `--atlas-success` / `danger` / `warning`       | `#62C08F` / `#EC7479` / `#DEAA4D`             | `#1B7448` / `#B3303A` / `#855300`             | status only                                                 |
+| `--atlas-brand` / `--atlas-accent-text`        | `#8FB4F0` / `#9DBDF2`                         | `#2F5FB3` / `#2A559F`                         | `bg-brand`, `text-accent`                                   |
+| `--atlas-border-focus` / `-focus-halo`         | `#8FB4F0` / 20% azure                         | `#2F5FB3` / 18% azure                         | focus rings                                                 |
+| `--atlas-grid-line` / `--atlas-edge`           | `#1F242A` / `#6B7480`                         | `#E7EBF0` / `#7A838F`                         | canvas                                                      |
 
-Contrast (WCAG 2.2): body 16.7:1 dark / 17.7:1 light; secondary ≥ 8:1; muted ≥ 4.5:1 on background and surface;
-button text on lime 13.9:1; status text ≥ 4.7:1. The lime button edge on the light page is 3.7:1 (non-text 3:1).
-Radii: 4 / 6 / 8px (max). Motion: color/border/background only, 150ms `cubic-bezier(.2,0,0,1)`;
-everything respects `prefers-reduced-motion`.
+Every text/background pair that components use is asserted against WCAG 2.2 AA in
+[`tokens.test.ts`](../apps/web/src/styles/tokens.test.ts) (98 assertions across both themes); a token change that
+drops below 4.5:1 for text or 3:1 for controls fails the build.
+Radii: 6 / 8 / 12px. Elevation: one hairline card shadow (`--atlas-shadow-card`) and one overlay shadow. Motion:
+color/border/background/opacity only, 160ms `cubic-bezier(.2,0,0,1)`; the thinking shimmer and the streaming caret
+stop under `prefers-reduced-motion`. Body line height 1.55.
 
 ## Brand
 
-- **Logo — Contour mark:** an "A" of three map contour lines rising to a summit; the innermost line is lime.
+- **Logo – Contour mark:** an "A" of three map contour lines rising to a summit; the innermost line is the azure accent.
   Component `components/brand/atlas-logo.tsx` (`ContourMark`, `AtlasLogo variant="lockup" | "stacked" | "mark"`,
   `height` = mark size) draws it inline on theme tokens. Wordmark "Atlas" in Schibsted Grotesk 600, −0.035em,
   with "by BeyondStack" in muted text. Guide: [`docs/brand/CONTOUR.md`](brand/CONTOUR.md).
 - **Static assets** (favicon SVG/PNG, apple-touch, 512 icon, logo PNGs, OG image, mark SVGs) are generated:
   `node scripts/brand/render-contour-assets.mjs` from `apps/web` (set `CHROME_PATH` if Playwright's Chromium is
   not installed).
-- **Accent use:** lime appears only on the primary button (one per view), the active navigation indicator, focus
-  rings, selection, the caret, and small brand details (eyebrow dot, logo summit, the landing illustration's
-  approval mark). Never as a background area, a card, a gradient, or a status color.
+- **Accent use:** azure appears only on the primary button (one per view), the active navigation indicator, focus
+  rings, selection, the streaming caret, and small brand details (logo summit, the landing illustration's approval
+  mark). Never as a background area, a card, a gradient, or a status color.
+- **Icons:** the Atlas icon set (`components/brand/atlas-icons.tsx`, 15 outline icons for Atlas's own concepts)
+  plus Lucide and the official AWS icons. See [`docs/brand/ICONS.md`](brand/ICONS.md).
+- **No dots.** Status and severity are shapes (`StatusIcon`, `SeverityIcon`), lists use a dash (`list-dash`),
+  timelines a short tick, separators an en dash " – ", grids are lines. `styles/no-dots.test.ts` enforces it.
 - The BeyondStack corporate logo appears unmodified in the landing footer as the "A product of BeyondStack" credit.
 - Landing lifecycle showcase (`components/brand/lifecycle-showcase.tsx`): one card per stage with an isometric
   illustration on theme tokens, using the official AWS Architecture Icons and the Terraform mark. Stage names,
   descriptions and availability come from `lib/lifecycle.ts`; there are no status badges, so planned stages say so in their description, use dashed borders; the Terraform card
-  shows a short sample labelled "main.tf · example", not generated output.
+  shows a short sample labelled "main.tf – example", not generated output.
 - Landing illustration (`components/brand/hero-contour.tsx`): contour lines under a small architecture with the
-  official AWS icons and a "0 blocking · approved" result. It illustrates the idea; it is not a screenshot.
+  official AWS icons and a "0 blocking – approved" result. It illustrates the idea; it is not a screenshot.
 
 ## Typography
 
@@ -56,18 +64,18 @@ display (landing) 48/600 −0.03em. Sentence case.
 
 ## Components (`apps/web/src/components/ui`, `apps/web/src/components/workspace`)
 
-| Component                                                                                | Notes                                                                                             |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Button` / `ButtonLink`                                                                  | primary (lime, one per view; neutral when disabled), secondary, ghost, danger; 32px (36px mobile) |
-| `KeyValueBadge`                                                                          | split `key │ value` — project header (`cloud │ AWS`)                                              |
-| `DemoBadge`                                                                              | dashed border, mono `demo data`, amber dot                                                        |
-| `TierBadge`                                                                              | Community → Pro/Team → Enterprise: rising contrast (Enterprise inverted), no accent color         |
-| `StatusBadge` / `StatusDot`                                                              | the only colored elements; `live` pulse for in-progress                                           |
-| `LifecycleStepper`                                                                       | one hairline container, equal segments; done / active / planned from the real project stage       |
-| `Table`, `THead`, `TH`, `TR`, `TD`                                                       | surface header, 44px rows, hairline dividers, elevated hover                                      |
-| `Section`, `Divider`, `Alert`, `EmptyState`, `Field`, `Input`, `Textarea`, `Mono`, `Kbd` |                                                                                                   |
-| `PageHeader`                                                                             | back link, title + badges, description, divider                                                   |
-| `SidebarNav` / `MobileNav`                                                               | 240px sidebar on ≥768px; top bar + tab row on mobile                                              |
+| Component                                                                                                | Notes                                                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Button` / `ButtonLink`                                                                                  | primary (azure, one per view; neutral when disabled), secondary, ghost, danger; 32px (36px mobile)          |
+| `KeyValueBadge`                                                                                          | split `key │ value` — project header (`cloud │ AWS`)                                                        |
+| `DemoBadge`                                                                                              | dashed border, mono `demo data`, alert icon                                                                 |
+| `TierBadge`                                                                                              | Community → Pro/Team → Enterprise: rising contrast (Enterprise inverted), no accent color                   |
+| `StatusBadge` / `StatusIcon`                                                                             | the only colored elements; shape per state (check, octagon, triangle, dashed circle); `live` = spinning arc |
+| `LifecycleStepper`                                                                                       | one hairline container, equal segments; done / active / planned from the real project stage                 |
+| `Table`, `THead`, `TH`, `TR`, `TD`                                                                       | surface header, 44px rows, hairline dividers, elevated hover                                                |
+| `Section`, `Divider`, `Alert` (icon per tone), `EmptyState`, `Field`, `Input`, `Textarea`, `Mono`, `Kbd` |                                                                                                             |
+| `PageHeader`                                                                                             | back link, title + badges, description, divider                                                             |
+| `SidebarNav` / `BottomNav`                                                                               | 240px sidebar on ≥768px; fixed bottom tab bar (5 items, safe-area padding) on mobile                        |
 
 Icons ([ADR-0017](adr/0017-official-aws-icons-and-lucide.md)):
 
@@ -77,17 +85,33 @@ Icons ([ADR-0017](adr/0017-official-aws-icons-and-lucide.md)):
   on the canvas, palette and resource lists — never a generic symbol or emoji. Always paired with a text label.
 - **Technology marks:** `TechLogo` (`components/brand/tech-logo.tsx`) for AWS, Terraform, GitHub, Docker,
   Kubernetes, with dark/light variants (`.dark-only` / `.light-only`).
-- **Findings severity** uses the status dot colors (critical/high danger, medium warning, low/info muted) and an
-  outlined "Blocking" tag; severity is always written out, never color alone.
+- **Findings severity** uses `SeverityIcon` (critical octagon, high triangle, medium circle-alert, low arrow-down,
+  info) in the status colors (critical/high danger, medium warning, low/info muted) and an outlined "Blocking" tag;
+  severity is always written out, never color or shape alone.
 
 ## Layout rules
 
 Prefer whitespace and dividers to containers — don't put everything in a card. Main content max 1200px,
 32px padding (16px mobile). Settings use two-column rows. Lists of projects are tables, not card grids.
 
+## Mobile (below 768px)
+
+Fixed bottom tab bar with the five main destinations; the header keeps the logo and account menu; `main` has bottom
+padding for the bar. Tables that can be wider than the screen sit in an `overflow-x-auto` wrapper that is also
+`relative` (`Table` does this; an `sr-only` header otherwise escapes the wrapper and widens the page – the cause of
+the 765px bug on a 390px phone). Secondary columns collapse (`hidden sm:table-cell`) and their value moves under the
+name. Project tabs scroll with a fade mask at the right edge. `tests/e2e/mobile.spec.ts` fails on any horizontal
+overflow at 390px.
+
+## Chat reply
+
+Streamed text appears at a paced rate (never in flashes), with a caret at the live end; before the first token a
+shimmering "Atlas is thinking" line with the spark icon; Send becomes Stop (Esc also stops). See
+[ADR-0022](adr/0022-streaming-chat-replies.md).
+
 ## Architecture canvas (built, M4–M5)
 
-`--atlas-bg` with a `--atlas-grid-dot` 20px dot grid, surface nodes with 1px borders and the official AWS icon,
+`--atlas-bg` with a `--atlas-grid-line` 32px line grid, surface nodes with 1px borders and the official AWS icon,
 1px `--atlas-edge` connections (arrowheads follow the edge token), selected node = 1px `--atlas-text` border,
 finding-count badge colored by the worst severity, minimap and edge labels from tokens, so the canvas follows the
 light theme (`html:not(.dark)`). Inspector in `--atlas-sidebar`.
@@ -101,5 +125,6 @@ strings `#D4D4D8`, comments `#52525B`, attributes `#A1A1AA`, numbers `#F59E0B`).
 
 `node scripts/qa/screenshots.mjs <dir> [light]` (from `apps/web`) captures every implemented screen at 1440px and 390px and
 reports horizontal overflow. Checklist before shipping UI: no hex in components (except the
-`theme-color` meta, which can't read CSS variables), no gradients, lime only in the accent roles listed under Brand,
-status colors only for status, ≤1 primary button per view, mono for identifiers, reduced-motion respected.
+`theme-color` meta, which can't read CSS variables), no gradients, azure only in the accent roles listed under Brand,
+status colors only for status and always with an icon, no dots (the test enforces it), ≤1 primary button per view,
+mono for identifiers, reduced-motion respected, no horizontal overflow at 390px.

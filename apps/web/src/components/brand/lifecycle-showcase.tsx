@@ -361,7 +361,7 @@ function Validation() {
             fill="var(--atlas-btn-text)"
             fontFamily="var(--font-sans)"
           >
-            0 blocking · approved
+            0 blocking – approved
           </text>
         </g>
       </g>
@@ -428,7 +428,7 @@ function Terraform() {
         strokeDasharray="4 4"
       />
       <text x={106} y={42} {...mono} fontSize={9.5}>
-        main.tf · example
+        main.tf – example
       </text>
       <line x1={92} x2={344} y1={52} y2={52} stroke="var(--atlas-border)" />
       {lines.map((parts, i) => (
@@ -513,10 +513,6 @@ export function LifecycleShowcase() {
             )}
           >
             <div className="border-line bg-bg relative border-b">
-              <div
-                className="atlas-dot-grid atlas-dot-grid--soft pointer-events-none absolute inset-0"
-                aria-hidden
-              />
               <svg
                 viewBox="0 0 360 200"
                 className="relative block w-full"
