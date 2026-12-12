@@ -30,6 +30,7 @@
     "roadmap": "node scripts/github/roadmap.mjs > docs/ROADMAP.md",
     "github:bootstrap": "node scripts/github/bootstrap.mjs",
     "rules:check-links": "node scripts/rules/check-links.mjs",
+    "docker:check-deps": "node scripts/docker/check-prod-hoisting.mjs",
     "kb": "npm run kb -w @atlas/api --"
   },
   "devDependencies": {
